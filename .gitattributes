@@ -1,0 +1,8 @@
+documents/*.pdf filter=lfs diff=lfs merge=lfs -text
+fonts/*.ttf filter=lfs diff=lfs merge=lfs -text
+fonts/*.ttc filter=lfs diff=lfs merge=lfs -text
+ghostscript/bin/*.dll filter=lfs diff=lfs merge=lfs -text
+ghostscript/bin/*.lib filter=lfs diff=lfs merge=lfs -text
+ghostscript/bin/*.exe filter=lfs diff=lfs merge=lfs -text
+ghs_templates/**/images/*.png filter=lfs diff=lfs merge=lfs -text
+chemical_database/label_assets/**/images/*.png filter=lfs diff=lfs merge=lfs -text

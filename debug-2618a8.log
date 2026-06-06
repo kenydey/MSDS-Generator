@@ -1,0 +1,7 @@
+{"sessionId": "2618a8", "timestamp": 1780651427213, "location": "editor_window.closeEvent", "message": "closeEvent start", "data": {}, "hypothesisId": "H-B", "runId": "exit-debug"}
+{"sessionId": "2618a8", "timestamp": 1780651427217, "location": "editor_window.closeEvent", "message": "selectionChanged disconnected", "data": {}, "hypothesisId": "H-B", "runId": "exit-debug"}
+{"sessionId": "2618a8", "timestamp": 1780723998448, "location": "editor_window._on_selection_changed", "message": "selectionChanged fired", "data": {"closing": false, "scene_usable": true}, "hypothesisId": "H-A", "runId": "exit-debug"}
+{"sessionId": "2618a8", "timestamp": 1780724029302, "location": "editor_window.closeEvent", "message": "closeEvent start", "data": {}, "hypothesisId": "H-B", "runId": "exit-debug"}
+{"sessionId": "2618a8", "timestamp": 1780724029307, "location": "editor_window.closeEvent", "message": "selectionChanged disconnected", "data": {}, "hypothesisId": "H-B", "runId": "exit-debug"}
+{"sessionId": "2618a8", "timestamp": 1780725964844, "location": "editor_window.closeEvent", "message": "closeEvent start", "data": {}, "hypothesisId": "H-B", "runId": "exit-debug"}
+{"sessionId": "2618a8", "timestamp": 1780725964849, "location": "editor_window.closeEvent", "message": "selectionChanged disconnected", "data": {}, "hypothesisId": "H-B", "runId": "exit-debug"}

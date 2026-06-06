@@ -1,0 +1,564 @@
+{
+  "description": "关键词映射表 (V2.1) - 基于上传的真实 MSDS 样本 (GB/T 16483, OSHA, GHS) 深度优化。",
+  "mappings": [
+    {
+      "field": "产品名称",
+      "keywords": [
+        "产品名称", "化学品名称", "化学品及企业标识", "产品名", "物质名称", "商品名", "产品标识", "化学名或通用名",
+        "Product Name", "Product Trade Name", "Chemical Name", "Material Name", "Trade Name", "Product Identifier", "Substance Name", "Material Name"
+      ]
+    },
+    {
+      "field": "公司",
+      "keywords": [
+        "公司名称", "供应商名称", "生产商", "制造商", "供应商", "企业名称", "申请单位", "供应商信息",
+        "Company", "Company Name", "Supplier", "Manufacturer", "Manufacturer Information", "Supplier Name", "Producer"
+      ]
+    },
+    {
+      "field": "地址",
+      "keywords": [
+        "地址", "企业地址", "联系地址", "详细地址", "注册地址", "通讯地址", "供应商地址",
+        "Address", "Company Address", "Registered Address", "Street Address", "Postal Address", "Location"
+      ]
+    },
+    {
+      "field": "电话",
+      "keywords": [
+        "电话", "联系电话", "联络电话", "传真", "传真号码", "电话号码", "技术支持电话",
+        "Phone", "Telephone", "Tel", "Fax", "Fax Number", "Contact Phone", "Telephone Number"
+      ]
+    },
+    {
+      "field": "Email",
+      "keywords": [
+        "Email", "电子邮箱", "邮箱", "电子邮件", "电子邮件地址", "E-mail", "E-mail Address", "E-mail address"
+      ]
+    },
+    {
+      "field": "紧急联络信息",
+      "keywords": [
+        "紧急联络信息", "应急电话", "紧急联系电话", "24小时应急电话", "国家化学事故应急咨询专线", "事故应急", "紧急联系",
+        "Emergency Contact", "Emergency Phone", "Emergency Telephone", "Chemtrec", "Chemtrec Emergency #", "Emergency #", "24-Hour Emergency"
+      ]
+    },
+    {
+      "field": "推荐用途和限制用途",
+      "keywords": [
+        "推荐用途", "限制用途", "用途", "建议用途", "推荐用途和限制用途", "适用范围",
+        "Recommended use", "Restrictions on use", "Use of the substance", "Identified uses"
+      ]
+    },
+    {
+      "field": "紧急情况概述",
+      "keywords": [
+        "紧急情况概述", "紧急概述", "概述", "GHS标签要素", "标签要素", "紧急情况",
+        "Emergency Overview", "Overview", "Summary", "Label elements"
+      ]
+    },
+    {
+      "field": "GHS危险性类别",
+      "keywords": [
+        "GHS危险性类别", "GHS分类", "危险性类别", "危险性分类", "危险性概述", "GHS Classification",
+        "Hazard Class", "Hazard Category", "Classification of the substance or mixture", "Hazard Classification"
+      ]
+    },
+    {
+      "field": "信号词",
+      "keywords": [
+        "信号词", "警示词",
+        "Signal Word", "Signal Words"
+      ]
+    },
+    {
+      "field": "象形图",
+      "keywords": [
+        "象形图", "GHS象形图", "危险图标", "图标", "象形图符号",
+        "Pictogram", "Pictograms", "Hazard Pictograms", "GHS Pictogram"
+      ]
+    },
+    {
+      "field": "危险性说明",
+      "keywords": [
+        "危险性说明", "危险说明", "H语句", "危险声明", "物理和化学危险", "健康危害", "环境危害", "特殊危险性", "特殊的危险性",
+        "Hazard Statements", "H-Statements", "Hazard Statement", "H Statements", "Physical hazards", "Health hazards", "Special hazards"
+      ]
+    },
+    {
+      "field": "防范说明",
+      "keywords": [
+        "防范说明", "预防说明", "P语句", "防范措施", "预防措施", "事故响应", "安全储存", "废弃处置", "处置",
+        "Precautionary Statements", "P-Statements", "Precautionary Statement", "Prevention", "Response", "Storage", "Disposal"
+      ]
+    },
+    {
+      "field": "物质/混合物",
+      "keywords": [
+        "物质/混合物", "化学品类型", "混合物", "单一物质", "物质或混合物", "产品性质",
+        "Substance/Mixture", "Chemical Type", "Mixture", "Substance", "Product Type"
+      ]
+    },
+    {
+      "field": "成分信息",
+      "keywords": [
+        "成分/组成信息", "成分信息", "组成信息", "危险组分", "组分", "包含危险组分", "组分名称", "化学名或通用名",
+        "Composition/Information on Ingredients", "Composition", "Ingredients", "Components", "Hazardous Components", "Component Analysis", "Component"
+      ]
+    },
+    {
+      "field": "CAS号",
+      "keywords": [
+        "CAS号", "CAS", "CAS No", "CAS Number", "CAS登记号", "CAS编号", "化学文摘社登记号", "CAS-No.",
+        "CAS #", "CAS Registry Number"
+      ]
+    },
+    {
+      "field": "浓度",
+      "keywords": [
+        "浓度", "含量", "含量%", "质量分数", "浓度范围", "浓度(%)或浓度范", "组分含量", "浓度(%)",
+        "Concentration", "Content", "Percent", "Percentage", "wt.%", "w/w", "%"
+      ]
+    },
+    {
+      "field": "吸入",
+      "keywords": [
+        "吸入", "吸入接触", "如吸入", "吸入:", "吸入危害",
+        "Inhalation", "If inhaled", "Inhaled"
+      ]
+    },
+    {
+      "field": "皮肤接触",
+      "keywords": [
+        "皮肤接触", "皮肤", "如皮肤接触", "皮肤:", "皮肤吸收",
+        "Skin Contact", "Skin", "If on skin", "Dermal contact", "Skin Absorption"
+      ]
+    },
+    {
+      "field": "眼睛接触",
+      "keywords": [
+        "眼睛接触", "眼睛", "眼接触", "如进入眼睛", "眼睛:",
+        "Eye Contact", "Eyes", "If in eyes", "Eye"
+      ]
+    },
+    {
+      "field": "食入",
+      "keywords": [
+        "食入", "食入接触", "误食", "如误吞咽", "吞咽", "食入:",
+        "Ingestion", "If swallowed", "Swallowed"
+      ]
+    },
+    {
+      "field": "对保护施救者的忠告",
+      "keywords": [
+        "对保护施救者的忠告", "施救者忠告", "急救人员防护",
+        "Advice for protectors", "Protection of first-aiders", "First Aid Instructions"
+      ]
+    },
+    {
+      "field": "对医生的特别提示",
+      "keywords": [
+        "对医生的特别提示", "医生提示", "给医生的建议",
+        "Notes to physician", "Note to physician", "Advice to doctor"
+      ]
+    },
+    {
+      "field": "灭火方法和灭火剂",
+      "keywords": [
+        "灭火方法", "灭火剂", "适用灭火剂", "不适用灭火剂", "灭火介质", "灭火方法和灭火剂",
+        "Extinguishing media", "Suitable extinguishing media", "Unsuitable extinguishing media", "Fire extinguishing methods"
+      ]
+    },
+    {
+      "field": "特别危险性",
+      "keywords": [
+        "特别危险性", "特殊危险性", "燃烧危害", "危险分解产物", "火灾危险", "火灾和爆炸危险",
+        "Special hazards", "Specific hazards", "Fire & Explosion Hazards", "Hazardous combustion products"
+      ]
+    },
+    {
+      "field": "特殊灭火方法",
+      "keywords": [
+        "特殊灭火方法", "灭火注意事项", "灭火程序", "消防说明",
+        "Special firefighting procedures", "Fire-Fighting Instructions", "Advice for firefighters"
+      ]
+    },
+    {
+      "field": "保护消防人员特殊的防护装备",
+      "keywords": [
+        "保护消防人员特殊的防护装备", "消防人员防护", "消防员防护装备", "防护装备",
+        "Protective equipment for firefighters", "Firefighters protective equipment"
+      ]
+    },
+    {
+      "field": "作业人员防护措施、防护装备和应急处置程序",
+      "keywords": [
+        "作业人员防护措施", "防护装备", "应急处置程序", "人员防护", "作业人员防护措施，防护装备和应急处置程序",
+        "Personal precautions", "protective equipment", "emergency procedures", "Handling Procedures"
+      ]
+    },
+    {
+      "field": "环境保护措施、泄露处置方法",
+      "keywords": [
+        "环境保护措施", "泄露处置", "收容方法", "清洁方法", "泄露应急处理", "泄露化学品的收容", "环境保护措施泄露化学品的收容，处置方法，以及所使用的处置材料",
+        "Environmental precautions", "Methods for containment", "Methods for cleaning up", "Accidental Release Measures", "Spill cleanup", "Clean-Up Procedures", "Containment Procedures"
+      ]
+    },
+    {
+      "field": "操作处置",
+      "keywords": [
+        "操作处置", "操作注意事项", "安全操作",
+        "Handling", "Precautions for safe handling", "Handling Procedures"
+      ]
+    },
+    {
+      "field": "储存",
+      "keywords": [
+        "储存", "储存注意事项", "安全储存条件", "储存条件",
+        "Storage", "Conditions for safe storage", "Storage Procedures"
+      ]
+    },
+    {
+      "field": "职业接触限值",
+      "keywords": [
+        "职业接触限值", "容许浓度", "接触限值", "监测方法", "OEL", "PC-TWA", "PC-STEL", "MAC",
+        "Occupational Exposure Limits", "Control parameters", "Exposure limits", "TLV", "PEL", "Exposure Guidelines", "Component Exposure Limits"
+      ]
+    },
+    {
+      "field": "工程控制",
+      "keywords": [
+        "工程控制", "工程控制方法", "工程技术控制",
+        "Engineering Controls", "Appropriate engineering controls"
+      ]
+    },
+    {
+      "field": "个体防护设备",
+      "keywords": [
+        "个体防护设备", "个人防护装备", "个人防护", "呼吸系统防护", "手防护", "眼睛防护", "皮肤和身体防护",
+        "Personal Protective Equipment", "PPE", "Individual protection measures", "Respiratory protection", "Hand protection", "Eye protection", "Skin protection", "Eyes/Face Protective Equipment", "Skin Protection"
+      ]
+    },
+    {
+      "field": "外观",
+      "keywords": [
+        "外观", "外观与性状", "性状", "物理状态", "物态", "形状", "颜色", "物态、形状和颜色", "物态、形状",
+        "Appearance", "Physical State", "Form", "Color", "Colour", "Physical form"
+      ]
+    },
+    {
+      "field": "气味",
+      "keywords": [
+        "气味", "气味阈值",
+        "Odor", "Odour", "Smell", "Odor threshold"
+      ]
+    },
+    {
+      "field": "pH值",
+      "keywords": [
+        "pH值", "pH", "酸碱度", "pH值 (20°C)",
+        "pH", "pH Value"
+      ]
+    },
+    {
+      "field": "熔点",
+      "keywords": [
+        "熔点", "凝固点", "熔点/凝固点", "熔点/凝固点(℃)",
+        "Melting point", "Freezing point", "Melting/freezing point"
+      ]
+    },
+    {
+      "field": "沸点",
+      "keywords": [
+        "沸点", "初沸点", "沸程", "沸点、初沸点和沸程", "沸点、初沸点和沸程(℃)",
+        "Boiling point", "Initial boiling point", "Boiling range"
+      ]
+    },
+    {
+      "field": "闪点",
+      "keywords": [
+        "闪点", "闭杯闪点", "闪点(℃)",
+        "Flash point", "Flash Point"
+      ]
+    },
+    {
+      "field": "爆炸极限",
+      "keywords": [
+        "爆炸极限", "爆炸上限", "爆炸下限", "燃烧极限", "爆炸极限%", "Upper Flammable Limit", "Lower Flammable Limit",
+        "Explosive limits", "Flammability limits", "Upper/lower flammability or explosive limits", "UFL", "LFL"
+      ]
+    },
+    {
+      "field": "蒸气压",
+      "keywords": [
+        "蒸气压", "蒸汽压", "蒸气压(hPa)",
+        "Vapor pressure", "Vapour pressure"
+      ]
+    },
+    {
+      "field": "密度",
+      "keywords": [
+        "密度", "相对密度", "比重", "蒸汽密度", "密度 (水=1)",
+        "Density", "Relative density", "Specific gravity", "Vapor density"
+      ]
+    },
+    {
+      "field": "溶解性",
+      "keywords": [
+        "溶解性", "溶解度", "水溶性", "Solubility Water",
+        "Solubility", "Water solubility"
+      ]
+    },
+    {
+      "field": "n-辛醇/水分配系数",
+      "keywords": [
+        "n-辛醇/水分配系数", "辛醇/水分配系数", "分配系数",
+        "Partition coefficient", "n-octanol/water", "log Kow", "Pow"
+      ]
+    },
+    {
+      "field": "自燃温度",
+      "keywords": [
+        "自燃温度", "自燃点", "引燃温度", "自燃温度 (℃)",
+        "Auto-ignition temperature", "Self-ignition temperature"
+      ]
+    },
+    {
+      "field": "分解温度",
+      "keywords": [
+        "分解温度", "分解温度(℃)",
+        "Decomposition temperature"
+      ]
+    },
+    {
+      "field": "稳定性",
+      "keywords": [
+        "稳定性", "化学稳定性",
+        "Stability", "Chemical Stability"
+      ]
+    },
+    {
+      "field": "危险反应性",
+      "keywords": [
+        "危险反应性", "危险反应", "反应性", "聚合危害",
+        "Reactivity", "Possibility of hazardous reactions", "Hazardous polymerization"
+      ]
+    },
+    {
+      "field": "应避免的条件",
+      "keywords": [
+        "应避免的条件", "避免接触的条件",
+        "Conditions to avoid"
+      ]
+    },
+    {
+      "field": "不相容的物质",
+      "keywords": [
+        "不相容的物质", "禁配物", "避免接触的物质", "Incompatibility",
+        "Incompatible materials", "Incompatibility", "Materials to avoid"
+      ]
+    },
+    {
+      "field": "危险的分解产物",
+      "keywords": [
+        "危险的分解产物", "分解产物",
+        "Hazardous decomposition products", "Decomposition products"
+      ]
+    },
+    {
+      "field": "急性毒性",
+      "keywords": [
+        "急性毒性", "LD50", "LC50", "急性口服毒性", "急性吸入毒性", "急性皮肤毒性",
+        "Acute toxicity", "Acute Toxicity"
+      ]
+    },
+    {
+      "field": "皮肤刺激或腐蚀",
+      "keywords": [
+        "皮肤刺激", "皮肤腐蚀", "皮肤损伤", "皮肤刺激或腐蚀",
+        "Skin corrosion/irritation", "Skin irritation", "Skin corrosion"
+      ]
+    },
+    {
+      "field": "眼睛刺激或腐蚀",
+      "keywords": [
+        "眼睛刺激", "眼睛腐蚀", "严重眼损伤", "眼睛刺激或腐蚀",
+        "Serious eye damage/irritation", "Eye irritation", "Eye damage"
+      ]
+    },
+    {
+      "field": "呼吸或皮肤过敏",
+      "keywords": [
+        "呼吸过敏", "皮肤过敏", "致敏", "呼吸道致敏", "呼吸或皮肤过敏",
+        "Respiratory or skin sensitization", "Sensitization"
+      ]
+    },
+    {
+      "field": "生殖细胞突变性",
+      "keywords": [
+        "生殖细胞突变性", "致突变性", "突变性",
+        "Germ cell mutagenicity", "Mutagenicity"
+      ]
+    },
+    {
+      "field": "致癌性",
+      "keywords": [
+        "致癌性", "致癌",
+        "Carcinogenicity"
+      ]
+    },
+    {
+      "field": "生殖毒性",
+      "keywords": [
+        "生殖毒性", "生殖危害",
+        "Reproductive toxicity"
+      ]
+    },
+    {
+      "field": "特异性靶器官系统毒性一次接触",
+      "keywords": [
+        "特异性靶器官系统毒性一次接触", "一次接触", "单次接触", "STOT-SE", "特异性靶器官系统毒性---一次接触",
+        "Specific target organ toxicity - single exposure", "STOT - single exposure"
+      ]
+    },
+    {
+      "field": "特异性靶器官系统毒性反复接触",
+      "keywords": [
+        "特异性靶器官系统毒性反复接触", "反复接触", "多次接触", "STOT-RE", "特异性靶器官系统毒性---反复接触",
+        "Specific target organ toxicity - repeated exposure", "STOT - repeated exposure"
+      ]
+    },
+    {
+      "field": "吸入危害",
+      "keywords": [
+        "吸入危害", "吸入危险",
+        "Aspiration hazard"
+      ]
+    },
+    {
+      "field": "生态毒性",
+      "keywords": [
+        "生态毒性", "水生毒性", "鱼类毒性", "藻类毒性", "对鱼的毒性", "对藻类的毒性",
+        "Ecotoxicity", "Aquatic toxicity", "Toxicity to fish", "Toxicity to daphnia"
+      ]
+    },
+    {
+      "field": "持久性和降解性",
+      "keywords": [
+        "持久性和降解性", "生物降解性", "降解性", "Environmental Fate",
+        "Persistence and degradability", "Biodegradability"
+      ]
+    },
+    {
+      "field": "生物累积性",
+      "keywords": [
+        "生物累积性", "潜在的生物累积性", "生物富集",
+        "Bioaccumulative potential", "Bioaccumulation"
+      ]
+    },
+    {
+      "field": "土壤中的迁移性",
+      "keywords": [
+        "土壤中的迁移性", "迁移性",
+        "Mobility in soil"
+      ]
+    },
+    {
+      "field": "废弃处置前应参阅法规",
+      "keywords": [
+        "废弃处置", "废弃处置方法", "废弃注意事项", "当地法规", "废弃处置前应参阅国家和地方的有关法规", "Disposal Instructions",
+        "Disposal considerations", "Disposal methods", "Waste disposal"
+      ]
+    },
+    {
+      "field": "废弃物的性质",
+      "keywords": [
+        "废弃物的性质", "废物性质", "危险废物", "US EPA Waste Numbers",
+        "Nature of waste", "Hazardous waste"
+      ]
+    },
+    {
+      "field": "UN编号",
+      "keywords": [
+        "UN编号", "联合国编号", "联合国危险货物运输编号", "UN号",
+        "UN Number", "UN No.", "UN-Number"
+      ]
+    },
+    {
+      "field": "运输名称",
+      "keywords": [
+        "运输名称", "联合国运输名称", "正式运输名称", "正确运输名称",
+        "UN Proper Shipping Name", "Proper shipping name", "Shipping Name"
+      ]
+    },
+    {
+      "field": "运输危险类别",
+      "keywords": [
+        "运输危险类别", "危险类别", "联合国危险性分类", "危险等级",
+        "Transport hazard class(es)", "Hazard Class", "Class"
+      ]
+    },
+    {
+      "field": "包装类别",
+      "keywords": [
+        "包装类别", "包装组", "包装等级",
+        "Packing group", "PG"
+      ]
+    },
+    {
+      "field": "包装标志",
+      "keywords": [
+        "包装标志", "运输标签",
+        "Transport Labels", "Labels"
+      ]
+    },
+    {
+      "field": "环境危害与海洋污染物",
+      "keywords": [
+        "环境危害", "海洋污染物", "是否为海洋污染物", "海洋污染物(是/否)",
+        "Environmental hazards", "Marine pollutant"
+      ]
+    },
+    {
+      "field": "运输注意事项",
+      "keywords": [
+        "运输注意事项", "特殊防范措施",
+        "Special precautions for user", "Transport in bulk"
+      ]
+    },
+    {
+      "field": "适用法规",
+      "keywords": [
+        "适用法规", "法规信息", "国内法规", "国际法规", "化学品安全管理条例", "US Federal Regulations",
+        "Regulatory information", "Safety, health and environmental regulations"
+      ]
+    },
+    {
+      "field": "其他信息",
+      "keywords": [
+        "其他信息", "参考文献", "修订日期", "填表时间", "Key/Legend",
+        "Other information", "References", "Revision Date"
+      ]
+    },
+     {
+      "field": "编写和修订信息",
+      "keywords": [
+        "编写和修订信息", "修订信息", "编写信息",
+        "Revision information", "Revision history"
+      ]
+    },
+    {
+      "field": "缩略语和首字母缩写",
+      "keywords": [
+        "缩略语和首字母缩写", "缩略语", "缩写",
+        "Abbreviations", "Acronyms"
+      ]
+    },
+    {
+      "field": "免责申明",
+      "keywords": [
+        "免责申明", "免责声明",
+        "Disclaimer", "Disclaimer of liability"
+      ]
+    }
+  ]
+}
