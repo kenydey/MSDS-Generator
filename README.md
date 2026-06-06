@@ -1,0 +1,213 @@
+# MSDS 表单生成工具 - Python GUI 版本
+
+完整的 MSDS（化学品安全数据表）表单生成工具，包含文件上传解析、表单编辑和 Word 导出功能。
+
+## 主要功能
+
+- ✅ **16 部分完整表单**：涵盖 MSDS 所有标准部分
+- ✅ **文件上传解析**：支持 Word、PDF、JSON、TXT 智能解析
+- ✅ **Word 导出**：带页眉（文件名+Logo）和页脚（页码）的专业格式
+- ✅ **PDF 导出（GHS 标准）**：从成分表自动生成符合 GHS 标准的 MSDS PDF
+- ✅ **成分表管理**：添加/编辑成分信息（中文名、英文名、CAS号、含量）
+- ✅ **自动数据检索**：使用 chemicals + PubChemPy 获取物化性质
+- ✅ **GHS 危险性分类**：根据物化性质自动判定 H/P 声明
+- ✅ **数据管理**：保存/加载 JSON 格式数据
+- ✅ **Logo 管理**：自定义页眉 Logo
+- ✅ **独立 GUI 界面**：基于 PySide6 的桌面应用程序（`gui_pyside6/`）
+
+## 支持格式
+
+| 格式 | 扩展名 | 说明 |
+|------|--------|------|
+| Word | `.doc`, `.docx` | 智能识别关键词并填入对应字段；`.doc` 需本机安装 LibreOffice |
+| PDF | `.pdf` | 提取文本内容进行解析 |
+| JSON | `.json` | 直接加载为表单数据 |
+| 文本 | `.txt` | 解析纯文本内容 |
+
+## 安装
+
+```bash
+pip install -r requirements.txt
+```
+
+## 快速开始
+
+### 1. 运行 GUI 应用程序
+
+```bash
+python run_msds.py
+# 或
+python run_msds_pyside6.py
+```
+
+这将启动 PySide6 桌面应用程序，包含：
+- 单页垂直滚动 + 右侧快速导航
+- 16 个部分的 MSDS 表单编辑
+- 工具栏：成分表、导出 Word/PDF、GHS 标签设计器、TDS 生成器、文件管理、数据库等
+- 菜单栏：文件、导出、工具
+
+### 2. 使用文件管理功能
+
+1. 点击工具栏的"文件管理"按钮
+2. 选择要解析的文件（支持 .doc/.docx/.pdf/.json/.txt）
+3. 查看解析结果
+4. 点击"应用到表单"将数据填充到表单
+
+### 4. 成分表管理与 PDF 导出（GHS 标准）
+
+1. 点击工具栏的"成分表"按钮
+2. 在弹出的窗口中添加成分信息：
+   - 中文名称（可选）
+   - 英文名称（可选）
+   - CAS号（必填，用于数据检索）
+   - 含量比例（可选）
+3. 点击"添加"保存成分
+4. 点击"导出 PDF"按钮
+5. 系统将：
+   - 自动从 chemicals 和 PubChem 检索物化性质
+   - 根据 GHS 标准自动判定危险性分类
+   - 生成包含 H/P 声明的标准 MSDS PDF
+
+**PDF 生成特性：**
+- 自动检索沸点、熔点、闪点、密度、分子量
+- 根据闪点和沸点自动判定易燃液体类别（H224/H225/H226）
+- 从 PubChem 获取 GHS 分类并生成相应 H/P 声明
+- 自动生成信号词（"危险"或"警告"）
+- 完整 16 部分 MSDS 结构
+
+### 5. 导出 Word 文档
+
+1. 填写完表单数据
+2. 点击"导出 Word"按钮
+3. 选择保存位置
+4. 生成的 Word 文档将自动包含：
+   - 页眉：文件名（左侧）+ Logo（右侧，可选）
+   - 页脚：第 X 页 / 共 Y 页
+
+## 详细用法
+
+### 1. 解析上传文件（Python API）
+
+```python
+from pathlib import Path
+from src.file_manager import parse_uploaded_file, is_supported
+
+path = Path("示例.pdf")
+if not is_supported(path):
+    print("不支持该格式")
+else:
+    result = parse_uploaded_file(path)
+    # result["success"], result["message"], result["form_data"], result["raw_text"], result["meta"]
+    for k, v in result["form_data"].items():
+        print(k, "->", v)
+```
+
+### 2. 命令行
+
+```bash
+python cli_parse.py 示例.docx
+python cli_parse.py 示例.pdf --raw    # 同时输出原始文本
+python cli_parse.py 示例.json --keyword-map 我的映射.json
+```
+
+### 3. Web 上传 API（可选）
+
+安装 `fastapi uvicorn python-multipart` 后：
+
+```bash
+python api_upload.py
+# 或: uvicorn api_upload:app --host 0.0.0.0 --port 8000
+```
+
+- `GET /`：支持格式说明
+- `POST /upload`：表单字段 `file` 上传，返回 `{ success, message, form_data, raw_text, meta }`
+
+### 5. 导出 Word 文档（带页眉页脚）
+
+```python
+from pathlib import Path
+from src.export_utils import export_form_data_to_word, export_text_to_word
+
+# 导出表单数据
+form_data = {
+    "product_name": "乙醇",
+    "cas_number": "64-17-5",
+    "molecular_formula": "C2H6O",
+}
+
+export_form_data_to_word(
+    form_data,
+    Path("输出.docx"),
+    file_name="MSDS_乙醇",           # 页眉显示的文件名
+    logo_path="logo.png",            # 可选：页眉右侧 logo
+    title="化学品安全数据表",        # 文档标题
+)
+
+# 导出文本内容
+export_text_to_word(
+    "产品名称：乙醇\nCAS号：64-17-5",
+    Path("输出.docx"),
+    file_name="产品说明",
+)
+```
+
+**页眉页脚特性：**
+- **页眉**：左侧显示文件名，右侧可显示 logo（通过 `logo_path` 参数）
+- **页脚**：自动显示 "第 X 页 / 共 Y 页"，每页自动更新
+
+运行示例：
+```bash
+python example_export.py
+```
+
+### 6. 自定义关键词映射
+
+编辑项目根目录 `keyword_map.json`，可增删「关键词 → 表单字段」映射，例如：
+
+```json
+{
+  "mappings": [
+    { "keywords": ["产品名称", "化学品名"], "field": "product_name" },
+    { "keywords": ["CAS号", "CAS"], "field": "cas_number" }
+  ]
+}
+```
+
+解析 Word / PDF / TXT 时，会按行匹配 `关键词：值` 或 `关键词 值`，将值填入对应 `field`。
+
+## 项目结构
+
+```
+├── requirements.txt
+├── keyword_map.json      # 关键词→字段映射
+├── run_msds.py           # 启动脚本（PySide6）
+├── run_msds_pyside6.py   # PySide6 启动实现
+├── gui_pyside6/          # PySide6 GUI（主窗口、对话框、TDS、标签设计器）
+├── cli_parse.py          # 命令行入口
+├── api_upload.py         # 可选 Web 上传 API
+├── example_export.py     # Word 导出示例
+├── README.md
+└── src/
+    ├── file_manager.py      # 上传解析调度
+    ├── keyword_extractor.py
+    ├── word_exporter.py     # Word 导出（页眉页脚）
+    ├── export_utils.py      # 导出便捷函数
+    ├── ingredient_manager.py # 成分表管理 ⭐
+    ├── chemical_data.py     # 化学数据检索 ⭐
+    ├── ghs_classifier.py    # GHS 危险性分类 ⭐
+    ├── pdf_generator.py     # PDF 生成（Jinja2+WeasyPrint）⭐
+    └── parsers/
+        ├── base.py
+        ├── doc_parser.py    # Word .doc / .docx
+        ├── pdf_parser.py    # PDF
+        ├── json_parser.py   # JSON
+        └── txt_parser.py    # TXT
+```
+
+## .doc 格式说明
+
+`.doc` 为旧版 Word 格式，本模块通过 **LibreOffice** 无界面转换实现解析。请安装 LibreOffice 并将 `soffice` 加入 PATH，或安装在常见路径（如 `C:\Program Files\LibreOffice\program\soffice.exe`）。仅使用 `.docx` 时无需 LibreOffice。
+
+## 许可
+
+仅供内部使用。

@@ -1,0 +1,86 @@
+# 文件解析依赖
+python-docx>=0.8.11
+pdfplumber>=0.10.0
+PyPDF2>=3.0.0
+chardet>=5.2.0
+
+# JSON MSDS 解析（可选，用于增强 JSON 文档解析）
+# jsonpath-ng>=1.6.0
+# jmespath>=1.0.0
+# pyyaml>=6.0
+# cerberus>=1.3.5
+# pydantic>=2.0.0
+
+# Word MSDS 解析多引擎（可选，用于增强 Word 文档解析）
+# docx2txt>=0.8
+# mammoth>=1.6.0
+# pypandoc>=1.12
+# antiword（需系统安装，Linux/Unix）
+
+# SDS Parser 多引擎与 OCR（可选，用于扫描版/复杂版 PDF）
+# PyMuPDF>=1.23.0
+# pdfminer.six>=20221105
+# pytesseract>=0.3.10
+# Pillow>=10.0.0
+
+# 增强PDF导入引擎（双轨制：中文 GB/T + 英文 OSHA/GHS）
+# 中文轨道：GB/T 标准
+pymupdf4llm>=0.0.4
+camelot-py[cv]>=0.11.0
+# 英文轨道：国际标准 Sigma-Aldrich
+tungsten-sds>=0.1.0
+# 四级级联表格提取 Level 3：扫描件/模糊线条
+img2table>=1.4.0
+# 注意：Camelot 需安装 Ghostscript (https://www.ghostscript.com/download/gsdnld.html)
+# 若不可用，系统会自动降级到 pdfplumber 通用解析
+
+# 数据处理依赖
+pandas>=2.0.0
+openpyxl>=3.1.0
+numpy>=1.24.0
+
+# GHS MSDS PDF 生成依赖（黄金四角：PubChem 由 pubchem_mcp_client 直连 PUG API）
+chemicals>=0.1.0
+thermo>=0.2.0
+jinja2>=3.1.0
+# PDF导出引擎（三层降级策略：ReportLab → pdfkit → FPDF）
+reportlab>=3.6.0  # 主方案（推荐）
+# pdfkit>=1.0.0  # 备选方案（需要额外安装wkhtmltopdf）
+# fpdf2>=2.7.0  # 托底方案（纯Python，零依赖）
+
+# PySide6 GUI（MSDS 主界面可选）
+PySide6>=6.5.0
+
+# GHS 标签设计器二维码（纯文本扫码，中文支持）
+segno>=1.6.0
+
+# GHS 象形图矢量透明（pictograms/*.svg 导出 PDF 用）
+svglib>=1.5.0
+
+# GHS 批量生成 - NodeGraphQt 流水线（PySide6 兼容）
+# pip install NodeGraphQt-PySide6 或 pip install git+https://github.com/C3RV1/NodeGraphQt-PySide6.git
+NodeGraphQt-PySide6>=0.1.0
+
+# API 密钥与 .env 加载
+python-dotenv>=1.0.0
+
+# EPA 毒理/生态数据（ctx-python）
+ctx-python>=0.1.0
+
+# 本地优先级联检索与 ECHA 校验（可选，用于 PubChem/ECHA 请求与重试）
+requests>=2.31.0
+tenacity>=8.2.0
+pydantic>=2.4.0
+# sqlalchemy>=2.0.0  # 仅当本地库改为 SQL 时启用
+
+# 化学数据检索（ChemSpider 可选，需 API key）
+# ChemSpiPy>=2.0.0
+
+# 可选：Web 上传 API
+# pip install fastapi uvicorn python-multipart
+# 可选：.doc 旧格式（需系统安装 LibreOffice）
+# 不安装则仅支持 .docx
+# 可选：OCR（需安装 Tesseract OCR 引擎）
+# Windows: https://github.com/UB-Mannheim/tesseract/wiki
+# Linux: sudo apt-get install tesseract-ocr
+# macOS: brew install tesseract

@@ -1,0 +1,4 @@
+{"sessionId": "f32488", "hypothesisId": "H1", "location": "tds_window.show_window:entry", "message": "show_window entry", "data": {"instance_is_none": false, "instance_alive": true, "instance_visible": false, "parent_type": "MSDSMainWindow", "msds_main_found": true}, "timestamp": 1780652706637}
+{"sessionId": "f32488", "hypothesisId": "H1", "location": "tds_window.show_window:create", "message": "creating new instance", "data": {}, "timestamp": 1780652706638}
+{"sessionId": "f32488", "hypothesisId": "H1", "location": "tds_window.show_window:entry", "message": "show_window entry", "data": {"instance_is_none": false, "instance_alive": true, "instance_visible": false, "parent_type": "MSDSMainWindow", "msds_main_found": true}, "timestamp": 1780652826815}
+{"sessionId": "f32488", "hypothesisId": "H1", "location": "tds_window.show_window:create", "message": "creating new instance", "data": {}, "timestamp": 1780652826823}
