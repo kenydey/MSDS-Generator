@@ -1,0 +1,297 @@
+{
+  "version": 1,
+  "canvas": {
+    "width_mm": 210.0,
+    "height_mm": 148.0,
+    "show_field_names": true
+  },
+  "items": [
+    {
+      "type": "text",
+      "role": "shelf_life",
+      "pos": [
+        350.81,
+        120.61
+      ],
+      "z": 0.0,
+      "visible": true,
+      "font": {
+        "family": "Microsoft YaHei UI",
+        "size": 14
+      },
+      "html": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n<html><head><meta name=\"qrichtext\" content=\"1\" /><meta charset=\"utf-8\" /><style type=\"text/css\">\np, li { white-space: pre-wrap; }\nhr { height: 1px; border-width: 0; }\nli.unchecked::marker { content: \"\\2610\"; }\nli.checked::marker { content: \"\\2612\"; }\n</style></head><body style=\" font-family:'Microsoft YaHei UI'; font-size:14pt; font-weight:400; font-style:normal;\">\n<p style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"><span style=\" font-weight:700;\">【保质期】</span>一年</p></body></html>",
+      "text_pos_align": "居左(靠左边框5mm)",
+      "text_width": 721.8902362204724,
+      "show_role_label": true
+    },
+    {
+      "type": "pictogram",
+      "pictogram_code": "GHS03",
+      "size_mm": 25.0,
+      "pos": [
+        517.31,
+        227.98
+      ],
+      "z": 0.0,
+      "visible": true
+    },
+    {
+      "type": "logo",
+      "logo_path": "images/logo.png",
+      "logo_size_mm": 36.0,
+      "pos": [
+        641.3,
+        36.41
+      ],
+      "z": 0.0,
+      "visible": false
+    },
+    {
+      "type": "text",
+      "role": "product_name",
+      "pos": [
+        27.39,
+        22.08
+      ],
+      "z": 0.0,
+      "visible": true,
+      "font": {
+        "family": "Microsoft YaHei UI",
+        "size": 24
+      },
+      "html": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n<html><head><meta name=\"qrichtext\" content=\"1\" /><meta charset=\"utf-8\" /><style type=\"text/css\">\np, li { white-space: pre-wrap; }\nhr { height: 1px; border-width: 0; }\nli.unchecked::marker { content: \"\\2610\"; }\nli.checked::marker { content: \"\\2612\"; }\n</style></head><body style=\" font-family:'Microsoft YaHei UI'; font-size:24pt; font-weight:400; font-style:normal;\">\n<p style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"><span style=\" font-weight:700;\">【产品名称】</span>硅烷 MAO 502</p></body></html>",
+      "text_pos_align": "居左(靠左边框5mm)",
+      "text_width": 721.8902362204724,
+      "show_role_label": true
+    },
+    {
+      "type": "text",
+      "role": "ingredient_info",
+      "pos": [
+        34.84,
+        90.74
+      ],
+      "z": 0.0,
+      "visible": true,
+      "font": {
+        "family": "Microsoft YaHei UI",
+        "size": 14
+      },
+      "html": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n<html><head><meta name=\"qrichtext\" content=\"1\" /><meta charset=\"utf-8\" /><style type=\"text/css\">\np, li { white-space: pre-wrap; }\nhr { height: 1px; border-width: 0; }\nli.unchecked::marker { content: \"\\2610\"; }\nli.checked::marker { content: \"\\2612\"; }\n</style></head><body style=\" font-family:'Microsoft YaHei UI'; font-size:14pt; font-weight:400; font-style:normal;\">\n<p style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"><span style=\" font-weight:700;\">【主要成分】</span>硝酸 1 - 10%</p></body></html>",
+      "text_pos_align": "居左(靠左边框5mm)",
+      "text_width": 721.8902362204724,
+      "show_role_label": true
+    },
+    {
+      "type": "text",
+      "role": "signal_word",
+      "pos": [
+        35.91,
+        119.17
+      ],
+      "z": 0.0,
+      "visible": true,
+      "font": {
+        "family": "Microsoft YaHei UI",
+        "size": 14
+      },
+      "html": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n<html><head><meta name=\"qrichtext\" content=\"1\" /><meta charset=\"utf-8\" /><style type=\"text/css\">\np, li { white-space: pre-wrap; }\nhr { height: 1px; border-width: 0; }\nli.unchecked::marker { content: \"\\2610\"; }\nli.checked::marker { content: \"\\2612\"; }\n</style></head><body style=\" font-family:'Microsoft YaHei UI'; font-size:14pt; font-weight:400; font-style:normal;\">\n<p style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"><span style=\" font-weight:700;\">【信号词】</span>警告</p></body></html>",
+      "text_pos_align": "居左(靠左边框5mm)",
+      "text_width": 721.8902362204724,
+      "show_role_label": true
+    },
+    {
+      "type": "text",
+      "role": "h_statement",
+      "pos": [
+        35.91,
+        156.92
+      ],
+      "z": 0.0,
+      "visible": true,
+      "font": {
+        "family": "Microsoft YaHei UI",
+        "size": 10
+      },
+      "html": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n<html><head><meta name=\"qrichtext\" content=\"1\" /><meta charset=\"utf-8\" /><style type=\"text/css\">\np, li { white-space: pre-wrap; }\nhr { height: 1px; border-width: 0; }\nli.unchecked::marker { content: \"\\2610\"; }\nli.checked::marker { content: \"\\2612\"; }\n</style></head><body style=\" font-family:'Microsoft YaHei UI'; font-size:10pt; font-weight:400; font-style:normal;\">\n<p style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"><span style=\" font-weight:700;\">【危险说明】</span>造成严重皮肤灼伤和眼损伤。<br />对水生生物毒性极大并具有长期持续影响。<br />对水生生物有害并具有长期持续影响。<br />对水生生物有毒并具有长期持续影响。<br />吸入有害。</p></body></html>",
+      "text_pos_align": "居左(靠左边框5mm)",
+      "text_width": 721.8902362204724,
+      "show_role_label": true
+    },
+    {
+      "type": "text",
+      "role": "p_statement",
+      "pos": [
+        35.91,
+        252.17
+      ],
+      "z": 0.0,
+      "visible": true,
+      "font": {
+        "family": "Microsoft YaHei UI",
+        "size": 10
+      },
+      "html": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n<html><head><meta name=\"qrichtext\" content=\"1\" /><meta charset=\"utf-8\" /><style type=\"text/css\">\np, li { white-space: pre-wrap; }\nhr { height: 1px; border-width: 0; }\nli.unchecked::marker { content: \"\\2610\"; }\nli.checked::marker { content: \"\\2612\"; }\n</style></head><body style=\" font-family:'Microsoft YaHei UI'; font-size:10pt; font-weight:400; font-style:normal;\">\n<p style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"><span style=\" font-weight:700;\">【防范说明】</span>预防措施<br />P233 保持容器密闭。<br />P235 保持阴凉。<br />P240 容器和接收设备接地/等电位连接。<br />P260 不要吸入粉尘/烟/气体/烟雾/蒸气/喷雾。<br />P264 作业后彻底清洗……。</p></body></html>",
+      "text_pos_align": "居左(靠左边框5mm)",
+      "text_width": 721.8902362204724,
+      "show_role_label": true
+    },
+    {
+      "type": "text",
+      "role": "storage",
+      "pos": [
+        35.91,
+        368.42
+      ],
+      "z": 0.0,
+      "visible": true,
+      "font": {
+        "family": "Microsoft YaHei UI",
+        "size": 10
+      },
+      "html": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n<html><head><meta name=\"qrichtext\" content=\"1\" /><meta charset=\"utf-8\" /><style type=\"text/css\">\np, li { white-space: pre-wrap; }\nhr { height: 1px; border-width: 0; }\nli.unchecked::marker { content: \"\\2610\"; }\nli.checked::marker { content: \"\\2612\"; }\n</style></head><body style=\" font-family:'Microsoft YaHei UI'; font-size:10pt; font-weight:400; font-style:normal;\">\n<p style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"><span style=\" font-weight:700;\">【储存】</span>远离火种、热源。库温不宜超过 30℃。应与氧化剂、食用化学品分开存放，切忌混储。</p></body></html>",
+      "text_pos_align": "居左(靠左边框5mm)",
+      "text_width": 721.8902362204724,
+      "show_role_label": true
+    },
+    {
+      "type": "text",
+      "role": "disposal",
+      "pos": [
+        35.91,
+        398.42
+      ],
+      "z": 0.0,
+      "visible": true,
+      "font": {
+        "family": "Microsoft YaHei UI",
+        "size": 10
+      },
+      "html": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n<html><head><meta name=\"qrichtext\" content=\"1\" /><meta charset=\"utf-8\" /><style type=\"text/css\">\np, li { white-space: pre-wrap; }\nhr { height: 1px; border-width: 0; }\nli.unchecked::marker { content: \"\\2610\"; }\nli.checked::marker { content: \"\\2612\"; }\n</style></head><body style=\" font-family:'Microsoft YaHei UI'; font-size:10pt; font-weight:400; font-style:normal;\">\n<p style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"><span style=\" font-weight:700;\">【废弃处置前应参阅法规】</span>处置前应参阅国家和地方有关法规（如《国家危险废物名录》）。</p></body></html>",
+      "text_pos_align": "居左(靠左边框5mm)",
+      "text_width": 721.8902362204724,
+      "show_role_label": true
+    },
+    {
+      "type": "text",
+      "role": "net_weight",
+      "pos": [
+        35.91,
+        429.42
+      ],
+      "z": 0.0,
+      "visible": true,
+      "font": {
+        "family": "Microsoft YaHei UI",
+        "size": 10
+      },
+      "html": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n<html><head><meta name=\"qrichtext\" content=\"1\" /><meta charset=\"utf-8\" /><style type=\"text/css\">\np, li { white-space: pre-wrap; }\nhr { height: 1px; border-width: 0; }\nli.unchecked::marker { content: \"\\2610\"; }\nli.checked::marker { content: \"\\2612\"; }\n</style></head><body style=\" font-family:'Microsoft YaHei UI'; font-size:10pt; font-weight:400; font-style:normal;\">\n<p style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"><span style=\" font-weight:700;\">【净重】</span></p></body></html>",
+      "text_pos_align": "居左(靠左边框5mm)",
+      "text_width": 721.8902362204724,
+      "show_role_label": true
+    },
+    {
+      "type": "text",
+      "role": "gross_weight",
+      "pos": [
+        35.91,
+        445.85
+      ],
+      "z": 0.0,
+      "visible": true,
+      "font": {
+        "family": "Microsoft YaHei UI",
+        "size": 10
+      },
+      "html": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n<html><head><meta name=\"qrichtext\" content=\"1\" /><meta charset=\"utf-8\" /><style type=\"text/css\">\np, li { white-space: pre-wrap; }\nhr { height: 1px; border-width: 0; }\nli.unchecked::marker { content: \"\\2610\"; }\nli.checked::marker { content: \"\\2612\"; }\n</style></head><body style=\" font-family:'Microsoft YaHei UI'; font-size:10pt; font-weight:400; font-style:normal;\">\n<p style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"><span style=\" font-weight:700;\">【毛重】</span></p></body></html>",
+      "text_pos_align": "居左(靠左边框5mm)",
+      "text_width": 721.8902362204724,
+      "show_role_label": true
+    },
+    {
+      "type": "text",
+      "role": "production_date",
+      "pos": [
+        33.79,
+        63.62
+      ],
+      "z": 0.0,
+      "visible": true,
+      "font": {
+        "family": "Microsoft YaHei UI",
+        "size": 16
+      },
+      "html": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n<html><head><meta name=\"qrichtext\" content=\"1\" /><meta charset=\"utf-8\" /><style type=\"text/css\">\np, li { white-space: pre-wrap; }\nhr { height: 1px; border-width: 0; }\nli.unchecked::marker { content: \"\\2610\"; }\nli.checked::marker { content: \"\\2612\"; }\n</style></head><body style=\" font-family:'Microsoft YaHei UI'; font-size:16pt; font-weight:400; font-style:normal;\">\n<p style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"><span style=\" font-weight:700;\">【生产日期】</span>2026/3/30</p></body></html>",
+      "text_pos_align": "居左(靠左边框5mm)",
+      "text_width": 721.8902362204724,
+      "show_role_label": true
+    },
+    {
+      "type": "text",
+      "role": "supplier_info",
+      "pos": [
+        35.91,
+        462.36
+      ],
+      "z": 0.0,
+      "visible": true,
+      "font": {
+        "family": "Microsoft YaHei UI",
+        "size": 10
+      },
+      "html": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n<html><head><meta name=\"qrichtext\" content=\"1\" /><meta charset=\"utf-8\" /><style type=\"text/css\">\np, li { white-space: pre-wrap; }\nhr { height: 1px; border-width: 0; }\nli.unchecked::marker { content: \"\\2610\"; }\nli.checked::marker { content: \"\\2612\"; }\n</style></head><body style=\" font-family:'Microsoft YaHei UI'; font-size:10pt; font-weight:400; font-style:normal;\">\n<p style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"><span style=\" font-weight:700;\">【供应商信息】</span>连云港慕亿泓科技有限公司<br />江苏省连云港市赣榆区青口镇宋口村 33 号<br />18912685962<br />sales@muyihong.com</p></body></html>",
+      "text_pos_align": "居左(靠左边框5mm)",
+      "text_width": 721.8902362204724,
+      "show_role_label": true
+    },
+    {
+      "type": "text",
+      "role": "production_batch",
+      "pos": [
+        348.67,
+        67.31
+      ],
+      "z": 0.0,
+      "visible": true,
+      "font": {
+        "family": "Microsoft YaHei UI",
+        "size": 16
+      },
+      "html": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n<html><head><meta name=\"qrichtext\" content=\"1\" /><meta charset=\"utf-8\" /><style type=\"text/css\">\np, li { white-space: pre-wrap; }\nhr { height: 1px; border-width: 0; }\nli.unchecked::marker { content: \"\\2610\"; }\nli.checked::marker { content: \"\\2612\"; }\n</style></head><body style=\" font-family:'Microsoft YaHei UI'; font-size:16pt; font-weight:400; font-style:normal;\">\n<p style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"><span style=\" font-weight:700;\">【生产批号】</span></p></body></html>",
+      "text_pos_align": "居中",
+      "text_width": 721.8902362204724,
+      "show_role_label": true
+    },
+    {
+      "type": "qr",
+      "qr_size_mm": 36.0,
+      "qr_content": "【产品名称】\n硅烷 MAO 502\n\n【信号词】\n警告\n\n【危险性说明】\nH314：造成严重皮肤灼伤和眼损伤。\nH410：对水生生物毒性极大并具有长期持续影响。\nH412：对水生生物有害并具有长期持续影响。\nH411：对水生生物有毒并具有长期持续影响。\nH332：吸入有害。\n\n【防范说明】\nP233：保持容器密闭。\nP235：保持阴凉。\nP240：容器和接收设备接地/等电位连接。\nP260：不要吸入粉尘/烟/气体/烟雾/蒸气/喷雾。\nP264：作业后彻底清洗……。\n\n【供应商】\n连云港慕亿泓科技有限公司\n江苏省连云港市赣榆区青口镇宋口村 33 号\n18912685962\nsales@muyihong.com\n\n【24 小时急救电话】\n18912685962",
+      "pos": [
+        621.3,
+        386.96
+      ],
+      "z": 0.0,
+      "visible": true
+    },
+    {
+      "type": "border",
+      "rect": [
+        0.0,
+        0.0,
+        755.9055118110236,
+        521.5748031496064
+      ],
+      "pos": [
+        18.9,
+        18.9
+      ],
+      "content_width_mm": 200.0,
+      "content_height_mm": 138.0,
+      "border_color": "#e74c3c",
+      "border_width_mm": 1.0,
+      "line_style": "solid",
+      "z": -100.0,
+      "visible": true
+    }
+  ]
+}

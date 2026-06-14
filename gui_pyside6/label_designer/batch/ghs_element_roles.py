@@ -14,6 +14,7 @@ GHS_ELEMENT_ROLES: List[Tuple[str, str]] = [
     ("product_name", "产品名称"),
     ("ingredient_info", "主要成分"),
     ("signal_word", "信号词"),
+    ("shelf_life", "保质期"),
     ("pictogram", "象形图"),
     ("h_statement", "危险说明(H)"),
     ("p_statement", "防范说明(P)"),

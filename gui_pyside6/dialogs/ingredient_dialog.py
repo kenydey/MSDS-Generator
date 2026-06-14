@@ -180,6 +180,8 @@ class IngredientDialog(QDialog):
         self._hazard_worker: Optional[QThread] = None  # 保持引用，避免 QThread 被回收导致闪退
         self._import_worker: Optional[ImportWorker] = None
         self._dialog_closed = False
+        self._edit_product_id = ""
+        self._identity_readonly = False
         self._physical_props_fields: List[Dict[str, Any]] = []  # {"label": QLineEdit, "value": QLineEdit, "row_widget": QWidget}
         if not self._ingredient_manager:
             QMessageBox.warning(self, "错误", "成分表管理器不可用。")
@@ -216,6 +218,47 @@ class IngredientDialog(QDialog):
         load_company_btn.clicked.connect(self._on_load_company_info)
         company_layout.addWidget(load_company_btn)
         layout.addWidget(company_group)
+
+        # 产品标识（产品编号 → 5~6 位产品 ID）
+        product_id_group = QGroupBox("产品标识")
+        pid_layout = QVBoxLayout(product_id_group)
+        pid_row1 = QHBoxLayout()
+        pid_row1.addWidget(QLabel("产品类别："))
+        self._category_combo = QComboBox()
+        self._category_combo.setMinimumWidth(180)
+        try:
+            from src.product_id_generator import CATEGORY_NAMES
+            self._category_combo.addItem("")
+            self._category_combo.addItems(CATEGORY_NAMES)
+        except ImportError:
+            pass
+        self._category_combo.currentIndexChanged.connect(self._on_product_identity_changed)
+        pid_row1.addWidget(self._category_combo)
+        pid_row1.addWidget(QLabel("产品编号："))
+        self._myh_edit = QLineEdit()
+        self._myh_edit.setPlaceholderText("如 MAK 102、AD 1004、MAE 692 E1")
+        self._myh_edit.setMinimumWidth(140)
+        self._myh_edit.textChanged.connect(self._on_product_identity_changed)
+        pid_row1.addWidget(self._myh_edit)
+        pid_row1.addWidget(QLabel("产品ID："))
+        self._product_id_label = QLabel("—")
+        self._product_id_label.setStyleSheet("font-weight: bold; color: #2563eb; min-width: 72px;")
+        pid_row1.addWidget(self._product_id_label)
+        self._id_hint_label = QLabel("保存后写入产品档案（3 位编号→5 位 ID，4 位→6 位）")
+        self._id_hint_label.setStyleSheet("color: #6b7280; font-size: 8pt;")
+        pid_row1.addWidget(self._id_hint_label)
+        suggest_btn = QPushButton("建议产品名称")
+        suggest_btn.setStyleSheet("background: #64748b; color: white; border: none; padding: 6px 12px;")
+        suggest_btn.setCursor(Qt.PointingHandCursor)
+        suggest_btn.clicked.connect(self._on_suggest_product_name)
+        pid_row1.addWidget(suggest_btn)
+        pid_row1.addStretch()
+        pid_layout.addLayout(pid_row1)
+        self._id_error_label = QLabel("")
+        self._id_error_label.setStyleSheet("color: #dc2626; font-size: 8pt;")
+        self._id_error_label.setWordWrap(True)
+        pid_layout.addWidget(self._id_error_label)
+        layout.addWidget(product_id_group)
 
         # 版本信息
         version_group = QGroupBox("版本信息")
@@ -421,6 +464,62 @@ class IngredientDialog(QDialog):
         except Exception as e:
             QMessageBox.critical(self, "错误", str(e))
 
+    def _on_product_identity_changed(self) -> None:
+        self._update_product_id_preview()
+
+    def _on_suggest_product_name(self) -> None:
+        category = (self._category_combo.currentText() or "").strip()
+        myh = (self._myh_edit.text() or "").strip()
+        if not myh:
+            QMessageBox.information(self, "提示", "请先填写产品编号。")
+            return
+        try:
+            from src.product_id_generator import suggest_display_name
+            name = suggest_display_name(category, myh)
+            if name:
+                self._product_edit.setText(name)
+        except ImportError:
+            pass
+
+    def _set_identity_fields_readonly(self, readonly: bool) -> None:
+        self._identity_readonly = readonly
+        self._category_combo.setEnabled(not readonly)
+        self._myh_edit.setReadOnly(readonly)
+        if readonly:
+            self._id_hint_label.setText("已建档，类别与编号不可修改")
+        else:
+            self._id_hint_label.setText("保存后写入产品档案（3 位编号→5 位 ID，4 位→6 位）")
+
+    def _update_product_id_preview(self) -> None:
+        if self._identity_readonly and self._edit_product_id:
+            self._product_id_label.setText(self._edit_product_id)
+            self._id_error_label.setText("")
+            return
+        category = (self._category_combo.currentText() or "").strip()
+        myh = (self._myh_edit.text() or "").strip()
+        if not myh:
+            self._product_id_label.setText("—")
+            self._id_error_label.setText("")
+            return
+        try:
+            from src.product_archive import ProductArchive
+            from src.product_id_generator import generate_product_id
+
+            arch = ProductArchive()
+            result = generate_product_id(myh, category, arch.suffix_registry)
+            if not result.ok:
+                self._product_id_label.setText("—")
+                self._id_error_label.setText(result.error)
+                return
+            pid = result.product_id
+            self._product_id_label.setText(pid)
+            if arch.is_id_taken(pid, owner_product_id=self._edit_product_id):
+                self._id_error_label.setText(f"产品 ID {pid} 已被占用，请检查产品编号或后缀")
+            else:
+                self._id_error_label.setText("")
+        except ImportError:
+            self._product_id_label.setText("—")
+
     def _on_save_formula(self) -> None:
         """保存当前产品成分表到配方管理数据库"""
         company = (self._company_combo.currentText() or "").strip()
@@ -433,6 +532,41 @@ class IngredientDialog(QDialog):
         if not product_name:
             QMessageBox.warning(self, "提示", "请填写产品名称。")
             return
+        category = (self._category_combo.currentText() or "").strip()
+        myh_code = (self._myh_edit.text() or "").strip()
+        product_id = (self._edit_product_id or "").strip()
+
+        if not self._identity_readonly:
+            if not category:
+                QMessageBox.warning(self, "提示", "请选择产品类别。")
+                return
+            if not myh_code:
+                QMessageBox.warning(self, "提示", "请填写产品编号。")
+                return
+            err_text = (self._id_error_label.text() or "").strip()
+            if err_text:
+                QMessageBox.warning(self, "提示", err_text)
+                return
+            try:
+                from src.product_archive import ProductArchive
+                arch = ProductArchive()
+                ok, pid_or_err, _rec = arch.register_product(
+                    company, category, myh_code, product_name
+                )
+                if not ok:
+                    QMessageBox.warning(self, "提示", pid_or_err)
+                    return
+                product_id = pid_or_err
+                self._edit_product_id = product_id
+                self._set_identity_fields_readonly(True)
+                self._product_id_label.setText(product_id)
+            except ImportError as e:
+                QMessageBox.critical(self, "错误", f"产品档案模块不可用：{e}")
+                return
+        elif not product_id:
+            QMessageBox.warning(self, "提示", "当前产品缺少产品 ID，请重新建档。")
+            return
+
         ingredients = self._ingredient_manager.get_all() if self._ingredient_manager else []
         physical_props = [[lbl, val] for (lbl, val) in self._collect_physical_props()]
         process_text = ""
@@ -444,6 +578,9 @@ class IngredientDialog(QDialog):
             db.add_record({
                 "公司名称": company,
                 "产品名称": product_name,
+                "产品ID": product_id,
+                "产品类别": category,
+                "MYH产品编号": myh_code,
                 "版本号": version or "1.0",
                 "修订日期": revision_date or "",
                 "成分列表": ingredients,
@@ -455,7 +592,7 @@ class IngredientDialog(QDialog):
                 self._main._last_physical_props = self._collect_physical_props()
             if hasattr(self._main, "_last_production_process"):
                 self._main._last_production_process = process_text
-            QMessageBox.information(self, "完成", "已保存到配方管理数据库。")
+            QMessageBox.information(self, "完成", f"已保存到配方管理数据库。（产品ID：{product_id}）")
         except Exception as e:
             QMessageBox.critical(self, "错误", str(e))
 
@@ -556,6 +693,21 @@ class IngredientDialog(QDialog):
         revision_date = (record.get("修订日期") or "").strip()
         product_name = (record.get("产品名称") or "").strip()
         company = (record.get("公司名称") or "").strip()
+        self._edit_product_id = (record.get("产品ID") or "").strip()
+        cat = (record.get("产品类别") or "").strip()
+        myh = (record.get("MYH产品编号") or "").strip()
+        if cat:
+            idx = self._category_combo.findText(cat)
+            if idx >= 0:
+                self._category_combo.setCurrentIndex(idx)
+            else:
+                self._category_combo.addItem(cat)
+                self._category_combo.setCurrentIndex(self._category_combo.count() - 1)
+        else:
+            self._category_combo.setCurrentIndex(0)
+        self._myh_edit.setText(myh)
+        self._set_identity_fields_readonly(bool(self._edit_product_id))
+        self._update_product_id_preview()
         self._version_edit.setText(version)
         self._revision_edit.setText(revision_date)
         self._product_edit.setText(product_name)
@@ -952,6 +1104,19 @@ class IngredientDialog(QDialog):
                 "成分表中没有危险化学品，第三部分未导入；已更新产品名称、第九部分理化性质等信息。"
             )
             return
+        try:
+            from src.section3_builder import build_section3_rows
+            section3_data = build_section3_rows(
+                hazardous,
+                concentration_formatter=self._main._concentration_to_fuzzy_range,
+            )
+        except ImportError:
+            section3_data = [{
+                "chinese": ing.get("chinese_name", ""),
+                "english": ing.get("english_name", ""),
+                "cas": ing.get("cas_number", ""),
+                "concentration": self._main._concentration_to_fuzzy_range(ing.get("concentration", "")),
+            } for ing in hazardous if ing.get("cas_number")]
         section3_rows = self._main._get_section3_rows()
 
         def is_empty(rd):
@@ -962,35 +1127,34 @@ class IngredientDialog(QDialog):
             return not (c or e or cas or conc)
 
         matched_ings = set()
-        for ing in hazardous:
-            chinese = ing.get("chinese_name", "")
-            english = ing.get("english_name", "")
-            cas = ing.get("cas_number", "")
-            concentration = ing.get("concentration", "")
-            fuzzy = self._main._concentration_to_fuzzy_range(concentration)
+        for row_data in section3_data:
+            chinese = row_data.get("chinese", "")
+            english = row_data.get("english", "")
+            cas = row_data.get("cas", "")
+            fuzzy = row_data.get("concentration", "")
             if not cas:
                 continue
-            for row_data in section3_rows:
-                existing_cas = (row_data.get("cas") and row_data["cas"].text().strip()) or ""
+            for ui_row in section3_rows:
+                existing_cas = (ui_row.get("cas") and ui_row["cas"].text().strip()) or ""
                 if existing_cas == cas:
-                    if row_data.get("chinese"):
-                        row_data["chinese"].setText(chinese)
-                    if row_data.get("english"):
-                        row_data["english"].setText(english)
-                    if row_data.get("concentration"):
-                        row_data["concentration"].setText(fuzzy)
-                    matched_ings.add(id(ing))
+                    if ui_row.get("chinese"):
+                        ui_row["chinese"].setText(chinese)
+                    if ui_row.get("english"):
+                        ui_row["english"].setText(english)
+                    if ui_row.get("concentration"):
+                        ui_row["concentration"].setText(fuzzy)
+                    matched_ings.add(cas)
                     break
         empty_rows = [rd for rd in section3_rows if is_empty(rd)]
-        remaining = [ing for ing in hazardous if id(ing) not in matched_ings]
+        remaining = [d for d in section3_data if d.get("cas") not in matched_ings]
         for i, row_data in enumerate(empty_rows):
             if i >= len(remaining):
                 break
-            ing = remaining[i]
-            chinese = ing.get("chinese_name", "")
-            english = ing.get("english_name", "")
-            cas = ing.get("cas_number", "")
-            fuzzy = self._main._concentration_to_fuzzy_range(ing.get("concentration", ""))
+            d = remaining[i]
+            chinese = d.get("chinese", "")
+            english = d.get("english", "")
+            cas = d.get("cas", "")
+            fuzzy = d.get("concentration", "")
             if row_data.get("chinese"):
                 row_data["chinese"].setText(chinese)
             if row_data.get("english"):
@@ -1000,11 +1164,11 @@ class IngredientDialog(QDialog):
             if row_data.get("concentration"):
                 row_data["concentration"].setText(fuzzy)
         num_filled = min(len(empty_rows), len(remaining))
-        for ing in remaining[num_filled:]:
-            chinese = ing.get("chinese_name", "")
-            english = ing.get("english_name", "")
-            cas = ing.get("cas_number", "")
-            fuzzy = self._main._concentration_to_fuzzy_range(ing.get("concentration", ""))
+        for d in remaining[num_filled:]:
+            chinese = d.get("chinese", "")
+            english = d.get("english", "")
+            cas = d.get("cas", "")
+            fuzzy = d.get("concentration", "")
             self._main._add_section3_row(chinese, english, cas, fuzzy)
         fetch_results = payload.get("fetch_results", [])
         success_count = 0

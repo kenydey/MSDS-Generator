@@ -47,18 +47,12 @@ def apply_form_data_to_scene(
             value = custom if custom is not None else get_display_value_for_role(form_data, role)
         else:
             value = get_display_value_for_role(form_data, role)
-        try:
-            tw = item.textWidth()
-        except Exception:
-            tw = 0
         refresh_labeled_item_html(item, value, scene)
         reapply_user_font_if_set(item)
-        if tw:
-            try:
-                item.setTextWidth(tw)
-            except Exception:
-                pass
         item.update()
+
+    from .border_layout import reflow_scene_after_border_change
+    reflow_scene_after_border_change(scene)
 
     logo_path = form_data.get("logo_path") or ""
     for item in scene.items():

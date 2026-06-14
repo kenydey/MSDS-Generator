@@ -12,6 +12,8 @@ from src.pdf_chinese_fonts import (
     resolve_chinese_font_path,
 )
 from src.tds_document_layout import TDS_SECTION_TITLES, is_preformatted_field_value
+from src.tds_table_parser import parse_preformatted_to_table
+from src.tds_table_model import make_table_field
 from src.tds_pdf_generator import (
     _build_all_sections_continuous,
     _build_section_table,
@@ -123,6 +125,20 @@ def test_is_preformatted_detects_usage_guidance():
     usage = _mak101_usage_guidance_text()
     assert is_preformatted_field_value(usage) is True
     assert is_preformatted_field_value("普通段落，无连续空格。") is False
+
+
+def test_pdf_structured_table_uses_nested_table():
+    from reportlab.platypus import Table as RLTable
+
+    usage = _mak101_usage_guidance_text()
+    table_data = parse_preformatted_to_table(usage)
+    assert table_data is not None
+    field = make_table_field("使用指导", table_data)
+    styles = _make_paragraph_styles("Helvetica")
+    flowables = _build_section_table("使用指导", [field], styles)
+    tbl = flowables[0]
+    value_cell = tbl._cellvalues[1][1]
+    assert isinstance(value_cell, RLTable)
 
 
 def test_pdf_usage_guidance_uses_preformatted():

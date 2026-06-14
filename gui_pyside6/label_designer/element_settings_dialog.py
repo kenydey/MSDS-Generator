@@ -23,13 +23,14 @@ from PySide6.QtWidgets import (
     QColorDialog,
     QInputDialog,
     QDoubleSpinBox,
+    QDialogButtonBox,
 )
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont, QColor
 
 # 历史兼容：与 ghs_layout.TEXT_CONTENT_ROLES 一致，所有文本项均可编辑显示内容
 EDITABLE_CONTENT_ROLES = {
-    "product_name", "ingredient_info", "signal_word", "h_statement", "p_statement",
+    "product_name", "ingredient_info", "signal_word", "shelf_life", "h_statement", "p_statement",
     "storage", "disposal", "net_weight", "gross_weight", "production_date", "production_batch",
     "supplier_info", "free_text",
 }
@@ -64,10 +65,14 @@ class TextElementSettingsDialog(QDialog):
         current_pos: tuple,
         parent: Optional[QWidget] = None,
         show_role_label: bool = True,
+        content_left_mm: Optional[float] = None,
+        content_width_mm: Optional[float] = None,
     ):
         super().__init__(parent)
         self._role = role or ""
         self._label_width_mm = label_width_mm
+        self._content_left_mm = float(content_left_mm if content_left_mm is not None else 0.0)
+        self._content_width_mm = float(content_width_mm if content_width_mm is not None else label_width_mm)
         self._mm_to_px = mm_to_px
         self._current_pos = current_pos
         self.setWindowTitle("文本框设置")
@@ -150,16 +155,16 @@ class TextElementSettingsDialog(QDialog):
         return self._role_label_combo.currentIndex() == 0
 
     def compute_pos_x(self, text_width_px: float) -> float:
-        """根据位置选项计算 x 坐标（scene 像素）"""
-        w_px = self._label_width_mm * self._mm_to_px
+        """根据位置选项计算 x 坐标（相对边框内区域）。"""
+        left_px = self._content_left_mm * self._mm_to_px
+        inner_w_px = self._content_width_mm * self._mm_to_px
         margin_px = 5.0 * self._mm_to_px
         pos_text = self.get_position()
         if "居左" in pos_text:
-            return margin_px
+            return left_px + margin_px
         if "居右" in pos_text:
-            return w_px - margin_px - text_width_px
-        # 居中
-        return (w_px - text_width_px) / 2
+            return left_px + inner_w_px - margin_px - text_width_px
+        return left_px + (inner_w_px - text_width_px) / 2
 
 
 class DividerSettingsDialog(QDialog):
@@ -209,21 +214,146 @@ class DividerSettingsDialog(QDialog):
         )
 
 
+BORDER_LINE_STYLE_LABELS = {"solid": "实线", "dashed": "虚线"}
+BORDER_VISIBILITY_LABELS = {True: "显示边框", False: "隐藏边框"}
+
+
+class BorderSettingsDialog(QDialog):
+    """标签边框设置：区域尺寸、颜色、线宽、线型、显示/隐藏。"""
+
+    def __init__(
+        self,
+        current_color: QColor,
+        current_line_width_mm: float,
+        current_line_style: str = "solid",
+        current_visible: bool = True,
+        canvas_width_mm: float = 100.0,
+        canvas_height_mm: float = 150.0,
+        content_width_mm: float = 100.0,
+        content_height_mm: float = 150.0,
+        parent: Optional[QWidget] = None,
+    ):
+        super().__init__(parent)
+        self.setWindowTitle("边框设置")
+        self._color = QColor(current_color)
+        self._canvas_w = max(10.0, float(canvas_width_mm))
+        self._canvas_h = max(10.0, float(canvas_height_mm))
+
+        layout = QVBoxLayout(self)
+        form = QFormLayout()
+
+        hint = QLabel("边框区域小于画布时在画布内居中，四周留白。")
+        hint.setWordWrap(True)
+        hint.setStyleSheet("color: #64748b; font-size: 9pt;")
+        layout.addWidget(hint)
+
+        self._area_w_spin = QDoubleSpinBox()
+        self._area_w_spin.setRange(20.0, self._canvas_w)
+        self._area_w_spin.setDecimals(1)
+        self._area_w_spin.setSingleStep(1.0)
+        self._area_w_spin.setValue(min(float(content_width_mm), self._canvas_w))
+        form.addRow("边框区域宽度 (mm)：", self._area_w_spin)
+
+        self._area_h_spin = QDoubleSpinBox()
+        self._area_h_spin.setRange(20.0, self._canvas_h)
+        self._area_h_spin.setDecimals(1)
+        self._area_h_spin.setSingleStep(1.0)
+        self._area_h_spin.setValue(min(float(content_height_mm), self._canvas_h))
+        form.addRow("边框区域高度 (mm)：", self._area_h_spin)
+
+        color_row = QHBoxLayout()
+        self._color_preview = QLabel()
+        self._color_preview.setFixedSize(48, 24)
+        self._update_color_preview()
+        color_btn = QPushButton("选择颜色…")
+        color_btn.clicked.connect(self._pick_color)
+        color_row.addWidget(self._color_preview)
+        color_row.addWidget(color_btn, 1)
+        form.addRow("边框颜色：", color_row)
+
+        self._width_spin = QDoubleSpinBox()
+        self._width_spin.setRange(0.25, 5.0)
+        self._width_spin.setDecimals(2)
+        self._width_spin.setSingleStep(0.25)
+        self._width_spin.setValue(float(current_line_width_mm))
+        self._width_spin.setMinimumWidth(120)
+        form.addRow("线宽 (mm)：", self._width_spin)
+
+        self._line_style_combo = QComboBox()
+        for key, label in BORDER_LINE_STYLE_LABELS.items():
+            self._line_style_combo.addItem(label, key)
+        style_idx = self._line_style_combo.findData(current_line_style or "solid")
+        self._line_style_combo.setCurrentIndex(max(0, style_idx))
+        form.addRow("线型：", self._line_style_combo)
+
+        self._visibility_combo = QComboBox()
+        for visible, label in BORDER_VISIBILITY_LABELS.items():
+            self._visibility_combo.addItem(label, visible)
+        vis_idx = self._visibility_combo.findData(bool(current_visible))
+        self._visibility_combo.setCurrentIndex(max(0, vis_idx))
+        form.addRow("边框：", self._visibility_combo)
+
+        layout.addLayout(form)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def _update_color_preview(self) -> None:
+        self._color_preview.setStyleSheet(
+            f"background-color: {self._color.name()}; border: 1px solid #888;"
+        )
+
+    def _pick_color(self) -> None:
+        color = QColorDialog.getColor(self._color, self, "选择边框颜色")
+        if color.isValid():
+            self._color = color
+            self._update_color_preview()
+
+    def get_values(self) -> tuple[QColor, float, str, bool, float, float]:
+        return (
+            self._color,
+            float(self._width_spin.value()),
+            str(self._line_style_combo.currentData() or "solid"),
+            bool(self._visibility_combo.currentData()),
+            float(self._area_w_spin.value()),
+            float(self._area_h_spin.value()),
+        )
+
+
 def show_border_settings(
     current_color: QColor,
-    current_width_mm: float,
+    current_line_width_mm: float,
+    current_line_style: str = "solid",
+    current_visible: bool = True,
+    canvas_width_mm: float = 100.0,
+    canvas_height_mm: float = 150.0,
+    content_width_mm: float = 100.0,
+    content_height_mm: float = 150.0,
     parent: Optional[QWidget] = None,
-) -> tuple[Optional[QColor], Optional[float]]:
-    """
-    弹出边框设置（颜色选择器 + 粗细输入），返回 (color, width_mm) 或 (None, None) 表示取消。
-    简化实现：分两次弹窗。
-    """
-    color = QColorDialog.getColor(current_color, parent, "选择边框颜色")
-    if not color.isValid():
-        return None, None
-    val, ok = QInputDialog.getDouble(
-        parent, "边框粗细", "粗细(mm):", current_width_mm, 0.25, 5, 2
+) -> tuple[
+    Optional[QColor],
+    Optional[float],
+    Optional[str],
+    Optional[bool],
+    Optional[float],
+    Optional[float],
+]:
+    """弹出边框设置对话框；取消时各字段返回 None。"""
+    dlg = BorderSettingsDialog(
+        current_color,
+        current_line_width_mm,
+        current_line_style,
+        current_visible,
+        canvas_width_mm,
+        canvas_height_mm,
+        content_width_mm,
+        content_height_mm,
+        parent,
     )
-    if not ok:
-        return None, None
-    return color, val
+    if dlg.exec() != QDialog.DialogCode.Accepted:
+        return None, None, None, None, None, None
+    return dlg.get_values()

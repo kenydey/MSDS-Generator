@@ -15,7 +15,8 @@ from PySide6.QtWidgets import (
     QInputDialog,
     QDialog,
 )
-from PySide6.QtCore import Qt, QRectF, QSize
+from PySide6.QtCore import Qt, QRectF, QSize, QPointF
+from PySide6.QtWidgets import QGraphicsItem
 from PySide6.QtGui import (
     QPen,
     QBrush,
@@ -48,6 +49,16 @@ class GHSGraphicsItem:
 
     def _ghs_item_change(self, change, value):
         return value
+
+
+def _constrain_item_position_change(item, change, value):
+    if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange and isinstance(value, QPointF):
+        try:
+            from .border_layout import clamp_position_to_border
+            return clamp_position_to_border(item, value)
+        except ImportError:
+            pass
+    return value
 
 
 def apply_text_item_font(item: QGraphicsTextItem, font: QFont) -> None:
@@ -112,6 +123,10 @@ class GHSTextItem(QGraphicsTextItem, GHSGraphicsItem):
     def set_show_role_label(self, show: bool) -> None:
         self._show_role_label = bool(show)
 
+    def itemChange(self, change, value):
+        value = _constrain_item_position_change(self, change, value)
+        return super().itemChange(change, value)
+
     def mouseDoubleClickEvent(self, event):
         scene = self.scene()
         if not scene or not hasattr(scene, "label_width_mm"):
@@ -133,6 +148,8 @@ class GHSTextItem(QGraphicsTextItem, GHSGraphicsItem):
             event.accept()
             return
         view = scene.views()[0] if scene.views() else None
+        from .border_layout import border_content_rect_mm
+        left_mm, _top_mm, width_mm, _height_mm = border_content_rect_mm(scene)
         label_width = getattr(scene, "label_width_mm", 105)
         mm_to_px = getattr(scene, "mm_to_px", MM_TO_PX)
         current_pos = (self.pos().x(), self.pos().y())
@@ -146,6 +163,8 @@ class GHSTextItem(QGraphicsTextItem, GHSGraphicsItem):
             current_pos,
             view,
             show_role_label=getattr(self, "_show_role_label", True),
+            content_left_mm=left_mm,
+            content_width_mm=width_mm,
         )
         if self._text_pos_align in ("居中", "居左(靠左边框5mm)", "居右(靠右边框5mm)"):
             idx = dlg._pos_combo.findText(self._text_pos_align)
@@ -161,6 +180,8 @@ class GHSTextItem(QGraphicsTextItem, GHSGraphicsItem):
             apply_text_item_font(self, self._user_font)
             new_x = dlg.compute_pos_x(self.boundingRect().width())
             self.setPos(new_x, self.pos().y())
+            from .border_layout import clamp_item_to_border
+            clamp_item_to_border(self)
             self.update()
         event.accept()
 
@@ -252,6 +273,10 @@ class GHSPictogramItem(QGraphicsPixmapItem, GHSGraphicsItem):
         self._load_pixmap()
         self.update()
 
+    def itemChange(self, change, value):
+        value = _constrain_item_position_change(self, change, value)
+        return super().itemChange(change, value)
+
 
 class GHSQRCodeItem(QGraphicsPixmapItem, GHSGraphicsItem):
     """二维码图元，使用 Segno 生成纯文本二维码"""
@@ -310,6 +335,10 @@ class GHSQRCodeItem(QGraphicsPixmapItem, GHSGraphicsItem):
             self.update()
         event.accept()
 
+    def itemChange(self, change, value):
+        value = _constrain_item_position_change(self, change, value)
+        return super().itemChange(change, value)
+
 
 class GHSLogoItem(QGraphicsPixmapItem, GHSGraphicsItem):
     """公司 Logo，双击调节尺寸"""
@@ -359,6 +388,10 @@ class GHSLogoItem(QGraphicsPixmapItem, GHSGraphicsItem):
         self._load_logo()
         self.update()
 
+    def itemChange(self, change, value):
+        value = _constrain_item_position_change(self, change, value)
+        return super().itemChange(change, value)
+
 
 class GHSImageItem(QGraphicsPixmapItem, GHSGraphicsItem):
     """图片图元，双击调节尺寸"""
@@ -407,6 +440,10 @@ class GHSImageItem(QGraphicsPixmapItem, GHSGraphicsItem):
         self._image_path = path or ""
         self._load_pixmap()
         self.update()
+
+    def itemChange(self, change, value):
+        value = _constrain_item_position_change(self, change, value)
+        return super().itemChange(change, value)
 
 
 class GHSDividerItem(QGraphicsRectItem, GHSGraphicsItem):
@@ -467,41 +504,95 @@ class GHSDividerItem(QGraphicsRectItem, GHSGraphicsItem):
     def is_horizontal(self) -> bool:
         return self._is_horizontal
 
+    def itemChange(self, change, value):
+        value = _constrain_item_position_change(self, change, value)
+        return super().itemChange(change, value)
+
 
 class GHSBorderItem(QGraphicsRectItem, GHSGraphicsItem):
-    """边框，颜色可自定义，双击弹出设置"""
+    """边框，颜色/线型/粗细可自定义，双击或右键弹出设置"""
 
-    def __init__(self, rect: QRectF, parent=None):
+    def __init__(
+        self,
+        rect: QRectF,
+        parent=None,
+        content_width_mm: Optional[float] = None,
+        content_height_mm: Optional[float] = None,
+    ):
         super().__init__(rect, parent)
         self._border_color = QColor(0xe7, 0x4c, 0x3c)
         self._border_width_mm = 1.0
+        self._line_style = "solid"
+        try:
+            from .canvas import MM_TO_PX
+            mm = MM_TO_PX
+        except ImportError:
+            mm = 3.78
+        self._content_width_mm = float(content_width_mm if content_width_mm is not None else rect.width() / mm)
+        self._content_height_mm = float(content_height_mm if content_height_mm is not None else rect.height() / mm)
         self.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIsSelectable)
-        self.setPen(QPen(self._border_color, self._pen_width()))
+        self._apply_pen()
 
     def _pen_width(self) -> float:
         return max(1, self._border_width_mm * 3.78)
 
-    def paint(self, painter: QPainter, option, widget) -> None:
+    def _pen_style(self) -> Qt.PenStyle:
+        if self._line_style == "dashed":
+            return Qt.PenStyle.DashLine
+        return Qt.PenStyle.SolidLine
+
+    def _apply_pen(self) -> None:
         pen = QPen(self._border_color, self._pen_width())
+        pen.setStyle(self._pen_style())
         self.setPen(pen)
         self.setBrush(Qt.BrushStyle.NoBrush)
+
+    def paint(self, painter: QPainter, option, widget) -> None:
+        self._apply_pen()
         super().paint(painter, option, widget)
 
-    def mouseDoubleClickEvent(self, event):
+    def _open_settings_dialog(self) -> None:
         try:
             from .element_settings_dialog import show_border_settings
         except ImportError:
-            event.accept()
             return
         scene = self.scene()
         view = scene.views()[0] if scene and scene.views() else None
-        color, width = show_border_settings(
-            self._border_color, self._border_width_mm, view
+        canvas_w = getattr(scene, "label_width_mm", self._content_width_mm) if scene else self._content_width_mm
+        canvas_h = getattr(scene, "label_height_mm", self._content_height_mm) if scene else self._content_height_mm
+        result = show_border_settings(
+            self._border_color,
+            self._border_width_mm,
+            self._line_style,
+            self.isVisible(),
+            canvas_w,
+            canvas_h,
+            self._content_width_mm,
+            self._content_height_mm,
+            view,
         )
-        if color is not None:
-            self.set_border_color(color)
+        if result[0] is None:
+            return
+        color, width, line_style, visible, content_w, content_h = result
+        self.set_border_color(color)
         if width is not None:
             self.set_border_width_mm(width)
+        if line_style is not None:
+            self.set_border_line_style(line_style)
+        if visible is not None:
+            self.set_border_visible(visible)
+        if content_w is not None and content_h is not None:
+            self.set_content_size_mm(content_w, content_h)
+        if scene is not None:
+            from .border_layout import reflow_scene_after_border_change
+            reflow_scene_after_border_change(scene)
+
+    def mouseDoubleClickEvent(self, event):
+        self._open_settings_dialog()
+        event.accept()
+
+    def contextMenuEvent(self, event):
+        self._open_settings_dialog()
         event.accept()
 
     @property
@@ -519,3 +610,51 @@ class GHSBorderItem(QGraphicsRectItem, GHSGraphicsItem):
     def set_border_width_mm(self, mm: float) -> None:
         self._border_width_mm = max(0.25, min(5, mm))
         self.update()
+
+    @property
+    def line_style(self) -> str:
+        return self._line_style
+
+    def set_border_line_style(self, style: str) -> None:
+        self._line_style = "dashed" if style == "dashed" else "solid"
+        self.update()
+
+    def set_border_visible(self, visible: bool) -> None:
+        self.setVisible(bool(visible))
+        self.update()
+
+    @property
+    def content_width_mm(self) -> float:
+        return self._content_width_mm
+
+    @property
+    def content_height_mm(self) -> float:
+        return self._content_height_mm
+
+    def set_content_size_mm(self, width_mm: float, height_mm: float) -> None:
+        scene = self.scene()
+        canvas_w = getattr(scene, "label_width_mm", width_mm) if scene else width_mm
+        canvas_h = getattr(scene, "label_height_mm", height_mm) if scene else height_mm
+        from .border_layout import clamp_content_size_mm
+        self._content_width_mm, self._content_height_mm = clamp_content_size_mm(
+            width_mm, height_mm, canvas_w, canvas_h,
+        )
+
+    def apply_centered_on_scene(self, scene) -> None:
+        from .border_layout import clamp_content_size_mm
+        cw = getattr(scene, "label_width_mm", self._content_width_mm)
+        ch = getattr(scene, "label_height_mm", self._content_height_mm)
+        self._content_width_mm, self._content_height_mm = clamp_content_size_mm(
+            self._content_width_mm, self._content_height_mm, cw, ch,
+        )
+        mm = scene.mm_to_px
+        left_mm, top_mm = (
+            (cw - self._content_width_mm) / 2.0,
+            (ch - self._content_height_mm) / 2.0,
+        )
+        self.setPos(left_mm * mm, top_mm * mm)
+        self.setRect(0, 0, self._content_width_mm * mm, self._content_height_mm * mm)
+        self.update()
+
+    def content_rect_scene(self) -> QRectF:
+        return self.sceneBoundingRect()

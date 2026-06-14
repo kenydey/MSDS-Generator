@@ -31,6 +31,8 @@ from PySide6.QtWidgets import (
     QColorDialog,
     QCheckBox,
     QGroupBox,
+    QDoubleSpinBox,
+    QFormLayout,
 )
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QCloseEvent, QFont, QColor, QDrag, QTransform
@@ -70,6 +72,7 @@ LABEL_SIZE_PRESETS = {
     "A4横版 297×210mm": (297, 210),
     "A4竖版 210×297mm": (210, 297),
 }
+CUSTOM_SIZE_KEY = "自定义"
 
 
 def _agent_debug_log(message: str, hypothesis_id: str, data: dict, location: str = "") -> None:
@@ -172,7 +175,7 @@ class LabelDesignerWindow(QMainWindow):
             return False
 
     def _sync_manual_fields_to_main_window(self) -> None:
-        """关闭设计器时把净重/毛重/生产日期/生产批号写回主界面，避免保存 MSDS 时丢失。"""
+        """关闭设计器时把净重/毛重/生产日期/生产批号/保质期写回主界面，避免保存 MSDS 时丢失。"""
         mw = self._msds_main_window
         if not mw or not hasattr(mw, "_form_data"):
             return
@@ -198,6 +201,7 @@ class LabelDesignerWindow(QMainWindow):
             ("公司 Logo", {"type": "logo"}),
             ("产品名称", {"type": "text", "role": "product_name"}),
             ("信号词", {"type": "text", "role": "signal_word"}),
+            ("保质期", {"type": "text", "role": "shelf_life"}),
             ("象形图", {"type": "pictogram", "code": "GHS02"}),
             ("危险说明(H)", {"type": "text", "role": "h_statement"}),
             ("防范说明(P)", {"type": "text", "role": "p_statement"}),
@@ -281,15 +285,37 @@ class LabelDesignerWindow(QMainWindow):
 
         # 属性面板
         self._prop_panel = QTabWidget()
-        self._prop_panel.setFixedWidth(220)
+        self._prop_panel.setFixedWidth(280)
 
         tab1 = QWidget()
         t1_layout = QVBoxLayout(tab1)
         t1_layout.addWidget(QLabel("标签尺寸:"))
         self._size_combo = QComboBox()
-        self._size_combo.addItems(list(LABEL_SIZE_PRESETS.keys()))
+        self._size_combo.addItems(list(LABEL_SIZE_PRESETS.keys()) + [CUSTOM_SIZE_KEY])
         self._size_combo.currentTextChanged.connect(self._on_size_changed)
         t1_layout.addWidget(self._size_combo)
+        custom_form = QFormLayout()
+        self._custom_width_spin = QDoubleSpinBox()
+        self._custom_width_spin.setRange(10.0, 1000.0)
+        self._custom_width_spin.setDecimals(1)
+        self._custom_width_spin.setSingleStep(1.0)
+        self._custom_width_spin.setMinimumWidth(120)
+        self._custom_width_spin.setValue(float(self._scene.label_width_mm))
+        self._custom_width_spin.valueChanged.connect(self._on_custom_size_spin_changed)
+        custom_form.addRow("宽 (mm):", self._custom_width_spin)
+        self._custom_height_spin = QDoubleSpinBox()
+        self._custom_height_spin.setRange(10.0, 1000.0)
+        self._custom_height_spin.setDecimals(1)
+        self._custom_height_spin.setSingleStep(1.0)
+        self._custom_height_spin.setMinimumWidth(120)
+        self._custom_height_spin.setValue(float(self._scene.label_height_mm))
+        self._custom_height_spin.valueChanged.connect(self._on_custom_size_spin_changed)
+        custom_form.addRow("高 (mm):", self._custom_height_spin)
+        self._custom_size_widget = QWidget()
+        self._custom_size_widget.setLayout(custom_form)
+        self._custom_size_widget.setVisible(False)
+        t1_layout.addWidget(self._custom_size_widget)
+        self._sync_size_combo_to_scene(self._scene.label_width_mm, self._scene.label_height_mm)
         t1_layout.addStretch()
         self._prop_panel.addTab(tab1, "标签设置")
 
@@ -380,10 +406,11 @@ class LabelDesignerWindow(QMainWindow):
         """项显示区域手动输入变化时，更新 form_data 和 Canvas 对应项"""
         self._form_data[role] = value
         self._scene.set_form_data(self._form_data_for_layout())
+        display = get_display_value_for_role(self._form_data, role)
         for item in self._scene.items():
             if isinstance(item, GHSTextItem) and item.role == role:
                 item._custom_content = value
-                refresh_labeled_item_html(item, value, self._scene)
+                refresh_labeled_item_html(item, display, self._scene)
                 reapply_user_font_if_set(item)
                 item.setVisible(True)
                 item.update()
@@ -411,7 +438,7 @@ class LabelDesignerWindow(QMainWindow):
                 isinstance(item, GHSTextItem) and item.role == role
                 for item in self._scene.items()
             )
-            if not has_role and role == "production_batch":
+            if not has_role and role in ("production_batch", "shelf_life"):
                 ensure_missing_text_roles(
                     self._scene,
                     self._form_data_for_layout(),
@@ -429,11 +456,10 @@ class LabelDesignerWindow(QMainWindow):
             elif typ == "text" and isinstance(item, GHSTextItem) and item.role == role:
                 item.setVisible(visible)
 
-    def _on_size_changed(self, text: str):
-        size = LABEL_SIZE_PRESETS.get(text)
-        if not size:
-            return
-        w_mm, h_mm = size
+    def _apply_label_size_mm(self, w_mm: float, h_mm: float) -> None:
+        """应用标签宽高（mm）并刷新画布边框与文本宽度。"""
+        w_mm = max(10.0, float(w_mm))
+        h_mm = max(10.0, float(h_mm))
         self._scene.label_width_mm = w_mm
         self._scene.label_height_mm = h_mm
         self._scene.setSceneRect(
@@ -441,14 +467,66 @@ class LabelDesignerWindow(QMainWindow):
             w_mm * self._scene.mm_to_px + 40,
             h_mm * self._scene.mm_to_px + 40,
         )
-        mm = self._scene.mm_to_px
-        MARGIN = 5.0
-        text_width = (w_mm - 2 * MARGIN) * mm
-        for item in self._scene.items():
-            if isinstance(item, GHSBorderItem):
-                item.setRect(0, 0, w_mm * mm, h_mm * mm)
-            elif isinstance(item, GHSTextItem) and item.role in ("h_statement", "p_statement", "storage", "disposal"):
-                item.setTextWidth(text_width)
+        from .border_layout import find_border_item, reflow_scene_after_border_change
+        border = find_border_item(self._scene)
+        if border is not None:
+            border.set_content_size_mm(
+                min(border.content_width_mm, w_mm),
+                min(border.content_height_mm, h_mm),
+            )
+        reflow_scene_after_border_change(self._scene)
+
+    def _sync_size_combo_to_scene(self, w_mm: float, h_mm: float) -> None:
+        """根据当前场景尺寸同步下拉框与自定义输入框。"""
+        matched = False
+        for key, (pw, ph) in LABEL_SIZE_PRESETS.items():
+            if abs(pw - w_mm) < 0.05 and abs(ph - h_mm) < 0.05:
+                self._size_combo.blockSignals(True)
+                self._size_combo.setCurrentText(key)
+                self._size_combo.blockSignals(False)
+                self._custom_size_widget.setVisible(False)
+                matched = True
+                break
+        if not matched:
+            self._size_combo.blockSignals(True)
+            self._size_combo.setCurrentText(CUSTOM_SIZE_KEY)
+            self._size_combo.blockSignals(False)
+            self._custom_width_spin.blockSignals(True)
+            self._custom_height_spin.blockSignals(True)
+            self._custom_width_spin.setValue(float(w_mm))
+            self._custom_height_spin.setValue(float(h_mm))
+            self._custom_width_spin.blockSignals(False)
+            self._custom_height_spin.blockSignals(False)
+            self._custom_size_widget.setVisible(True)
+
+    def _on_size_changed(self, text: str):
+        if text == CUSTOM_SIZE_KEY:
+            self._custom_size_widget.setVisible(True)
+            self._apply_label_size_mm(
+                self._custom_width_spin.value(),
+                self._custom_height_spin.value(),
+            )
+            return
+        self._custom_size_widget.setVisible(False)
+        size = LABEL_SIZE_PRESETS.get(text)
+        if not size:
+            return
+        w_mm, h_mm = size
+        self._custom_width_spin.blockSignals(True)
+        self._custom_height_spin.blockSignals(True)
+        self._custom_width_spin.setValue(float(w_mm))
+        self._custom_height_spin.setValue(float(h_mm))
+        self._custom_width_spin.blockSignals(False)
+        self._custom_height_spin.blockSignals(False)
+        self._apply_label_size_mm(w_mm, h_mm)
+
+    def _on_custom_size_spin_changed(self, _value: float = 0) -> None:
+        if self._size_combo.currentText() != CUSTOM_SIZE_KEY:
+            return
+        self._apply_label_size_mm(
+            self._custom_width_spin.value(),
+            self._custom_height_spin.value(),
+        )
 
     def _on_generate_qr(self):
         text = build_msds_summary_text(self._form_data_for_layout())
@@ -609,10 +687,8 @@ class LabelDesignerWindow(QMainWindow):
             self._show_field_names_check.setChecked(getattr(self._scene, "show_field_names", True))
         w_mm = self._scene.label_width_mm
         h_mm = self._scene.label_height_mm
-        for key, (pw, ph) in LABEL_SIZE_PRESETS.items():
-            if pw == w_mm and ph == h_mm:
-                self._size_combo.setCurrentText(key)
-                break
+        self._sync_size_combo_to_scene(w_mm, h_mm)
+        self._apply_label_size_mm(w_mm, h_mm)
 
     def _on_load_template(self, template_id: str):
         from .items import GHSBorderItem

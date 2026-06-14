@@ -15,6 +15,7 @@ from .tds_section_aliases import (
     match_section_key,
     normalize_section_heading,
 )
+from .tds_table_parser import try_migrate_text_field_to_table
 
 try:
     from docx import Document
@@ -106,6 +107,20 @@ def _clean_section_body(body: str, section_key: str) -> str:
     return "\n".join(lines).strip()
 
 
+def _finalize_section_fields(
+    section_key: str,
+    fields: List[Dict[str, str]],
+) -> List[Dict[str, Any]]:
+    """section4/5：尝试将预格式化文本转为 type=table。"""
+    if section_key != "section4":
+        return fields
+    out: List[Dict[str, Any]] = []
+    for item in fields:
+        migrated = try_migrate_text_field_to_table(item, section_key=section_key)
+        out.append(migrated if migrated else dict(item))
+    return out
+
+
 def _parse_text_sections(text: str) -> Dict[str, List[Dict[str, str]]]:
     sections = _empty_sections()
     positions = find_section_positions(text)
@@ -121,7 +136,8 @@ def _parse_text_sections(text: str) -> Dict[str, List[Dict[str, str]]]:
         body = _clean_section_body(body, key)
         if body:
             canonical = get_canonical_title(key)
-            sections[key] = [{"label": canonical, "value": body}]
+            fields = [{"label": canonical, "value": body}]
+            sections[key] = _finalize_section_fields(key, fields)
 
     return sections
 
@@ -168,7 +184,7 @@ def _parse_docx_structural(path: Path) -> Optional[TdsImportResult]:
                 raw_parts.append(cells[0])
 
         if fields:
-            sections[section_key] = fields
+            sections[section_key] = _finalize_section_fields(section_key, fields)
             if section_key not in matched:
                 matched.append(section_key)
 

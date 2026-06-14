@@ -8,6 +8,9 @@
 
 from __future__ import annotations
 
+import json
+import re
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 
@@ -39,7 +42,96 @@ IATA_TABLE: Dict[str, Dict[str, Dict[str, str]]] = {
         "II": {"PAX": "660", "CAO": "667"},
         "III": {"PAX": "663", "CAO": "667"},
     },
+    "UN 1114": {
+        "II": {"PAX": "353", "CAO": "364"},
+        "III": {"PAX": "355", "CAO": "366"},
+    },
 }
+
+
+_GB12268_CACHE: Optional[Dict[str, Any]] = None
+_GB12268_PATH = Path(__file__).resolve().parent.parent / "chemical_database" / "gb12268_2025.json"
+
+# 静态回退（JSON 不可用时）
+_GB12268_FALLBACK: Dict[str, Dict[str, Any]] = {
+    "1114": {"name_cn": "苯", "name_en": "Benzene", "class": "3", "pg": "II", "marine_pollutant": False},
+    "1993": {"name_cn": "易燃液体，未另作规定的", "name_en": "Flammable liquid, n.o.s.", "class": "3", "pg": "III", "marine_pollutant": False},
+    "1760": {"name_cn": "腐蚀性液体，未另作规定的", "name_en": "Corrosive liquid, n.o.s.", "class": "8", "pg": "II", "marine_pollutant": False},
+    "2810": {"name_cn": "毒性物质，液体，未另作规定的", "name_en": "Toxic liquid, organic, n.o.s.", "class": "6.1", "pg": "III", "marine_pollutant": False},
+}
+
+
+def _normalize_un_key(un_no: str) -> str:
+    s = (un_no or "").strip().upper()
+    s = re.sub(r"^UN\s*", "", s)
+    return s
+
+
+def load_gb12268() -> Dict[str, Any]:
+    """加载 GB 12268-2025 查表 JSON（运行时只读）。"""
+    global _GB12268_CACHE
+    if _GB12268_CACHE is not None:
+        return _GB12268_CACHE
+    data: Dict[str, Any] = {"entries": dict(_GB12268_FALLBACK)}
+    try:
+        if _GB12268_PATH.is_file():
+            raw = json.loads(_GB12268_PATH.read_text(encoding="utf-8"))
+            if isinstance(raw.get("entries"), dict):
+                data["entries"] = {**_GB12268_FALLBACK, **raw["entries"]}
+            if raw.get("meta"):
+                data["meta"] = raw["meta"]
+    except Exception:
+        pass
+    _GB12268_CACHE = data
+    return data
+
+
+def lookup_un(un_no: str) -> Optional[Dict[str, Any]]:
+    """按 UN 号查 GB 12268-2025 品名表；失败回退静态子集。"""
+    key = _normalize_un_key(un_no)
+    if not key:
+        return None
+    entries = load_gb12268().get("entries") or {}
+    rec = entries.get(key)
+    if rec:
+        return dict(rec)
+    un_key = f"UN {key}"
+    if un_key in IATA_TABLE or un_key in IMDG_TABLE:
+        return {"name_cn": "", "name_en": "", "class": "", "pg": "", "marine_pollutant": False}
+    return None
+
+
+def validate_transport_fields(section14_items: List[Dict[str, Any]]) -> List[str]:
+    """第 14 节 UN 字段与 12268 查表结果对比，返回警告消息列表。"""
+    try:
+        from src.pdf_import_constants import resolve_section_field
+    except ImportError:
+        def resolve_section_field(items, *labels):  # type: ignore
+            for item in items or []:
+                lab = (item.get("label") or "").strip()
+                if lab in labels:
+                    return str(item.get("value") or "").strip()
+            return ""
+
+    issues: List[str] = []
+    un_raw = resolve_section_field(section14_items, "联合国危险货物编号(UN号)", "UN编号", "UN号")
+    if not un_raw:
+        return issues
+    rec = lookup_un(un_raw)
+    if not rec:
+        issues.append(f"UN { _normalize_un_key(un_raw) } 未在 GB 12268-2025 子集中找到")
+        return issues
+    declared_class = resolve_section_field(
+        section14_items, "联合国危险性分类", "运输危险类别", "运输分类",
+    )
+    declared_pg = resolve_section_field(section14_items, "包装类别", "包装组")
+    ref_class = str(rec.get("class") or "").strip()
+    ref_pg = str(rec.get("pg") or "").strip()
+    if ref_class and declared_class and ref_class not in declared_class.replace("类", ""):
+        issues.append(f"危险性分类与 GB 12268 参考值不一致（表:{ref_class}，填:{declared_class}）")
+    if ref_pg and declared_pg and ref_pg.upper() not in declared_pg.upper():
+        issues.append(f"包装类别与 GB 12268 参考值不一致（表:{ref_pg}，填:{declared_pg}）")
+    return issues
 
 
 # IMDG 简化信息（EmS 等）

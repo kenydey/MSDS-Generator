@@ -18,25 +18,67 @@ except ImportError:
     ChemicalDatabase = None
     _CHEMICAL_DB_AVAILABLE = False
 
-# 已知危险化学品CAS号列表（fallback，当API失败时使用）
+# 离线 fallback：强腐蚀/高置信危化品（无 GHS/H 数据时使用）
 KNOWN_HAZARDOUS_CAS = {
-    # 强腐蚀性物质
-    "1310-73-2",  # 氢氧化钠 Sodium hydroxide
-    "7664-93-9",  # 硫酸 Sulfuric acid
-    "7647-01-0",  # 盐酸 Hydrochloric acid
-    "7697-37-2",  # 硝酸 Nitric acid
-    "7664-38-2",  # 磷酸 Phosphoric acid
-    # 有毒物质
-    "107-21-1",   # 乙二醇 Ethylene glycol
-    "64-17-5",    # 乙醇 Ethanol
-    "67-64-1",    # 丙酮 Acetone
-    "108-88-3",   # 甲苯 Toluene
-    "71-43-2",    # 苯 Benzene
-    # 易燃物质
-    "109-65-9",   # 1-溴丁烷 1-Bromobutane
-    "75-09-2",    # 二氯甲烷 Dichloromethane
-    # 更多常见危险化学品...
+    "1310-73-2",  # 氢氧化钠
+    "7664-93-9",  # 硫酸
+    "7647-01-0",  # 盐酸
+    "7697-37-2",  # 硝酸
+    "7664-38-2",  # 磷酸
+    "107-21-1",   # 乙二醇
 }
+
+# 低危害 H 码：单独出现时不构成「危险化学品」
+LOW_TIER_H_CODES: Set[str] = {"H315", "H319", "H335", "H336"}
+
+# 低危害 GHS 分类关键词（仅含此类时不判危）
+_LOW_TIER_GHS_PATTERNS = (
+    "STOT SE 3",
+    "STOT-SE 3",
+    "SKIN IRRIT. 2",
+    "SKIN IRRIT 2",
+    "EYE IRRIT. 2",
+    "EYE IRRIT 2",
+    "SKIN IRRITATION CATEGORY 2",
+    "EYE IRRITATION CATEGORY 2",
+    "皮肤刺激,类别 2",
+    "严重眼损伤/眼刺激,类别 2",
+    "特异性靶器官毒性-一次接触,类别 3",
+)
+
+# 高危害 GHS 分类关键词
+_HIGH_TIER_GHS_PATTERNS = (
+    "ACUTE TOX",
+    "SKIN CORR",
+    "EYE DAM",
+    "CARC",
+    "MUTA",
+    "REPR",
+    "STOT RE",
+    "STOT-RE",
+    "STOT SE 1",
+    "STOT SE 2",
+    "STOT-SE 1",
+    "STOT-SE 2",
+    "FLAM",
+    "OXID",
+    "EXPLOS",
+    "SELF-REACT",
+    "SELF REACT",
+    "PYROPHOR",
+    "AQUATIC ACUTE 1",
+    "AQUATIC CHRONIC 1",
+    "急性毒性",
+    "皮肤腐蚀",
+    "严重眼损伤/眼刺激,类别 1",
+    "致癌",
+    "致突变",
+    "生殖毒性",
+    "易燃",
+    "氧化",
+    "爆炸",
+    "遇水放出易燃",
+)
 
 
 @dataclass
@@ -51,7 +93,7 @@ class IngredientHazardStatus:
     p_statements: List[str] = None
     mass_percent: float = 0.0
     reason: str = ""  # 判定原因
-    
+
     def __post_init__(self):
         if self.classification is None:
             self.classification = []
@@ -105,61 +147,123 @@ MANDATORY_DISCLOSURE_CATEGORIES = [
 ]
 
 
-def _has_ghs_classification(classification: List[str] | Dict[str, bool]) -> bool:
-    """检查是否存在 GHS 分类"""
-    if isinstance(classification, dict):
-        return any(v for v in classification.values() if v)
-    if isinstance(classification, list):
-        # 检查列表是否非空，且包含有效分类
-        return len([c for c in classification if c and str(c).strip()]) > 0
+def _normalize_ghs_class(ghs_class: str) -> str:
+    """规范化 GHS 分类字符串，去掉 (100%) 等后缀"""
+    s = str(ghs_class).strip()
+    s = re.sub(r"\s*\([^)]*\)\s*$", "", s).strip()
+    return s
+
+
+def _normalize_h_code(h: str) -> Optional[str]:
+    """从 H 语句提取标准 H 码，如 H314 或 'H314: ...' -> H314"""
+    s = str(h).strip().upper()
+    if not s:
+        return None
+    m = re.match(r"(H\d+[A-Z]*)", s)
+    return m.group(1) if m else None
+
+
+def _normalized_h_set(h_statements: List[str]) -> Set[str]:
+    result: Set[str] = set()
+    for h in h_statements or []:
+        code = _normalize_h_code(h)
+        if code:
+            result.add(code)
+    return result
+
+
+def _has_significant_h_codes(h_set: Set[str]) -> bool:
+    """显著危害 H 码（非低危害 STOT/刺激类）"""
+    return any(h not in LOW_TIER_H_CODES for h in h_set)
+
+
+def _ghs_class_upper(ghs_class: str) -> str:
+    return _normalize_ghs_class(ghs_class).upper()
+
+
+def _is_low_tier_ghs(ghs_class: str) -> bool:
+    c = _ghs_class_upper(ghs_class)
+    if not c:
+        return False
+    if any(p in c for p in _HIGH_TIER_GHS_PATTERNS):
+        return False
+    return any(p in c for p in _LOW_TIER_GHS_PATTERNS)
+
+
+def _has_high_tier_ghs(classification: List[str]) -> bool:
+    for ghs_class in classification:
+        if not ghs_class or not str(ghs_class).strip():
+            continue
+        c = _ghs_class_upper(ghs_class)
+        if any(p in c for p in _HIGH_TIER_GHS_PATTERNS):
+            return True
+        if not _is_low_tier_ghs(ghs_class):
+            return True
     return False
 
 
-def _has_h_statements(h_statements: List[str]) -> bool:
-    """检查是否存在 H 语句"""
-    if not h_statements:
+def _is_low_tier_only(classification: List[str], h_set: Set[str]) -> bool:
+    """分类与 H 码均仅含低危害 STOT/刺激类"""
+    has_class = any(c and str(c).strip() for c in classification)
+    if not has_class and not h_set:
         return False
-    # 检查是否有有效的H代码（格式：H后跟数字，如H302, H314等）
-    valid_h = [h for h in h_statements if h and str(h).strip() and (str(h).strip().startswith("H") or str(h).strip().startswith("h"))]
-    return len(valid_h) > 0
+    if _has_significant_h_codes(h_set):
+        return False
+    if _has_high_tier_ghs(classification):
+        return False
+    for ghs_class in classification:
+        if ghs_class and str(ghs_class).strip() and not _is_low_tier_ghs(ghs_class):
+            return False
+    for h in h_set:
+        if h not in LOW_TIER_H_CODES:
+            return False
+    return has_class or bool(h_set)
+
+
+def _lookup_cutoff(normalized_class: str) -> Optional[float]:
+    if normalized_class in GHS_CUTOFF_LIMITS:
+        return GHS_CUTOFF_LIMITS[normalized_class]
+    for key, val in GHS_CUTOFF_LIMITS.items():
+        if key in normalized_class:
+            return val
+    return None
 
 
 def _meets_cutoff_limit(classification: List[str] | Dict[str, bool], mass_percent: float) -> bool:
-    """检查是否满足 cut-off 限制"""
+    """检查是否满足 cut-off 限制（使用规范化后的分类）"""
     if mass_percent <= 0:
         return False
-    
-    classifications = []
+
+    classifications: List[str] = []
     if isinstance(classification, dict):
         classifications = [k for k, v in classification.items() if v]
     elif isinstance(classification, list):
         classifications = classification
-    
+
     for ghs_class in classifications:
-        # 检查是否有对应的 cut-off 值
-        cutoff = GHS_CUTOFF_LIMITS.get(ghs_class)
+        normalized = _normalize_ghs_class(str(ghs_class))
+        cutoff = _lookup_cutoff(normalized)
         if cutoff is not None and mass_percent >= cutoff:
             return True
-        
-        # 检查是否为强制披露类别
-        if any(cat in ghs_class for cat in MANDATORY_DISCLOSURE_CATEGORIES):
+        if any(cat in normalized for cat in MANDATORY_DISCLOSURE_CATEGORIES):
             return True
-    
+
     return False
 
 
 def _is_mandatory_disclosure(classification: List[str] | Dict[str, bool]) -> bool:
     """检查是否为法规强制披露物质"""
-    classifications = []
+    classifications: List[str] = []
     if isinstance(classification, dict):
         classifications = [k for k, v in classification.items() if v]
     elif isinstance(classification, list):
         classifications = classification
-    
+
     for ghs_class in classifications:
-        if any(cat in ghs_class for cat in MANDATORY_DISCLOSURE_CATEGORIES):
+        normalized = _normalize_ghs_class(str(ghs_class))
+        if any(cat in normalized for cat in MANDATORY_DISCLOSURE_CATEGORIES):
             return True
-    
+
     return False
 
 
@@ -193,18 +297,18 @@ def _has_physical_hazard_from_raw(raw_data: Optional[Dict[str, Any]], classifica
             except (TypeError, ValueError):
                 pass
     for ghs_class in classification:
-        c = str(ghs_class).upper()
-        if any(k in c for k in ["OXID", "SELF-REACT", "SELFREACT", "有机过氧化物", "氧化"]):
+        c = _ghs_class_upper(ghs_class)
+        if any(k in c for k in ["OXID", "SELF-REACT", "SELFREACT", "有机过氧化物", "氧化", "FLAM", "易燃"]):
             return True
     return False
 
 
 def _has_health_hazard_from_raw(raw_data: Optional[Dict[str, Any]], h_statements: List[str]) -> bool:
     """GHS 健康危害：LD50->ATE<2000(H300-H302)、皮肤/眼睛腐蚀(H314/H318)、CMR(H340/H350/H360)"""
-    cmr_h = {"H340", "H350", "H360", "H350i", "H360D", "H360F", "H360FD", "H360Df", "H360Fd"}
+    cmr_h = {"H340", "H350", "H360", "H350I", "H360D", "H360F", "H360FD", "H360DF", "H360FD"}
     skin_eye_h = {"H314", "H318"}
     acute_h = {"H300", "H301", "H302"}
-    h_set = {str(h).strip().upper() for h in (h_statements or []) if h}
+    h_set = _normalized_h_set(h_statements)
     if h_set & cmr_h:
         return True
     if h_set & skin_eye_h:
@@ -219,16 +323,20 @@ def _has_health_hazard_from_raw(raw_data: Optional[Dict[str, Any]], h_statements
                 return True
         v = raw_data.get("lc50_inhalation")
         lc50 = _parse_ld50_from_raw(v)
-        if lc50 is not None and lc50 <= 20:  # 吸入 LC50 mg/L 阈值
+        if lc50 is not None and lc50 <= 20:
             return True
     return False
 
 
 def _has_env_hazard_from_raw(raw_data: Optional[Dict[str, Any]], classification: List[str]) -> bool:
-    """GHS 环境危害：LC50/EC50 < 100 mg/L (H400-H413)"""
+    """GHS 环境危害：LC50/EC50 < 100 mg/L (H400-H413) 或 Aquatic Acute/Chronic 1"""
     for ghs_class in classification:
-        c = str(ghs_class).upper()
-        if "AQUATIC" in c or "水生" in c:
+        c = _ghs_class_upper(ghs_class)
+        if "AQUATIC ACUTE 1" in c or "AQUATIC CHRONIC 1" in c:
+            return True
+        if "AQUATIC" in c and "水生" in c:
+            return True
+        if "危害水生环境-急性危害,类别 1" in ghs_class or "危害水生环境-长期危害,类别 1" in ghs_class:
             return True
     if raw_data:
         for key in ("fish", "daphnia", "algae"):
@@ -257,18 +365,12 @@ def determine_ingredient_hazard_status(
 ) -> IngredientHazardStatus:
     """
     判定成分是否为危险成分
-    
-    优先级（严格执行）：
-    0. 最优选：本地危险化学品信息表（命中则直接判定为危险并返回，不再依赖 ECHA）
-    1. 在 CLP / GHS 中存在分类（健康 / 理化 / 环境）
-    2. 存在任何 H 语句（不论类别）
-    3. 属于 GHS cut-off 以上的混合物危险贡献成分
-    4. 属于法规强制披露物质（CLP / GB）
-    
-    ECHA 作用与位置：仅作补充/佐证，用于在「尚无 GHS/H/P 数据」时补全；不覆盖已有字段，不做危险/非危的最终裁决。
-    
-    非危险成分：
-    - 无 GHS 分类、无 H 语句、不参与混合物加合法判定
+
+    优先级：
+    0. 本地危险化学品信息表（hazard_category 非空时判危）
+    1. 显著危害 H 码或高危害 GHS 分类
+    2. 仅低危害 STOT/刺激类 → 非危
+    3. GHS cut-off / 强制披露 / 物化健康环境危害
     """
     status = IngredientHazardStatus(
         cas=cas,
@@ -276,8 +378,8 @@ def determine_ingredient_hazard_status(
         name_cn=name_cn,
         mass_percent=mass_percent,
     )
-    
-    # 0️⃣ 最优选：检查本地危险化学品信息表
+
+    # 0️⃣ 本地危险化学品信息表（需有 hazard_category）
     if _CHEMICAL_DB_AVAILABLE and ChemicalDatabase:
         try:
             db = ChemicalDatabase()
@@ -285,25 +387,19 @@ def determine_ingredient_hazard_status(
             if identifier:
                 chem = db.lookup_chemical(str(identifier).strip())
                 if chem:
-                    # 在本地数据库中找到，直接判定为危险化学品
-                    status.is_hazardous = True
-                    status.reason = "在本地危险化学品信息表中"
-                    # 如果本地数据库有危险性类别，可以提取GHS分类
-                    hazard_cat = chem.get("hazard_category", "")
+                    hazard_cat = (chem.get("hazard_category") or "").strip()
                     if hazard_cat:
-                        status.classification = [hazard_cat] if hazard_cat else []
-                    return status
+                        status.is_hazardous = True
+                        status.reason = "在本地危险化学品信息表中"
+                        status.classification = [hazard_cat]
+                        return status
         except Exception:
-            # 如果查询失败，继续使用其他数据源
             pass
-    
-    # 处理分类数据
+
     if ghs_classification is None:
         ghs_classification = []
-    
-    # ECHA 作用位置与优先级：仅作补充/佐证，不做危险/非危的最终裁决；本地库命中则已在上方直接判定并返回
+
     if echa_clp_data:
-        # 仅当 GHS/H/P 尚无数据时用 ECHA 补全，不覆盖已有可靠字段
         if not ghs_classification:
             echa_classification = echa_clp_data.get("ghs_classification_list", [])
             if echa_classification:
@@ -316,66 +412,66 @@ def determine_ingredient_hazard_status(
             echa_p = echa_clp_data.get("p_codes", [])
             if echa_p:
                 p_statements = echa_p
-    
-    # 标准化分类格式
+
     if isinstance(ghs_classification, dict):
         status.classification = [k for k, v in ghs_classification.items() if v]
     elif isinstance(ghs_classification, list):
         status.classification = [str(c) for c in ghs_classification if c]
     else:
         status.classification = []
-    
-    # 标准化 H/P 语句
+
     status.h_statements = [str(h) for h in (h_statements or []) if h and str(h).strip()]
     status.p_statements = [str(p) for p in (p_statements or []) if p and str(p).strip()]
-    
-    # 判定逻辑
-    reasons = []
-    
-    # Fallback: 如果CAS号在已知危险化学品列表中，且没有明确的反向证据，判定为危险
+
+    h_set = _normalized_h_set(status.h_statements)
+    reasons: List[str] = []
+
+    # 离线 fallback
     if cas and cas.strip() in KNOWN_HAZARDOUS_CAS:
-        if not status.classification and not status.h_statements:
-            # 只有在完全没有数据时才使用fallback
+        if not status.classification and not h_set:
             status.is_hazardous = True
             reasons.append("CAS号在已知危险化学品列表中")
-    
-    # 条件1：存在 GHS/CLP 分类
-    if _has_ghs_classification(status.classification):
+
+    # 显著 H 码
+    if _has_significant_h_codes(h_set):
         status.is_hazardous = True
-        reasons.append("存在GHS/CLP分类")
-    
-    # 条件2：存在 H 语句
-    if _has_h_statements(status.h_statements):
+        reasons.append("存在显著危害H语句")
+
+    # 高危害 GHS 分类
+    if _has_high_tier_ghs(status.classification):
         status.is_hazardous = True
-        reasons.append("存在H语句")
-    
-    # 条件3：满足 cut-off 限制
+        reasons.append("存在高危害GHS/CLP分类")
+
+    # 仅低危害 STOT/刺激类 → 非危（即使浓度高）
+    if not status.is_hazardous and _is_low_tier_only(status.classification, h_set):
+        status.reason = "仅含低危害STOT/刺激类分类，不构成危险化学品"
+        return status
+
+    # cut-off
     if _meets_cutoff_limit(status.classification, mass_percent):
         status.is_hazardous = True
         reasons.append(f"浓度({mass_percent}%)超过GHS cut-off限制")
-    
-    # 条件4：法规强制披露
+
     if _is_mandatory_disclosure(status.classification):
         status.is_hazardous = True
         reasons.append("属于法规强制披露物质")
-    
-    # 条件5：GHS 物理危害（闪点<60°C 或 氧化剂/自反应物质）
+
     if _has_physical_hazard_from_raw(raw_data, status.classification):
         status.is_hazardous = True
         reasons.append("GHS物理危害(闪点<60°C或氧化剂等)")
-    
-    # 条件6：GHS 健康危害（LD50<=2000、皮肤/眼睛腐蚀、CMR）
+
     if _has_health_hazard_from_raw(raw_data, status.h_statements):
         status.is_hazardous = True
         reasons.append("GHS健康危害(LD50/ATE或皮肤腐蚀/CMR)")
-    
-    # 条件7：GHS 环境危害（LC50/EC50<100 或 Aquatic 分类）
+
     if _has_env_hazard_from_raw(raw_data, status.classification):
         status.is_hazardous = True
         reasons.append("GHS环境危害(Aquatic)")
-    
-    status.reason = "; ".join(reasons) if reasons else ("因离线模式，仅基于本地名录判定，未进行在线毒理库检索" if offline_mode else "无危险分类")
-    
+
+    status.reason = "; ".join(reasons) if reasons else (
+        "因离线模式，仅基于本地名录判定，未进行在线毒理库检索" if offline_mode else "无危险分类"
+    )
+
     return status
 
 
@@ -385,12 +481,12 @@ def classify_ingredients_batch(
 ) -> Dict[str, List[IngredientHazardStatus]]:
     """
     批量判定成分危险状态
-    
+
     输入：
-        ingredients: 成分列表，每个元素包含 cas, name, name_cn, mass_percent, 
+        ingredients: 成分列表，每个元素包含 cas, name, name_cn, mass_percent,
                      ghs_classification, h_statements, p_statements
         echa_clp_data_map: CAS -> ECHA CLP 数据的映射
-    
+
     输出：
         {
             "hazardous": [IngredientHazardStatus, ...],
@@ -399,9 +495,9 @@ def classify_ingredients_batch(
     """
     hazardous = []
     non_hazardous = []
-    
+
     echa_map = echa_clp_data_map or {}
-    
+
     def _safe_mass(v: Any) -> float:
         if v is None:
             return 0.0
@@ -423,9 +519,9 @@ def classify_ingredients_batch(
         ghs_classification = ing.get("ghs_classification")
         h_statements = ing.get("h_statements", [])
         p_statements = ing.get("p_statements", [])
-        
+
         echa_data = echa_map.get(cas) if cas else None
-        
+
         status = determine_ingredient_hazard_status(
             cas=cas,
             name=name,
@@ -436,12 +532,12 @@ def classify_ingredients_batch(
             p_statements=p_statements,
             echa_clp_data=echa_data,
         )
-        
+
         if status.is_hazardous:
             hazardous.append(status)
         else:
             non_hazardous.append(status)
-    
+
     return {
         "hazardous": hazardous,
         "non_hazardous": non_hazardous,

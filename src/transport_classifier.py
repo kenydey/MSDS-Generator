@@ -277,3 +277,36 @@ class TransportClassifier:
             },
         )
 
+
+def compare_with_gb12268(
+    un_no: str,
+    main_class: str = "",
+    packing_group: str = "",
+) -> Dict[str, Any]:
+    """推断结果与 GB 12268-2025 查表对比。"""
+    from src.transport_regulations_mapper import lookup_un, _normalize_un_key
+
+    key = _normalize_un_key(un_no)
+    ref = lookup_un(un_no)
+    out: Dict[str, Any] = {
+        "un": key,
+        "reference": ref,
+        "class_match": None,
+        "pg_match": None,
+        "messages": [],
+    }
+    if not ref:
+        out["messages"].append(f"UN {key} 未在 GB 12268-2025 子集中找到")
+        return out
+    ref_class = str(ref.get("class") or "").strip()
+    ref_pg = str(ref.get("pg") or "").strip()
+    if main_class and ref_class:
+        out["class_match"] = ref_class in main_class.replace("类", "")
+        if not out["class_match"]:
+            out["messages"].append(f"主类不一致：推断 {main_class}，12268 参考 {ref_class}")
+    if packing_group and ref_pg:
+        out["pg_match"] = ref_pg.upper() in packing_group.upper()
+        if not out["pg_match"]:
+            out["messages"].append(f"包装类别不一致：推断 {packing_group}，12268 参考 {ref_pg}")
+    return out
+

@@ -88,8 +88,10 @@ class FormulaDbDialog(QDialog):
         layout.addLayout(toolbar)
 
         self._table = QTableWidget()
-        self._table.setColumnCount(4)
-        self._table.setHorizontalHeaderLabels(["公司名称", "产品名称", "删除", "打开"])
+        self._table.setColumnCount(7)
+        self._table.setHorizontalHeaderLabels(
+            ["公司名称", "产品名称", "产品ID", "产品类别", "产品编号", "删除", "打开"]
+        )
         self._table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self._table.setAlternatingRowColors(True)
         layout.addWidget(self._table)
@@ -103,13 +105,35 @@ class FormulaDbDialog(QDialog):
     def _refresh_table(self):
         if not self._db:
             return
-        pairs = self._db.get_unique_company_products()
-        self._table.setRowCount(len(pairs))
-        for row_idx, (company, product) in enumerate(pairs):
+        try:
+            from src.formula_product_summary import get_formula_product_summaries
+            rows = get_formula_product_summaries(self._db)
+        except ImportError:
+            rows = [
+                {
+                    "公司名称": c,
+                    "产品名称": p,
+                    "产品ID": "",
+                    "产品类别": "",
+                    "MYH产品编号": "",
+                }
+                for c, p in self._db.get_unique_company_products()
+            ]
+        self._table.setRowCount(len(rows))
+        for row_idx, row in enumerate(rows):
+            company = row.get("公司名称") or ""
+            product = row.get("产品名称") or ""
             self._table.setItem(row_idx, 0, QTableWidgetItem(company))
             self._table.setItem(row_idx, 1, QTableWidgetItem(product))
-            btn_row = QHBoxLayout()
-            btn_row.setSpacing(4)
+            id_item = QTableWidgetItem(row.get("产品ID") or "")
+            id_item.setFlags(id_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+            self._table.setItem(row_idx, 2, id_item)
+            cat_item = QTableWidgetItem(row.get("产品类别") or "")
+            cat_item.setFlags(cat_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+            self._table.setItem(row_idx, 3, cat_item)
+            myh_item = QTableWidgetItem(row.get("MYH产品编号") or "")
+            myh_item.setFlags(myh_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+            self._table.setItem(row_idx, 4, myh_item)
             del_btn = QPushButton("删除")
             del_btn.setStyleSheet("background: #dc2626; color: white; border: none; padding: 4px 10px; font-size: 8pt;")
             del_btn.setCursor(Qt.PointingHandCursor)
@@ -122,12 +146,8 @@ class FormulaDbDialog(QDialog):
             open_btn.setProperty("company", company)
             open_btn.setProperty("product", product)
             open_btn.clicked.connect(self._on_open_clicked)
-            btn_row.addWidget(del_btn)
-            btn_row.addWidget(open_btn)
-            btn_widget = QWidget()
-            btn_widget.setLayout(btn_row)
-            self._table.setCellWidget(row_idx, 2, del_btn)
-            self._table.setCellWidget(row_idx, 3, open_btn)
+            self._table.setCellWidget(row_idx, 5, del_btn)
+            self._table.setCellWidget(row_idx, 6, open_btn)
         self._table.resizeRowsToContents()
 
     def _on_delete_clicked(self):
@@ -177,60 +197,41 @@ class FormulaDbDialog(QDialog):
             QMessageBox.critical(self, "错误", str(e))
 
     def _on_add_row(self):
-        row_idx = self._table.rowCount()
-        self._table.insertRow(row_idx)
-        self._table.setItem(row_idx, 0, QTableWidgetItem(""))
-        self._table.setItem(row_idx, 1, QTableWidgetItem(""))
-        del_btn = QPushButton("删除")
-        del_btn.setStyleSheet("background: #dc2626; color: white; border: none; padding: 4px 10px; font-size: 8pt;")
-        del_btn.setCursor(Qt.PointingHandCursor)
-        del_btn.setProperty("company", "")
-        del_btn.setProperty("product", "")
-        del_btn.clicked.connect(self._on_delete_added_row)
-        open_btn = QPushButton("打开")
-        open_btn.setStyleSheet("background: #059669; color: white; border: none; padding: 4px 10px; font-size: 8pt;")
-        open_btn.setCursor(Qt.PointingHandCursor)
-        open_btn.setProperty("company", "")
-        open_btn.setProperty("product", "")
-        open_btn.setEnabled(False)
-        self._table.setCellWidget(row_idx, 2, del_btn)
-        self._table.setCellWidget(row_idx, 3, open_btn)
-        self._table.resizeRowsToContents()
+        """引导至成分表录入新产品"""
+        if self._main:
+            reply = QMessageBox.question(
+                self,
+                "新建产品",
+                "新建产品请在「成分表」中选择产品类别、填写产品编号并保存。\n是否现在打开成分表？",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.Yes,
+            )
+            if reply == QMessageBox.StandardButton.Yes:
+                self.accept()
+                self._main._show_ingredient_manager()
+        else:
+            QMessageBox.information(
+                self,
+                "提示",
+                "请从主窗口打开成分表，选择产品类别并填写产品编号后保存。",
+            )
 
     def _on_delete_added_row(self):
         sender = self.sender()
         if not sender:
             return
         for row in range(self._table.rowCount()):
-            if self._table.cellWidget(row, 2) is sender:
+            if self._table.cellWidget(row, 5) is sender:
                 self._table.removeRow(row)
                 break
 
     def _on_save_all(self):
-        if not self._db:
-            return
-        added = 0
-        for r in range(self._table.rowCount()):
-            company = (self._table.item(r, 0).text() or "").strip() if self._table.item(r, 0) else ""
-            product = (self._table.item(r, 1).text() or "").strip() if self._table.item(r, 1) else ""
-            if not company and not product:
-                continue
-            existing = self._db.get_by_company_product(company, product)
-            if not existing:
-                self._db.add_record({
-                    "公司名称": company,
-                    "产品名称": product,
-                    "版本号": "1.0",
-                    "修订日期": "",
-                    "成分列表": [],
-                    "理化性质": [],
-                })
-                added += 1
-        if added > 0:
-            self._refresh_table()
-            QMessageBox.information(self, "成功", f"已为 {added} 个新产品添加默认记录。")
-        else:
-            QMessageBox.information(self, "提示", "无新增产品需要保存。")
+        QMessageBox.information(
+            self,
+            "提示",
+            "新产品请通过「成分表」录入：选择产品类别、填写产品编号并保存产品成分表。\n"
+            "列表中的产品 ID 将根据产品编号规则自动生成。",
+        )
 
     def _on_clear_all(self):
         if not self._db:

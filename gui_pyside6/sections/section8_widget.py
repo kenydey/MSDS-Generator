@@ -78,7 +78,10 @@ class Section8Widget(QFrame):
         layout.addWidget(add_oel_btn)
 
         # 文本字段：工程控制、呼吸系统防护等（每行：标签 + 文本框 + 删除按钮）
-        for key in ["工程控制", "呼吸系统防护", "眼睛防护", "手防护", "皮肤和身体防护", "特殊条件下的特殊防护措施"]:
+        for key in [
+            "工程控制", "生物限值", "监测方法", "呼吸系统防护", "眼睛防护",
+            "手防护", "皮肤和身体防护", "特殊条件下的特殊防护措施",
+        ]:
             row = QFrame()
             row.setStyleSheet("background: white;")
             row_layout = QHBoxLayout(row)
