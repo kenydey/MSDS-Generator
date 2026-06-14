@@ -82,18 +82,28 @@ def _collect_graph_config(graph) -> Optional[Tuple[List[Dict], Dict, str, str]]:
                     selected_keys = []
 
             if selected_keys:
-                # 按 company/product/version/revision 精确匹配
-                key_set = {
-                    (
-                        (k.get("company") or "").strip(),
-                        (k.get("product") or "").strip(),
-                        (k.get("version") or "").strip(),
-                        (k.get("revision") or "").strip(),
-                    )
-                    for k in selected_keys
-                    if isinstance(k, dict)
-                }
+                key_set = set()
+                pid_set = set()
+                for k in selected_keys:
+                    if not isinstance(k, dict):
+                        continue
+                    pid = (k.get("product_id") or "").strip()
+                    if pid:
+                        pid_set.add(pid)
+                    else:
+                        key_set.add(
+                            (
+                                (k.get("company") or "").strip(),
+                                (k.get("product") or "").strip(),
+                                (k.get("version") or "").strip(),
+                                (k.get("revision") or "").strip(),
+                            )
+                        )
                 for r in db.rows:
+                    pid = (r.get("产品ID") or "").strip()
+                    if pid and pid in pid_set:
+                        records.append(r)
+                        continue
                     tup = (
                         (r.get("公司名称") or "").strip(),
                         (r.get("产品名称") or "").strip(),

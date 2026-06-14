@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, TYPE_CHECKING
 
 from PySide6.QtWidgets import QGraphicsScene, QGraphicsView, QMenu
 from PySide6.QtCore import Qt, QRectF, QPointF
 from PySide6.QtGui import QAction
 from PySide6.QtGui import QPainter, QColor, QPen, QBrush
+
+if TYPE_CHECKING:
+    from .items import GHSBorderItem
 
 
 # 96 DPI 时 1mm ≈ 3.78px
@@ -140,8 +143,11 @@ class LabelView(QGraphicsView):
                         parts.append(str(v))
                 v = "\n".join(parts) if parts else ""
                 refresh_labeled_item_html(item, v, self._scene)
-                text_width = (self._scene.label_width_mm - 10) * self._scene.mm_to_px
-                item.setTextWidth(text_width)
+                from .border_layout import border_inner_width_px, clamp_item_to_border
+                text_width = border_inner_width_px(self._scene)
+                if text_width > 0:
+                    item.setTextWidth(text_width)
+                clamp_item_to_border(item)
             elif role == "ingredient_info":
                 from .ghs_layout import _get_ingredients_from_section3, _format_ingredient_summary
                 sections = self._scene._form_data.get("sections") or {}
@@ -160,8 +166,11 @@ class LabelView(QGraphicsView):
                 h_lines = h_top5 if h_top5 else ["H302"]
                 v = "\n".join(resolve_h_code(h) for h in h_lines)
                 refresh_labeled_item_html(item, v, self._scene)
-                text_width = (self._scene.label_width_mm - 10) * self._scene.mm_to_px
-                item.setTextWidth(text_width)
+                from .border_layout import border_inner_width_px, clamp_item_to_border
+                tw = border_inner_width_px(self._scene)
+                if tw > 0:
+                    item.setTextWidth(tw)
+                clamp_item_to_border(item)
             elif role == "p_statement":
                 from .ghs_layout import _get_section_value, _parse_p_codes, _limit_h_p_codes
                 sections = self._scene._form_data.get("sections") or {}
@@ -178,22 +187,31 @@ class LabelView(QGraphicsView):
                     from .hp_text_resolver import resolve_p_code
                     v = "\n".join(resolve_p_code(p) for p in p_lines)
                 refresh_labeled_item_html(item, v, self._scene)
-                text_width = (self._scene.label_width_mm - 10) * self._scene.mm_to_px
-                item.setTextWidth(text_width)
+                from .border_layout import border_inner_width_px, clamp_item_to_border
+                tw = border_inner_width_px(self._scene)
+                if tw > 0:
+                    item.setTextWidth(tw)
+                clamp_item_to_border(item)
             elif role == "storage":
                 from .ghs_layout import _get_section_value
                 sections = self._scene._form_data.get("sections") or {}
                 val = _get_section_value(sections, "section7", ["储存", "储存条件", "储存注意事项"])
                 refresh_labeled_item_html(item, val or "", self._scene)
-                text_width = (self._scene.label_width_mm - 10) * self._scene.mm_to_px
-                item.setTextWidth(text_width)
+                from .border_layout import border_inner_width_px, clamp_item_to_border
+                tw = border_inner_width_px(self._scene)
+                if tw > 0:
+                    item.setTextWidth(tw)
+                clamp_item_to_border(item)
             elif role == "disposal":
                 from .ghs_layout import _get_section_value
                 sections = self._scene._form_data.get("sections") or {}
                 val = _get_section_value(sections, "section13", ["废弃处置前应参阅法规"])
                 refresh_labeled_item_html(item, val or "", self._scene)
-                text_width = (self._scene.label_width_mm - 10) * self._scene.mm_to_px
-                item.setTextWidth(text_width)
+                from .border_layout import border_inner_width_px, clamp_item_to_border
+                tw = border_inner_width_px(self._scene)
+                if tw > 0:
+                    item.setTextWidth(tw)
+                clamp_item_to_border(item)
             elif role == "net_weight":
                 v = self._scene._form_data.get("net_weight") or ""
                 refresh_labeled_item_html(item, v, self._scene)
@@ -205,6 +223,10 @@ class LabelView(QGraphicsView):
                 refresh_labeled_item_html(item, v, self._scene)
             elif role == "production_batch":
                 v = self._scene._form_data.get("production_batch") or ""
+                refresh_labeled_item_html(item, v, self._scene)
+            elif role == "shelf_life":
+                from .ghs_layout import get_display_value_for_role
+                v = get_display_value_for_role(self._scene._form_data, "shelf_life")
                 refresh_labeled_item_html(item, v, self._scene)
             item.setPos(scene_pos)
             return item
@@ -236,18 +258,62 @@ class LabelView(QGraphicsView):
                 return (item.get("value") or "").strip()
         return None
 
-    def contextMenuEvent(self, event):
-        """右键点击元素时显示删除菜单"""
+    def _find_border_item(self) -> Optional["GHSBorderItem"]:
         from .items import GHSBorderItem
+
+        for item in self._scene.items():
+            if isinstance(item, GHSBorderItem):
+                return item
+        return None
+
+    def _edge_tolerance_scene(self) -> float:
+        scale = abs(self.transform().m11()) or 1.0
+        return max(4.0, 10.0 / scale)
+
+    def _border_at_edge(self, view_pos) -> Optional["GHSBorderItem"]:
+        from .items import GHSBorderItem
+
+        border = self._find_border_item()
+        if border is None:
+            return None
+        item = self.itemAt(view_pos)
+        if isinstance(item, GHSBorderItem):
+            return border
+        scene_pos = self.mapToScene(view_pos)
+        r = border.sceneBoundingRect()
+        tol = self._edge_tolerance_scene()
+        x, y = scene_pos.x(), scene_pos.y()
+        if not (r.left() - tol <= x <= r.right() + tol and r.top() - tol <= y <= r.bottom() + tol):
+            return None
+        near_left = abs(x - r.left()) <= tol and r.top() <= y <= r.bottom()
+        near_right = abs(x - r.right()) <= tol and r.top() <= y <= r.bottom()
+        near_top = abs(y - r.top()) <= tol and r.left() <= x <= r.right()
+        near_bottom = abs(y - r.bottom()) <= tol and r.left() <= x <= r.right()
+        if near_left or near_right or near_top or near_bottom:
+            return border
+        return None
+
+    def contextMenuEvent(self, event):
+        """右键点击元素时显示删除菜单；边框区域弹出边框设置。"""
+        from .items import GHSBorderItem
+
         pos = event.pos()
         if hasattr(pos, "toPoint"):
             pos = pos.toPoint()
+        border = self._border_at_edge(pos)
+        if border is not None:
+            self._scene.clearSelection()
+            border.setSelected(True)
+            border._open_settings_dialog()
+            event.accept()
+            return
         item = self.itemAt(pos)
         if item is None:
             super().contextMenuEvent(event)
             return
         if isinstance(item, GHSBorderItem):
-            super().contextMenuEvent(event)
+            item._open_settings_dialog()
+            event.accept()
             return
         menu = QMenu(self)
         delete_action = QAction("删除", self)
@@ -276,8 +342,18 @@ class LabelView(QGraphicsView):
         ):
             self._pan_start = event.position()
             event.accept()
-        else:
-            super().mousePressEvent(event)
+            return
+        if event.button() == Qt.MouseButton.LeftButton:
+            pos = event.pos()
+            if hasattr(pos, "toPoint"):
+                pos = pos.toPoint()
+            border = self._border_at_edge(pos)
+            if border is not None:
+                self._scene.clearSelection()
+                border.setSelected(True)
+                event.accept()
+                return
+        super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
         if self._pan_start is not None:
@@ -322,4 +398,6 @@ class LabelView(QGraphicsView):
         if item:
             self._scene.addItem(item)
             item.setPos(scene_pos)
+            from .border_layout import clamp_item_to_border
+            clamp_item_to_border(item)
         event.acceptProposedAction()

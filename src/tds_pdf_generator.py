@@ -13,8 +13,9 @@ from src.tds_document_layout import (
     extract_section_field_list,
     format_version_line,
     is_preformatted_field_value,
-    normalize_section_fields,
+    normalize_section_items,
 )
+from src.tds_table_model import is_table_field
 
 
 def _escape(text: str) -> str:
@@ -178,23 +179,106 @@ def _build_field_value_flowable(val: str, styles: Dict[str, Any]) -> Any:
     return Paragraph(_escape(val), styles["field_value"])
 
 
+def _build_single_block_table(block: Dict[str, Any], styles: Dict[str, Any]) -> Any:
+    from reportlab.lib import colors
+    from reportlab.lib.units import cm
+    from reportlab.platypus import Paragraph, Table, TableStyle
+
+    columns = block.get("columns") or []
+    n_cols = max(len(columns), 1)
+    content_w = TDS_LAYOUT["col_content_cm"] * cm
+    param_w = min(3.5 * cm, content_w * 0.28)
+    value_w = (content_w - param_w) / n_cols
+
+    header_cells = [Paragraph(_escape("参数"), styles["field_label"])]
+    header_cells.extend(Paragraph(_escape(str(c)), styles["field_label"]) for c in columns)
+    rows = [header_cells]
+
+    for row in block.get("rows") or []:
+        label = str(row.get("label") or "")
+        values = row.get("values") or []
+        cells = [Paragraph(_escape(label), styles["field_value"])]
+        for i in range(n_cols):
+            val = str(values[i]) if i < len(values) else ""
+            cells.append(Paragraph(_escape(val), styles["field_value"]))
+        rows.append(cells)
+
+    col_widths = [param_w] + [value_w] * n_cols
+    tbl = Table(rows, colWidths=col_widths)
+    tbl.setStyle(TableStyle([
+        ("BOX", (0, 0), (-1, -1), TDS_LAYOUT["border_inner_pt"], colors.black),
+        ("INNERGRID", (0, 0), (-1, -1), TDS_LAYOUT["border_inner_pt"], colors.black),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(TDS_LAYOUT["color_section_header_bg"])),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    return tbl
+
+
+def _build_nested_table_flowable(table_data: Dict[str, Any], styles: Dict[str, Any]) -> Any:
+    from reportlab.lib.units import cm
+    from reportlab.platypus import Paragraph, Spacer, Table, TableStyle
+
+    blocks = table_data.get("blocks") or []
+    footer = (table_data.get("footer_text") or "").strip()
+    content_w = TDS_LAYOUT["col_content_cm"] * cm
+
+    parts: list = []
+    for i, block in enumerate(blocks):
+        title = (block.get("title") or "").strip()
+        if title:
+            parts.append(Paragraph(_escape(title), styles["field_label"]))
+        parts.append(_build_single_block_table(block, styles))
+        if i < len(blocks) - 1:
+            parts.append(Spacer(1, 0.15 * cm))
+    if footer:
+        if parts:
+            parts.append(Spacer(1, 0.1 * cm))
+        parts.append(_build_field_value_flowable(footer, styles))
+
+    if not parts:
+        return _build_field_value_flowable("无资料", styles)
+    if len(parts) == 1:
+        return parts[0]
+
+    wrapper_rows = [[part] for part in parts]
+    wrapper = Table(wrapper_rows, colWidths=[content_w])
+    wrapper.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+    ]))
+    return wrapper
+
+
+def _build_item_value_flowable(item: Dict[str, Any], styles: Dict[str, Any]) -> Any:
+    if is_table_field(item):
+        return _build_nested_table_flowable(item.get("table") or {}, styles)
+    val = (item.get("value") or "").strip() or "无资料"
+    return _build_field_value_flowable(val, styles)
+
+
 def _build_section_table(
     section_title: str,
-    fields: List[Dict[str, str]],
+    fields: List[Dict[str, Any]],
     styles: Dict[str, Any],
 ) -> list:
     from reportlab.lib import colors
     from reportlab.lib.units import cm
     from reportlab.platypus import Paragraph, Table, TableStyle
 
-    normalized = normalize_section_fields(fields)
+    normalized = normalize_section_items(fields)
     rows = [[Paragraph(_escape(section_title), styles["section_header"])]]
     for item in normalized:
         lbl = (item.get("label") or "").replace("：", "").replace(":", "") or "内容"
-        val = (item.get("value") or "").strip() or "无资料"
         rows.append([
             Paragraph(_escape(lbl), styles["field_label"]),
-            _build_field_value_flowable(val, styles),
+            _build_item_value_flowable(item, styles),
         ])
 
     col_widths = [TDS_LAYOUT["col_label_cm"] * cm, TDS_LAYOUT["col_content_cm"] * cm]
@@ -237,6 +321,7 @@ def generate_tds_pdf(
     data: Dict[str, Any],
     output_path: str | Path,
     logo_path: Optional[str | Path] = None,
+    template: Optional[Dict[str, Any]] = None,
 ) -> bool:
     """
     导出 TDS 为 PDF。
@@ -244,6 +329,7 @@ def generate_tds_pdf(
     :param data: collect_tds_form_data 格式
     :param output_path: 输出路径
     :param logo_path: 公司 Logo 路径
+    :param template: 文件模板（可选：页边距、中文字体、logo_path）
     """
     try:
         from reportlab.lib.pagesizes import A4
@@ -252,23 +338,36 @@ def generate_tds_pdf(
     except ImportError:
         raise RuntimeError("请先安装: pip install reportlab")
 
+    from src.tds_template_utils import (
+        margins_cm_from_template,
+        resolve_font_candidates_from_template,
+    )
+
     output_path = Path(output_path)
     product_name = (data.get("productName") or "产品名称").strip()
     version = (data.get("version") or "1.0").strip()
     revision_date = (data.get("revisionDate") or "").strip()
     sections = data.get("sections") or {}
     logo = logo_path or data.get("logo_path")
+    if not logo and template:
+        tp = (template.get("logo_path") or "").strip()
+        if tp and Path(tp).exists():
+            logo = tp
 
-    font_name, _ = register_reportlab_chinese_fonts()
+    font_candidates = resolve_font_candidates_from_template(template)
+    font_name, _ = register_reportlab_chinese_fonts(
+        extra_candidates=font_candidates,
+    )
     styles = _make_paragraph_styles(font_name)
 
+    margins = margins_cm_from_template(template)
     doc = SimpleDocTemplate(
         str(output_path),
         pagesize=A4,
-        leftMargin=TDS_LAYOUT["margin_lr_cm"] * cm,
-        rightMargin=TDS_LAYOUT["margin_lr_cm"] * cm,
-        topMargin=TDS_LAYOUT["margin_top_cm"] * cm,
-        bottomMargin=TDS_LAYOUT["margin_bottom_cm"] * cm,
+        leftMargin=margins["left"] * cm,
+        rightMargin=margins["right"] * cm,
+        topMargin=margins["top"] * cm,
+        bottomMargin=margins["bottom"] * cm,
     )
 
     story: list = []

@@ -174,6 +174,7 @@ class TDSGeneratorWindow(QMainWindow):
             ("保存至本地", self._save_to_database, "#059669"),
             ("导出Word", self._export_word, "#ea580c"),
             ("导出PDF", self._export_pdf, "#dc2626"),
+            ("批量导出TDS", self._batch_export_tds, "#9333ea"),
             ("Logo管理", self._manage_logo, "#0ea5e9"),
             ("产品说明书数据库", self._show_tds_database, "#7c3aed"),
         ]
@@ -557,7 +558,26 @@ class TDSGeneratorWindow(QMainWindow):
             QMessageBox.warning(self, "提示", "请先填写产品名称后再保存。")
             return
         try:
+            from src.product_linkage import ensure_product_id_on_save
+            ok, product_id, err = ensure_product_id_on_save(company, product)
+            if not ok:
+                QMessageBox.warning(self, "提示", err)
+                return
+        except ImportError:
+            product_id = ""
+        try:
             rec = form_data_to_record(data)
+            if product_id:
+                rec["产品ID"] = product_id
+                try:
+                    from src.product_archive import ProductArchive
+                    arch = ProductArchive()
+                    info = arch.get_by_id(product_id)
+                    if info:
+                        rec["产品类别"] = info.get("产品类别") or ""
+                        rec["MYH产品编号"] = info.get("MYH产品编号") or ""
+                except ImportError:
+                    pass
             db = TDSDatabase()
             db.add_record(rec)
             QMessageBox.information(self, "成功", "已保存到产品说明书数据库。")
@@ -598,8 +618,9 @@ class TDSGeneratorWindow(QMainWindow):
         if not path:
             return
         try:
-            from src.tds_word_exporter import export_tds_to_word
-            export_tds_to_word(self.collect_form_data(), path, logo_path=self._logo_path)
+            from src.tds_export_helper import export_tds_word_from_form_data
+
+            export_tds_word_from_form_data(self.collect_form_data(), path, logo_path=self._logo_path)
             set_last_file_dir(path)
             QMessageBox.information(self, "成功", f"已导出 Word：{path}")
         except Exception as e:
@@ -622,12 +643,23 @@ class TDSGeneratorWindow(QMainWindow):
         if not path:
             return
         try:
-            from src.tds_pdf_generator import generate_tds_pdf
-            generate_tds_pdf(self.collect_form_data(), path, logo_path=self._logo_path)
+            from src.tds_export_helper import export_tds_pdf_from_form_data
+
+            export_tds_pdf_from_form_data(
+                self.collect_form_data(), path, logo_path=self._logo_path
+            )
             set_last_file_dir(path)
             QMessageBox.information(self, "成功", f"已导出 PDF：{path}")
         except Exception as e:
             QMessageBox.critical(self, "错误", f"导出失败：{e}")
+
+    def _batch_export_tds(self):
+        try:
+            from gui_pyside6.dialogs.batch_export_dialog import show_batch_export_dialog
+        except ImportError as e:
+            QMessageBox.critical(self, "错误", f"批量导出模块不可用：{e}")
+            return
+        show_batch_export_dialog(self, mode="flat", default_source="tds")
 
     def _manage_logo(self):
         from .logo_dialog import TDSLogoDialog
@@ -660,21 +692,61 @@ class TDSGeneratorWindow(QMainWindow):
 
     @staticmethod
     def build_open_data_from_msds(main_window: "MSDSMainWindow") -> Dict[str, Any]:
-        """从 MSDS 打开 TDS：按产品名模糊检索库，命中则加载最新版本，否则空白窗口"""
+        """从 MSDS 打开 TDS：优先按 product_id 加载，否则按产品名模糊检索"""
         if not main_window or not hasattr(main_window, "collect_form_data"):
             return empty_form_data()
         msds = main_window.collect_form_data()
         product_name = (msds.get("productName") or "").strip()
         if not product_name or product_name == "产品名称":
             return empty_form_data()
+
+        company_name = ""
+        for item in (msds.get("sections") or {}).get("section1") or []:
+            label = (item.get("label") or "").strip().replace("：", "").replace(":", "")
+            if label in ("公司", "公司名称") and item.get("value"):
+                company_name = (item.get("value") or "").strip()
+                break
+
+        product_id = ""
         try:
+            from src.product_linkage import ensure_product_id_on_save, check_version_alignment
             from src.tds_database import TDSDatabase, record_to_form_data
-            latest = TDSDatabase().get_latest_by_product_name(product_name)
+            ok, product_id, err = ensure_product_id_on_save(company_name, product_name)
+            if not ok:
+                from PySide6.QtWidgets import QMessageBox
+                QMessageBox.warning(
+                    main_window,
+                    "产品 ID",
+                    f"{err}\n将仅预填 TDS 表头信息。",
+                )
+                return TDSGeneratorWindow.build_initial_data_from_msds(main_window)
+
+            latest = TDSDatabase().get_latest_by_product_id(product_id)
         except ImportError:
-            return empty_form_data()
+            try:
+                from src.tds_database import TDSDatabase, record_to_form_data
+                latest = TDSDatabase().get_latest_by_product_name(product_name)
+            except ImportError:
+                return empty_form_data()
+            check_version_alignment = None
+
         if not latest:
-            return empty_form_data()
+            initial = TDSGeneratorWindow.build_initial_data_from_msds(main_window)
+            if product_id:
+                initial["product_id"] = product_id
+            return initial
+
         data = record_to_form_data(latest)
+        if check_version_alignment:
+            msds_rec = {
+                "版本号": msds.get("version") or "",
+                "修订日期": msds.get("revisionDate") or "",
+            }
+            aligned, msg = check_version_alignment(msds_rec, latest)
+            if not aligned and msg:
+                from PySide6.QtWidgets import QMessageBox
+                QMessageBox.warning(main_window, "版本不一致", msg)
+
         logo_path = data.get("logo_path")
         if not logo_path or not Path(str(logo_path)).exists():
             try:
@@ -687,6 +759,7 @@ class TDSGeneratorWindow(QMainWindow):
                     data["logo_path"] = logo
             except ImportError:
                 pass
+        data["product_id"] = product_id or (latest.get("产品ID") or "")
         return data
 
     @staticmethod

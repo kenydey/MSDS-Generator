@@ -22,16 +22,38 @@ from PySide6.QtWidgets import (
     QLabel,
     QSizePolicy,
     QMessageBox,
+    QCheckBox,
+    QAbstractItemView,
 )
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QTextCursor, QTextCharFormat
+
+try:
+    from src.pdf_import_validator import PDFImportValidator, _preview_dict_to_import_data
+except ImportError:
+    PDFImportValidator = None
+    _preview_dict_to_import_data = None
+
+try:
+    from src.pdf_parse_result_editor import EditableParseResult, EditableField
+    from src.import_confidence_scorer import tier_label
+    from src.import_proofread_audit import append_audit_record, field_audit_entry
+    from src.vendor_import_profile import get_or_create_profile, learn_from_corrections, save_profile
+except ImportError:
+    EditableParseResult = None
+    EditableField = None
+    tier_label = lambda t: t  # type: ignore
+    append_audit_record = None
+    field_audit_entry = None
+    get_or_create_profile = None
+    learn_from_corrections = None
+    save_profile = None
 
 if TYPE_CHECKING:
     from ..main_window import MSDSMainWindow
 
-try:
-    from src.pdf_import_validator import PDFImportValidator
-except ImportError:
-    PDFImportValidator = None
+_LOW_BG = QColor("#fee2e2")
+_MOD_BG = QColor("#fef9c3")
 
 SECTION_NAMES = [
     "第一部分 化学品及企业标识", "第二部分 危险性概述", "第三部分 组成/成分信息",
@@ -97,8 +119,8 @@ def _build_sections_from_raw_text(raw_text: str) -> Dict[int, str]:
 
 
 def _build_field_to_section() -> Dict[str, int]:
-    """基于 DEFAULT_FIELDS 建立字段名 -> 章节号的映射"""
-    from ..sections.section_widget import DEFAULT_FIELDS
+    """基于 SECTION_FIELDS 建立字段名 -> 章节号的映射"""
+    from src.pdf_import_constants import SECTION_FIELDS as DEFAULT_FIELDS
     out: Dict[str, int] = {}
     for section_num, fields in DEFAULT_FIELDS.items():
         for f in fields:
@@ -264,8 +286,7 @@ def _assign_field_to_section(field_key: str, field_to_section: Dict[str, int]) -
 
 class ImportPreviewDialog(QDialog):
     """
-    导入预览窗口：左侧固定 16 章节列表 + 原始文本，右侧按章节显示可编辑 Key-Value。
-    点击章节时左侧下方显示该部分原文、右侧显示该部分解析字段。
+    MSDS 导入校对工作台：左侧章节原文，右侧带置信度/diff 的字段表。
     """
 
     def __init__(self, main_window: "MSDSMainWindow", parent: Optional[QWidget] = None):
@@ -273,15 +294,20 @@ class ImportPreviewDialog(QDialog):
         self._main = main_window
         self._form_data: Dict[str, Any] = {}
         self._sections: Dict[int, str] = {}
+        self._sections_raw: Dict[int, str] = {}
         self._form_data_by_section: Dict[int, Dict[str, Any]] = {}
         self._field_sources: Dict[int, Dict[str, str]] = {}
+        self._field_meta: Dict[int, Dict[str, EditableField]] = {}
         self._ingredients: List[Dict[str, str]] = []
         self._oel_rows: List[List[str]] = []
         self._current_section_idx: Optional[int] = None
-        self._parse_result = None
-        self.setWindowTitle("MSDS 导入预览")
-        self.setMinimumSize(900, 600)
-        self.resize(950, 700)
+        self._editable: Optional[EditableParseResult] = None
+        self._change_map: Dict[Tuple[int, str], str] = {}
+        self._existing_form_data: Dict[str, Any] = {}
+        self._show_low_only = False
+        self.setWindowTitle("MSDS 导入校对工作台")
+        self.setMinimumSize(1000, 650)
+        self.resize(1100, 750)
         self._build_ui()
 
     def _build_ui(self):
@@ -289,9 +315,20 @@ class ImportPreviewDialog(QDialog):
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
 
-        title = QLabel("导入预览 - 请核对并可编辑解析结果")
+        title = QLabel("导入校对工作台 - 核对置信度并编辑字段")
         title.setStyleSheet("font-weight: bold; font-size: 12pt;")
         layout.addWidget(title)
+
+        self._summary_label = QLabel("")
+        self._summary_label.setStyleSheet("color: #475569; font-size: 9pt;")
+        layout.addWidget(self._summary_label)
+
+        filter_row = QHBoxLayout()
+        self._low_only_chk = QCheckBox("仅显示低置信度字段")
+        self._low_only_chk.toggled.connect(self._on_low_only_toggled)
+        filter_row.addWidget(self._low_only_chk)
+        filter_row.addStretch()
+        layout.addLayout(filter_row)
 
         # 主 splitter：左 | 右
         main_splitter = QSplitter(Qt.Horizontal)
@@ -345,6 +382,8 @@ class ImportPreviewDialog(QDialog):
         self._table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
         self._table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Fixed)
         self._table.setAlternatingRowColors(True)
+        self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self._table.cellClicked.connect(self._on_table_cell_clicked)
         self._table.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         right_layout.addWidget(self._table)
         main_splitter.addWidget(right_widget)
@@ -357,17 +396,39 @@ class ImportPreviewDialog(QDialog):
         # 底部按钮
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
-        apply_btn = QPushButton("应用到表单")
+        high_btn = QPushButton("仅应用高置信")
+        high_btn.setStyleSheet("background: #059669; color: white; border: none; padding: 8px 16px;")
+        high_btn.clicked.connect(lambda: self._apply_to_form(mode="high"))
+        btn_layout.addWidget(high_btn)
+        accepted_btn = QPushButton("应用已接受")
+        accepted_btn.setStyleSheet("background: #2563eb; color: white; border: none; padding: 8px 16px;")
+        accepted_btn.clicked.connect(lambda: self._apply_to_form(mode="accepted"))
+        btn_layout.addWidget(accepted_btn)
+        apply_btn = QPushButton("全部应用")
         apply_btn.setStyleSheet("background: #10b981; color: white; border: none; padding: 8px 20px;")
         apply_btn.setCursor(Qt.PointingHandCursor)
-        apply_btn.clicked.connect(self._apply_to_form)
+        apply_btn.clicked.connect(lambda: self._apply_to_form(mode="all"))
         btn_layout.addWidget(apply_btn)
+        save_tpl_btn = QPushButton("保存供应商模板")
+        save_tpl_btn.setStyleSheet("background: #7c3aed; color: white; border: none; padding: 8px 16px;")
+        save_tpl_btn.clicked.connect(self._save_vendor_template)
+        btn_layout.addWidget(save_tpl_btn)
         close_btn = QPushButton("关闭")
         close_btn.setStyleSheet("background: #6b7280; color: white; border: none; padding: 8px 20px;")
         close_btn.setCursor(Qt.PointingHandCursor)
         close_btn.clicked.connect(self.reject)
         btn_layout.addWidget(close_btn)
         layout.addLayout(btn_layout)
+
+    def set_editable_result(self, editable: EditableParseResult) -> None:
+        """设置 EditableParseResult 并刷新 UI。"""
+        self._editable = editable
+        preview = editable.to_preview_dict()
+        self._sync_from_editable()
+        self._load_preview_dict(preview)
+        self._compute_changes()
+        self._refresh_summary()
+        self._refresh_tree_badges()
 
     def set_data(
         self,
@@ -377,23 +438,61 @@ class ImportPreviewDialog(QDialog):
         ingredients: Optional[List[Dict[str, str]]] = None,
         oel_rows: Optional[List[List[str]]] = None,
         field_sources: Optional[Dict[int, Dict[str, str]]] = None,
+        sections_raw: Optional[Dict[int, str]] = None,
+        source_file: str = "",
     ):
-        """设置解析数据：固定 16 章节、按章节分区 form_data。sections 为空时从 raw_text 切分。field_sources 为各章节字段的源文本。"""
-        self._form_data = dict(form_data) if form_data else {}
-        self._sections = dict(sections) if sections else {}
-        self._field_sources = dict(field_sources) if field_sources else {}
-        if not self._sections and raw_text:
-            self._sections = _build_sections_from_raw_text(raw_text)
-        self._ingredients = list(ingredients) if ingredients else []
-        self._oel_rows = list(oel_rows) if oel_rows else []
+        """设置解析数据；内部转为 EditableParseResult 并评分。"""
+        preview_dict = {
+            "success": True,
+            "message": "",
+            "form_data": form_data or {},
+            "raw_text": raw_text or "",
+            "meta": {
+                "sections": sections or {},
+                "sections_raw": sections_raw or sections or {},
+                "ingredients": ingredients or [],
+                "oel_rows": oel_rows or [],
+                "field_sources": field_sources or {},
+                "source_file": source_file,
+            },
+        }
+        try:
+            from src.pdf_parser_with_progress import preview_dict_to_editable
+            self._editable = preview_dict_to_editable(preview_dict, source_file=source_file)
+        except Exception:
+            if EditableParseResult:
+                from src.pdf_parse_result_editor import build_editable_from_preview_dict
+                self._editable = build_editable_from_preview_dict(preview_dict)
+            else:
+                self._editable = None
+        if self._editable:
+            self._sync_from_editable()
+        self._load_preview_dict(preview_dict if not self._editable else self._editable.to_preview_dict())
+        self._compute_changes()
+        self._refresh_summary()
+        self._refresh_tree_badges()
+
+    def _load_preview_dict(self, preview_dict: Dict[str, Any]) -> None:
+        form_data = preview_dict.get("form_data") or {}
+        meta = preview_dict.get("meta") or {}
+        self._form_data = dict(form_data)
+        self._sections = dict(meta.get("sections") or {})
+        self._sections_raw = dict(meta.get("sections_raw") or {})
+        self._field_sources = dict(meta.get("field_sources") or {})
+        raw_text = preview_dict.get("raw_text") or ""
+        if not self._sections_raw and raw_text:
+            built = _build_sections_from_raw_text(raw_text)
+            self._sections_raw = built
+            if not self._sections:
+                self._sections = built
+        self._ingredients = list(meta.get("ingredients") or [])
+        self._oel_rows = list(meta.get("oel_rows") or [])
 
         if not self._ingredients and self._form_data.get("成分信息"):
             self._ingredients = _parse_ingredients_from_text(str(self._form_data["成分信息"]))
-
         if not self._oel_rows and self._form_data.get("职业接触限值"):
             self._oel_rows = _parse_oel_from_text(str(self._form_data["职业接触限值"]))
 
-        # 1. 固定显示 16 个 MSDS 章节
         self._tree.clear()
         for idx in range(1, 17):
             name = SECTION_NAMES[idx - 1]
@@ -401,7 +500,6 @@ class ImportPreviewDialog(QDialog):
             item.setData(0, Qt.UserRole, idx)
             self._tree.addTopLevelItem(item)
 
-        # 2. 构建字段到章节的映射
         field_to_section = _build_field_to_section()
         self._form_data_by_section = {i: {} for i in range(1, 17)}
         for key, value in self._form_data.items():
@@ -414,12 +512,95 @@ class ImportPreviewDialog(QDialog):
         if self._oel_rows:
             self._form_data_by_section[8]["__oel_rows__"] = self._oel_rows
 
-        # 3. 默认选中第一部分并显示
         self._current_section_idx = 1
         top = self._tree.topLevelItem(0)
         if top:
             self._tree.setCurrentItem(top)
-        self._on_section_clicked(top, 0) if top else None
+            self._on_section_clicked(top, 0)
+
+    def _sync_from_editable(self) -> None:
+        """从 _editable 同步 field_meta 与 form_data_by_section。"""
+        if not self._editable:
+            return
+        self._field_meta = {}
+        self._form_data_by_section = {i: {} for i in range(1, 17)}
+        for sec_num, section in self._editable.sections.items():
+            self._field_meta[sec_num] = {}
+            if section.raw_content:
+                self._sections_raw[sec_num] = section.raw_content
+            for fname, fobj in section.fields.items():
+                self._field_meta[sec_num][fname] = fobj
+                if fname.startswith("__"):
+                    self._form_data_by_section[sec_num][fname] = fobj.value
+                else:
+                    self._form_data_by_section[sec_num][fname] = str(fobj.value or "")
+        if self._editable.ingredients:
+            self._ingredients = list(self._editable.ingredients)
+            self._form_data_by_section[3]["__ingredients__"] = self._ingredients
+
+    def _refresh_summary(self) -> None:
+        if not self._editable:
+            self._summary_label.setText("未加载解析结果")
+            return
+        counts = self._editable.count_by_tier()
+        supplier = self._editable.supplier_name or "（未识别供应商）"
+        engine = (self._editable.parse_meta or {}).get("engine_used") or "—"
+        cov = self._editable.sections_with_data()
+        self._summary_label.setText(
+            f"供应商: {supplier}  |  引擎: {engine}  |  有数据章节: {cov}/16  "
+            f"|  高/中/低: {counts.get('high', 0)}/{counts.get('medium', 0)}/{counts.get('low', 0)}"
+        )
+
+    def _refresh_tree_badges(self) -> None:
+        if not self._editable:
+            return
+        for i in range(16):
+            item = self._tree.topLevelItem(i)
+            if not item:
+                continue
+            sec = i + 1
+            low = 0
+            if sec in self._editable.sections:
+                low = sum(
+                    1 for f in self._editable.sections[sec].fields.values()
+                    if f.confidence_tier == "low"
+                )
+            base = SECTION_NAMES[i]
+            item.setText(0, f"{base} ({low})" if low else base)
+
+    def _compute_changes(self) -> None:
+        self._change_map = {}
+        if not PDFImportValidator or not self._editable:
+            return
+        try:
+            preview = self._editable.to_preview_dict()
+            existing = {}
+            if self._main and hasattr(self._main, "collect_form_data"):
+                existing = self._main.collect_form_data() or {}
+            self._existing_form_data = existing
+            validator = PDFImportValidator()
+            import_data = _preview_dict_to_import_data(preview) if _preview_dict_to_import_data else {}
+            existing_import = {"sections": {}}
+            for key, val in existing.items():
+                if key.startswith("__") or not val:
+                    continue
+                sec = _assign_field_to_section(key, _build_field_to_section())
+                existing_import.setdefault("sections", {}).setdefault(sec, {"fields": {}})["fields"][key] = val
+            info = validator.create_import_preview(import_data, existing_import)
+            changes = info.get("changes") or {}
+            for item in changes.get("new_fields") or []:
+                self._change_map[(item["section_num"], item["field_name"])] = "new"
+            for item in changes.get("modified_fields") or []:
+                self._change_map[(item["section_num"], item["field_name"])] = "modified"
+            for item in changes.get("conflicting_fields") or []:
+                self._change_map[(item["section_num"], item["field_name"])] = "conflict"
+        except Exception:
+            pass
+
+    def _on_low_only_toggled(self, checked: bool) -> None:
+        self._show_low_only = checked
+        if self._current_section_idx:
+            self._populate_table_for_section(self._current_section_idx)
 
     def _save_current_section_edits(self):
         """将当前表格编辑写回 _form_data_by_section（操作列不参与数据）"""
@@ -465,6 +646,13 @@ class ImportPreviewDialog(QDialog):
                     v = (val_item.text() or "").strip()
                     if k and not k.startswith("__"):
                         data[k] = v
+                        if self._editable and sec in self._editable.sections:
+                            if k in self._editable.sections[sec].fields:
+                                fo = self._editable.sections[sec].fields[k]
+                                fo.value = v
+                                fo.is_modified = v != str(fo.original_value)
+                                if fo.is_modified:
+                                    fo.apply_state = "accepted"
             self._form_data_by_section[sec] = data
 
     def _populate_table_for_section(self, section_idx: int):
@@ -504,23 +692,59 @@ class ImportPreviewDialog(QDialog):
                 self._table.setCellWidget(i, 5, btn)
             return
 
-        self._table.setColumnCount(3)
-        self._table.setHorizontalHeaderLabels(["字段名", "提取值", "操作"])
-        self._table.setColumnWidth(0, 180)
-        self._table.setColumnWidth(2, 60)
+        self._table.setColumnCount(6)
+        self._table.setHorizontalHeaderLabels(["字段名", "提取值", "置信度", "源片段", "变更", "操作"])
+        self._table.setColumnWidth(0, 140)
+        self._table.setColumnWidth(2, 56)
+        self._table.setColumnWidth(4, 56)
+        self._table.setColumnWidth(5, 56)
         self._table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Interactive)
         self._table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self._table.horizontalHeader().setSectionResizeMode(3, QHeaderView.Stretch)
         self._table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Fixed)
+        self._table.horizontalHeader().setSectionResizeMode(4, QHeaderView.Fixed)
+        self._table.horizontalHeader().setSectionResizeMode(5, QHeaderView.Fixed)
         items = [(k, v) for k, v in sorted(data.items()) if not k.startswith("__")]
+        meta_map = self._field_meta.get(section_idx, {})
+        if self._show_low_only:
+            items = [
+                (k, v) for k, v in items
+                if meta_map.get(k) and meta_map[k].confidence_tier == "low"
+            ]
         self._table.setRowCount(len(items))
         for i, (key, value) in enumerate(items):
             self._table.setItem(i, 0, QTableWidgetItem(str(key)))
             self._table.setItem(i, 1, QTableWidgetItem(str(value or "")))
+            fmeta = meta_map.get(key)
+            if fmeta:
+                conf_text = f"{tier_label(fmeta.confidence_tier)} ({fmeta.confidence:.0%})"
+                conf_item = QTableWidgetItem(conf_text)
+                conf_item.setToolTip("; ".join(fmeta.confidence_reasons) if fmeta.confidence_reasons else "")
+                self._table.setItem(i, 2, conf_item)
+                src_item = QTableWidgetItem((fmeta.raw_text or "")[:120])
+                src_item.setToolTip(fmeta.raw_text or "")
+                self._table.setItem(i, 3, src_item)
+            else:
+                self._table.setItem(i, 2, QTableWidgetItem("—"))
+                self._table.setItem(i, 3, QTableWidgetItem(""))
+            ch = self._change_map.get((section_idx, key), "")
+            ch_label = {"new": "新增", "modified": "变更", "conflict": "冲突"}.get(ch, "")
+            self._table.setItem(i, 4, QTableWidgetItem(ch_label))
             btn = QPushButton("删除")
             btn.setStyleSheet("font-size: 9pt; padding: 2px 8px;")
             btn.setCursor(Qt.PointingHandCursor)
             btn.clicked.connect(self._on_delete_row_clicked)
-            self._table.setCellWidget(i, 2, btn)
+            self._table.setCellWidget(i, 5, btn)
+            if fmeta and fmeta.confidence_tier == "low":
+                for c in range(5):
+                    it = self._table.item(i, c)
+                    if it:
+                        it.setBackground(_LOW_BG)
+            elif fmeta and fmeta.is_modified:
+                for c in range(5):
+                    it = self._table.item(i, c)
+                    if it:
+                        it.setBackground(_MOD_BG)
 
     def _on_delete_row_clicked(self):
         """删除按钮点击：根据发送者定位行并移除。"""
@@ -548,8 +772,8 @@ class ImportPreviewDialog(QDialog):
         if self._current_section_idx is not None and self._current_section_idx != idx:
             self._save_current_section_edits()
         self._current_section_idx = idx
-        # 左侧下方：原始文本
-        self._section_text.setPlainText(self._sections.get(idx, ""))
+        raw = self._sections_raw.get(idx) or self._sections.get(idx, "")
+        self._section_text.setPlainText(raw)
         # 右侧：该章节解析字段
         self._populate_table_for_section(idx)
         self._add_row_btn.setVisible(
@@ -582,6 +806,36 @@ class ImportPreviewDialog(QDialog):
             btn.clicked.connect(self._on_delete_row_clicked)
             self._table.setCellWidget(r, 5, btn)
 
+    def _on_table_cell_clicked(self, row: int, col: int) -> None:
+        if self._current_section_idx is None:
+            return
+        key_item = self._table.item(row, 0)
+        if not key_item:
+            return
+        key = (key_item.text() or "").strip()
+        fmeta = self._field_meta.get(self._current_section_idx, {}).get(key)
+        if fmeta and fmeta.raw_text:
+            self._highlight_source_in_text(fmeta.raw_text)
+
+    def _highlight_source_in_text(self, snippet: str) -> None:
+        if not snippet or not snippet.strip():
+            return
+        text = self._section_text.toPlainText()
+        needle = snippet.strip()[:80]
+        pos = text.find(needle)
+        if pos < 0 and "\n" in needle:
+            pos = text.find(needle.split("\n")[0][:40])
+        if pos < 0:
+            return
+        cursor = self._section_text.textCursor()
+        cursor.setPosition(pos)
+        cursor.setPosition(pos + len(needle), QTextCursor.MoveMode.KeepAnchor)
+        fmt = QTextCharFormat()
+        fmt.setBackground(QColor("#fde047"))
+        cursor.mergeCharFormat(fmt)
+        self._section_text.setTextCursor(cursor)
+        self._section_text.ensureCursorVisible()
+
     def get_edited_data(self) -> Dict[str, Any]:
         """合并所有章节的数据（含当前未保存的编辑），含 __ingredients__、__oel_rows__。"""
         self._save_current_section_edits()
@@ -592,9 +846,28 @@ class ImportPreviewDialog(QDialog):
                     out[k] = v
         return out
 
-    def _apply_to_form(self):
-        """将编辑后的数据应用到主表单。使用主窗口的智能映射逻辑。导入前执行校验。"""
-        data = self.get_edited_data()
+    def _apply_to_form(self, mode: str = "all") -> None:
+        """将编辑后的数据应用到主表单。mode: high / accepted / all"""
+        self._save_current_section_edits()
+        if self._editable:
+            if mode == "high":
+                data = self._editable.to_form_data(tier_filter={"high"})
+            elif mode == "accepted":
+                data = {}
+                for sec in self._editable.sections.values():
+                    for f in sec.fields.values():
+                        if f.name.startswith("__"):
+                            continue
+                        if f.apply_state == "accepted" or f.is_modified or f.confidence_tier == "high":
+                            if f.value is not None and str(f.value).strip():
+                                data[f.name] = f.value
+                if self._editable.ingredients:
+                    data["__ingredients__"] = self._editable.ingredients
+            else:
+                data = self.get_edited_data()
+        else:
+            data = self.get_edited_data()
+
         if not data:
             QMessageBox.information(self, "提示", "未有可应用的字段数据")
             return
@@ -602,28 +875,29 @@ class ImportPreviewDialog(QDialog):
         if not getattr(main, "_sections", []):
             QMessageBox.warning(self, "警告", "主表单未加载")
             return
-        # 构建 preview_dict 供 validator 校验
+
         form_data = {k: v for k, v in data.items() if not (isinstance(k, str) and k.startswith("__"))}
         ingredients = data.get("__ingredients__") or []
         oel_rows = data.get("__oel_rows__") or []
         preview_dict = {
             "form_data": form_data,
             "meta": {"ingredients": ingredients, "oel_rows": oel_rows},
-            "raw_text": "",
+            "raw_text": self._editable.raw_text if self._editable else "",
         }
-        # 导入前校验
+        existing = main.collect_form_data() if hasattr(main, "collect_form_data") else None
+
         if PDFImportValidator:
             try:
                 validator = PDFImportValidator()
-                vr = validator.validate_preview_dict(preview_dict, existing_data=None)
+                vr = validator.validate_preview_dict(preview_dict, existing_data=existing)
                 if not vr.is_valid:
                     err_msgs = [f"• {e.field_name} ({e.section_num}): {e.message}" for e in vr.errors]
                     QMessageBox.critical(
                         self, "导入校验失败",
-                        "以下错误阻止导入，请修正后再试：\n\n" + "\n".join(err_msgs)
+                        "以下错误阻止导入，请修正后再试：\n\n" + "\n".join(err_msgs),
                     )
                     return
-                if vr.warnings:
+                if vr.warnings and mode == "all":
                     warn_msgs = [f"• {w.field_name} ({w.section_num}): {w.message}" for w in vr.warnings]
                     msg = QMessageBox(self)
                     msg.setIcon(QMessageBox.Warning)
@@ -631,12 +905,62 @@ class ImportPreviewDialog(QDialog):
                     msg.setText("检测到以下警告，是否继续导入？")
                     msg.setInformativeText("\n".join(warn_msgs[:10]) + ("\n..." if len(warn_msgs) > 10 else ""))
                     msg.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel)
-                    msg.setDefaultButton(QMessageBox.StandardButton.Cancel)
                     if msg.exec() != QMessageBox.StandardButton.Yes:
                         return
             except Exception as e:
                 QMessageBox.warning(self, "校验异常", f"校验过程出错: {e}")
                 return
+
         applied = main.apply_form_data_to_sections(data)
-        QMessageBox.information(self, "成功", f"已应用 {applied} 个字段到表单")
+        self._write_audit_log(data, mode, applied)
+        mode_label = {"high": "高置信", "accepted": "已接受", "all": "全部"}.get(mode, mode)
+        QMessageBox.information(self, "成功", f"已应用 {applied} 个字段（{mode_label}）")
         self.accept()
+
+    def _write_audit_log(self, data: Dict[str, Any], mode: str, applied_count: int) -> None:
+        if not append_audit_record or not field_audit_entry:
+            return
+        entries = []
+        if self._editable:
+            for sec in self._editable.sections.values():
+                for f in sec.fields.values():
+                    if f.name.startswith("__"):
+                        continue
+                    if mode == "high" and f.confidence_tier != "high":
+                        continue
+                    if mode == "accepted" and f.apply_state not in ("accepted", "pending") and f.confidence_tier != "high":
+                        continue
+                    old = self._existing_form_data.get(f.name, "")
+                    entries.append(field_audit_entry(
+                        f.name,
+                        old_value=old,
+                        new_value=f.value,
+                        confidence=f.confidence,
+                        tier=f.confidence_tier,
+                        user_action=mode,
+                        section_num=f.section_num,
+                    ))
+        append_audit_record(
+            source_file=self._editable.source_file if self._editable else "",
+            supplier=self._editable.supplier_name if self._editable else "",
+            action=mode,
+            applied_fields=entries,
+            summary=f"applied {applied_count} fields",
+        )
+
+    def _save_vendor_template(self) -> None:
+        if not self._editable or not learn_from_corrections or not save_profile:
+            QMessageBox.warning(self, "提示", "供应商模板模块不可用")
+            return
+        self._save_current_section_edits()
+        supplier = self._editable.supplier_name
+        if not supplier:
+            supplier = (self._form_data_by_section.get(1, {}).get("公司") or "").strip()
+        if not supplier:
+            QMessageBox.warning(self, "提示", "未能识别供应商名称，请先在第一部分填写「公司/供应商」。")
+            return
+        corrections = self._editable.collect_corrections()
+        profile = get_or_create_profile(supplier) if get_or_create_profile else {"supplier_name": supplier}
+        profile = learn_from_corrections(profile, corrections)
+        path = save_profile(profile)
+        QMessageBox.information(self, "成功", f"已保存供应商校对模板：\n{path}")

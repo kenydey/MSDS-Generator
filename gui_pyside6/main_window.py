@@ -32,12 +32,13 @@ from PySide6.QtGui import QFont, QPixmap, QColor, QImage, QPainter
 from .sections.section_widget import SectionWidget, append_pictogram_cell
 from .sections.section3_widget import Section3Widget
 from .sections.section8_widget import Section8Widget
+from src.pdf_import_constants import SECTION_TITLES
 
 # 生成器/解析器字段名 → GUI 字段名映射（与 Tkinter 对齐，用于 _fill_field_by_label）
 # 注：运输分类、包装组、保护消防人员特殊的防护装备等已由生成器直接输出与 GUI 一致的字段名，无需映射
 PARSER_TO_GUI_FIELD: Dict[str, str] = {
     "公司名称": "公司",
-    "紧急联系电话": "紧急联络信息",
+    "紧急联系电话": "应急咨询电话",
     "灭火方法": "灭火方法和灭火剂",
     "特殊危险性": "特别危险性",
     "个人防护": "作业人员防护措施、防护装备和应急处置程序",
@@ -53,29 +54,17 @@ PARSER_TO_GUI_FIELD: Dict[str, str] = {
     "急性毒性-经口 (ATE mix)": "急性毒性",
     "法规信息": "适用法规",
     "标准依据": "适用法规",
-    "其他信息": "免责申明",
+    "其他信息": "免责声明",
     "GHS分类": "GHS危险性类别",
+    "UN编号": "联合国危险货物编号(UN号)",
+    "运输名称": "联合国运输名称",
+    "运输危险类别": "联合国危险性分类",
+    "运输分类": "联合国危险性分类",
+    "包装组": "包装类别",
+    "环境危害与海洋污染物": "海洋污染物(是/否)",
 }
 
-# 16 部分标题（MSDS 标准结构）
-SECTION_TITLES = [
-    "第一部分 化学品及企业标识",
-    "第二部分 危险性概述",
-    "第三部分 组成/成分信息",
-    "第四部分 急救措施",
-    "第五部分 消防措施",
-    "第六部分 泄漏应急措施",
-    "第七部分 操作处置与储存",
-    "第八部分 接触控制和个体防护",
-    "第九部分 理化性质",
-    "第十部分 稳定性和反应性",
-    "第十一部分 毒理学信息",
-    "第十二部分 生态学信息",
-    "第十三部分 废弃处置",
-    "第十四部分 运输信息",
-    "第十五部分 法规信息",
-    "第十六部分 其他信息",
-]
+# 16 部分标题由 pdf_import_constants.SECTION_TITLES 提供
 
 
 class MSDSMainWindow(QMainWindow):
@@ -111,10 +100,13 @@ class MSDSMainWindow(QMainWindow):
         self._auto_retrieve_worker = None  # 弹窗关闭后仍在跑的 RetrieveWorker，防止被回收导致闪退
         self._auto_retrieve_dialog = None  # 非模态自动检索窗口引用（show 模式）
         self._pending_formula_load = None  # 配方版本选择后待加载到成分表的数据
+        self._last_saved_form_snapshot: Dict[str, Any] = {}
+        self._doc_status = "draft"
         self._load_src()
 
         self._build_menu()
         self._build_ui()
+        self._startup_health_hint()
 
     def _build_menu(self):
         """菜单栏：文件、导出、工具"""
@@ -132,7 +124,20 @@ class MSDSMainWindow(QMainWindow):
         export_menu = menubar.addMenu("导出")
         export_menu.addAction("导出 Word", self._export_word)
         export_menu.addAction("导出 PDF", self._export_pdf)
+        export_menu.addSeparator()
+        export_menu.addAction("批量导出…", self._batch_export)
+        export_menu.addAction("生成客户交付包…", self._delivery_package)
+        product_menu = menubar.addMenu("产品")
+        product_menu.addAction("产品工作台", self._show_product_hub)
+        product_menu.addAction("新建产品向导", self._show_new_product_wizard)
+        workflow_menu = product_menu.addMenu("审核工作流")
+        workflow_menu.addAction("提交审核", lambda: self._workflow_action("submit_review"))
+        workflow_menu.addAction("批准发布", lambda: self._workflow_action("approve"))
+        workflow_menu.addAction("退回草稿", lambda: self._workflow_action("reject"))
+        workflow_menu.addAction("标记废止", lambda: self._workflow_action("obsolete"))
         tools_menu = menubar.addMenu("工具")
+        tools_menu.addAction("系统诊断", self._show_health_check)
+        tools_menu.addAction("审计日志", self._show_audit_viewer)
         tools_menu.addAction("配置管理", self._show_config)
         tools_menu.addAction("文件管理", self._show_file_management)
         tools_menu.addAction("数据库", self._show_database)
@@ -385,6 +390,29 @@ class MSDSMainWindow(QMainWindow):
         if "ingredients" in data and self._ingredient_manager:
             self._ingredient_manager.ingredients = list(data["ingredients"])
             self._ingredient_manager.save()
+        self._refresh_nav_completion()
+
+    def _refresh_nav_completion(self) -> None:
+        """导航栏展示各节完成度（只读）。"""
+        if not hasattr(self, "_nav_list") or self._nav_list is None:
+            return
+        try:
+            from src.msds_export_validator import compute_section_completion
+            completion = compute_section_completion(self.collect_form_data())
+        except ImportError:
+            completion = {}
+        for i in range(self._nav_list.count()):
+            sec_num = i + 1
+            ratio = completion.get(sec_num, 1.0)
+            if ratio >= 1.0:
+                mark = "✓"
+            elif ratio > 0:
+                mark = "◐"
+            else:
+                mark = "○"
+            item = self._nav_list.item(i)
+            if item:
+                item.setText(f"{mark} 第{sec_num}部分")
 
     def _check_concentration_sum_100(self, ingredients: List[Dict[str, Any]]) -> bool:
         """校验成分表所有成分含量比例之和是否为 100%（允许 99.5～100.5）。"""
@@ -769,12 +797,44 @@ class MSDSMainWindow(QMainWindow):
             QMessageBox.warning(self, "提示", "请先填写产品名称后再保存。")
             return
         try:
+            from src.product_linkage import ensure_product_id_on_save
+            ok, product_id, err = ensure_product_id_on_save(company_name, product_name)
+            if not ok:
+                QMessageBox.warning(self, "提示", err)
+                return
+        except ImportError:
+            product_id = ""
+        try:
             rec = form_data_to_record(data)
+            if product_id:
+                rec["产品ID"] = product_id
+                try:
+                    from src.product_archive import ProductArchive
+                    arch = ProductArchive()
+                    info = arch.get_by_id(product_id)
+                    if info:
+                        rec["产品类别"] = info.get("产品类别") or ""
+                        rec["MYH产品编号"] = info.get("MYH产品编号") or ""
+                except ImportError:
+                    pass
+            rec["status"] = self._doc_status
+            try:
+                from src.audit_log import append_audit, diff_form_data
+                user = company_name or "未知"
+                changes = diff_form_data(self._last_saved_form_snapshot, data)
+                append_audit("save", "msds", product_id or product_name, user, changes)
+                self._last_saved_form_snapshot = data.copy()
+            except ImportError:
+                pass
             db = MSDSDatabase()
             db.add_record(rec)
             QMessageBox.information(self, "成功", "已保存到安全技术说明书数据库。")
         except Exception as e:
-            QMessageBox.critical(self, "错误", f"保存失败：{e}")
+            try:
+                from src.user_errors import show_error_dialog
+                show_error_dialog(self, e)
+            except ImportError:
+                QMessageBox.critical(self, "错误", f"保存失败：{e}")
 
     def _save_file(self):
         """另存为 JSON 到本地文件"""
@@ -806,28 +866,12 @@ class MSDSMainWindow(QMainWindow):
             QMessageBox.critical(self, "错误", f"保存失败：{e}")
 
     def _resolve_export_template(self, form_data: Dict[str, Any]):
-        """解析当前公司对应的文件模板：从 section1「公司」取公司名，再查公司配置的「文件模板」并加载。"""
+        """解析当前公司对应的文件模板（委托 msds_export_helper）。"""
         try:
-            from src.template_manager import load_template, get_default_template_id
-            from src.company_config_database import CompanyConfigDatabase
+            from src.msds_export_helper import resolve_msds_export_template
+            return resolve_msds_export_template(form_data)
         except ImportError:
             return None
-        company_name = ""
-        for item in (form_data.get("sections") or {}).get("section1") or []:
-            if (item.get("label") or "").strip() == "公司" and item.get("value"):
-                company_name = (item.get("value") or "").strip()
-                break
-        template_id = None
-        if company_name:
-            db = CompanyConfigDatabase()
-            rec = db.get_by_company_name(company_name)
-            if rec:
-                template_id = (rec.get("文件模板") or "").strip()
-        if not template_id:
-            template_id = get_default_template_id()
-        if template_id:
-            return load_template(template_id)
-        return None
 
     def _export_word(self):
         if not self._export_word_fn:
@@ -850,6 +894,8 @@ class MSDSMainWindow(QMainWindow):
             return
         try:
             data = self.collect_form_data()
+            if not self._validate_before_export(data):
+                return
             template = self._resolve_export_template(data)
             success = self._export_word_fn(
                 data, path,
@@ -862,7 +908,11 @@ class MSDSMainWindow(QMainWindow):
             else:
                 QMessageBox.critical(self, "错误", "Word 文档导出失败！")
         except Exception as e:
-            QMessageBox.critical(self, "错误", f"导出失败：{e}")
+            try:
+                from src.user_errors import show_error_dialog
+                show_error_dialog(self, e)
+            except ImportError:
+                QMessageBox.critical(self, "错误", f"导出失败：{e}")
 
     def _export_pdf(self):
         if not self._generate_pdf_fn:
@@ -886,30 +936,16 @@ class MSDSMainWindow(QMainWindow):
         )
         if not path:
             return
-        from datetime import datetime
         form_data = self.collect_form_data()
-        msds_data = {
-            "product_name": form_data.get("productName") or "产品名称",
-            "version": form_data.get("version") or "1.0",
-            "revision_date": form_data.get("revisionDate") or datetime.now().strftime("%Y-%m-%d"),
-        }
-        for section_id, section_items in form_data.get("sections", {}).items():
-            section_dict = {}
-            for item in section_items:
-                label = item.get("label", "")
-                value = item.get("value", "")
-                if label and value:
-                    section_dict[label] = value
-            if section_dict:
-                msds_data[section_id] = section_dict
-        msds_data["sections_list"] = form_data.get("sections", {})
+        if not self._validate_before_export(form_data):
+            return
         try:
-            template = self._resolve_export_template(form_data)
-            success = self._generate_pdf_fn(
-                msds_data=msds_data,
-                output_path=path,
-                company_logo_path=form_data.get("logo_path"),
-                template=template,
+            from src.msds_export_helper import export_msds_pdf_from_form_data
+
+            success = export_msds_pdf_from_form_data(
+                form_data,
+                path,
+                logo_path=form_data.get("logo_path"),
             )
             if success:
                 set_last_file_dir(path)
@@ -917,7 +953,143 @@ class MSDSMainWindow(QMainWindow):
             else:
                 QMessageBox.critical(self, "错误", "PDF 生成失败！")
         except Exception as e:
-            QMessageBox.critical(self, "错误", f"PDF 生成失败：{e}")
+            try:
+                from src.user_errors import show_error_dialog
+                show_error_dialog(self, e)
+            except ImportError:
+                QMessageBox.critical(self, "错误", f"PDF 生成失败：{e}")
+
+    def _batch_export(self):
+        try:
+            from gui_pyside6.dialogs.batch_export_dialog import show_batch_export_dialog
+        except ImportError as e:
+            QMessageBox.critical(self, "错误", f"批量导出模块不可用：{e}")
+            return
+        show_batch_export_dialog(self, mode="flat", default_source="msds")
+
+    def _delivery_package(self):
+        try:
+            from gui_pyside6.dialogs.batch_export_dialog import show_batch_export_dialog
+        except ImportError as e:
+            QMessageBox.critical(self, "错误", f"交付包模块不可用：{e}")
+            return
+        show_batch_export_dialog(self, mode="delivery", default_source="msds")
+
+    def load_msds_record(self, rec: Dict[str, Any]) -> None:
+        """从数据库记录加载 MSDS 到主窗口。"""
+        try:
+            from src.msds_database import record_to_form_data
+            form_data = record_to_form_data(rec)
+        except ImportError:
+            return
+        self.load_form_data(form_data)
+        self._doc_status = (rec.get("status") or "draft").strip()
+        self._update_status_title()
+
+    def _update_status_title(self) -> None:
+        try:
+            from src.document_workflow import status_display
+            label = status_display(self._doc_status)  # type: ignore[arg-type]
+        except ImportError:
+            label = self._doc_status
+        base = "MSDS 表单生成工具 - V6专业版 (PySide6)"
+        if label and label != "draft":
+            self.setWindowTitle(f"{base} [{label}]")
+        else:
+            self.setWindowTitle(base)
+
+    def _show_health_check(self):
+        try:
+            from gui_pyside6.dialogs.health_check_dialog import show_health_check_dialog
+            show_health_check_dialog(self)
+        except ImportError as e:
+            QMessageBox.critical(self, "错误", f"系统诊断不可用：{e}")
+
+    def _startup_health_hint(self):
+        try:
+            from src.health_check import has_errors, run_health_check
+            report = run_health_check()
+            if has_errors(report):
+                QMessageBox.warning(
+                    self, "系统诊断",
+                    f"检测到 {report.summary.get('error', 0)} 项错误。"
+                    "请打开 工具 → 系统诊断 查看详情。",
+                )
+        except ImportError:
+            pass
+
+    def _show_product_hub(self):
+        try:
+            from gui_pyside6.dialogs.product_hub_dialog import show_product_hub_dialog
+            show_product_hub_dialog(self)
+        except ImportError as e:
+            QMessageBox.critical(self, "错误", str(e))
+
+    def _show_new_product_wizard(self):
+        try:
+            from gui_pyside6.dialogs.new_product_wizard import show_new_product_wizard
+            show_new_product_wizard(self)
+        except ImportError as e:
+            QMessageBox.critical(self, "错误", str(e))
+
+    def _show_audit_viewer(self):
+        try:
+            from gui_pyside6.dialogs.audit_viewer_dialog import show_audit_viewer_dialog
+            show_audit_viewer_dialog(self)
+        except ImportError as e:
+            QMessageBox.critical(self, "错误", str(e))
+
+    def _workflow_action(self, action: str):
+        try:
+            from src.document_workflow import transition, status_display
+        except ImportError:
+            QMessageBox.warning(self, "提示", "工作流模块不可用。")
+            return
+        user = "编制人"
+        try:
+            from src.company_config_database import CompanyConfigDatabase
+            rows = CompanyConfigDatabase().load_all()
+            if rows:
+                user = (rows[0].get("编制人") or rows[0].get("联系人") or user).strip()
+        except ImportError:
+            pass
+        rec = {"status": self._doc_status, "workflow_log": []}
+        try:
+            updated, desc = transition(rec, action, user)  # type: ignore[arg-type]
+            self._doc_status = updated.get("status", self._doc_status)
+            self._update_status_title()
+            QMessageBox.information(self, "工作流", f"已{desc}，当前状态：{status_display(self._doc_status)}")  # type: ignore[arg-type]
+        except ValueError as e:
+            QMessageBox.warning(self, "工作流", str(e))
+
+    def _validate_before_export(self, form_data: Dict[str, Any]) -> bool:
+        try:
+            from src.msds_export_validator import validate_msds_for_export
+        except ImportError:
+            return True
+        ingredients = form_data.get("ingredients") or []
+        if self._ingredient_manager:
+            ingredients = self._ingredient_manager.get_all()
+        company_config = {}
+        try:
+            from src.company_config_database import CompanyConfigDatabase
+            rows = CompanyConfigDatabase().load_all()
+            if rows:
+                company_config = rows[0]
+        except ImportError:
+            pass
+        result = validate_msds_for_export(form_data, ingredients, company_config)
+        if result.ok and not result.warnings:
+            return True
+        msg = result.summary_text()
+        if not result.ok:
+            QMessageBox.critical(self, "导出校验失败", msg)
+            return False
+        reply = QMessageBox.question(
+            self, "导出校验警告", msg + "\n\n是否仍继续导出？",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
+        )
+        return reply == QMessageBox.Yes
 
     def get_label_designer_form_data(self) -> Dict[str, Any]:
         """给 GHS 标签设计器取用的“当前页面 MSDS 表单快照”。"""

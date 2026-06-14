@@ -336,20 +336,27 @@ def generate_section14(
     ingredients: List[Dict[str, Any]],
     transport_data: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, str]:
-    """第十四部分 - 运输信息。输入：成分表、联合国运输信息（UN号、运输名称、包装类别等）。"""
+    """第十四部分 - 运输信息（GB/T 16483 附录 A.15）。"""
     t = transport_data or {}
+
+    def _get(*keys: str, default: str = "") -> str:
+        for k in keys:
+            v = t.get(k)
+            if v:
+                return str(v)
+        return default
+
     return {
-        "UN编号": t.get("UN编号") or "见联合国危险货物编号。",
-        "运输名称": t.get("运输名称") or "见联合国危险货物编号及运输名称。",
-        "运输危险类别": t.get("运输危险类别") or t.get("运输分类") or "见联合国危险性分类。",
-        "包装类别": t.get("包装类别") or t.get("包装组") or "见包装类别。",
-        "包装标志": t.get("包装标志") or "见联合国危险货物运输标志。",
-        "IATA包装说明": t.get("IATA包装说明") or "无资料。",
-        "IMDG信息": t.get("IMDG信息") or "无资料。",
-        "环境危害与海洋污染物": t.get("环境危害与海洋污染物") or "无资料。",
+        "联合国危险货物编号(UN号)": _get("联合国危险货物编号(UN号)", "UN编号", default="见联合国危险货物编号。"),
+        "联合国运输名称": _get("联合国运输名称", "运输名称", default="见联合国危险货物编号及运输名称。"),
+        "联合国危险性分类": _get("联合国危险性分类", "运输危险类别", "运输分类", default="见联合国危险性分类。"),
+        "包装类别": _get("包装类别", "包装组", default="见包装类别。"),
+        "包装标志": _get("包装标志", default="见联合国危险货物运输标志。"),
+        "包装方法": _get("包装方法", default="无资料。"),
+        "海洋污染物(是/否)": _get("海洋污染物(是/否)", "环境危害与海洋污染物", default="无资料。"),
+        "IATA包装说明": _get("IATA包装说明", default="无资料。"),
+        "IMDG信息": _get("IMDG信息", default="无资料。"),
         "运输注意事项": "运输时严禁与氧化剂、食用化学品等混装。防曝晒、雨淋。",
-        "运输分类": t.get("运输分类") or t.get("运输危险类别") or "见联合国危险性分类。",
-        "包装组": t.get("包装组") or t.get("包装类别") or "见包装类别。",
     }
 
 
@@ -359,12 +366,11 @@ def generate_section15(
 ) -> Dict[str, str]:
     """第十五部分 - 法规信息。输入：成分表、法规清单。"""
     default_reg = (
-        "GB 12268-2012 危险货物品名表。该产品不含有未列入欧盟法规高关注物质(Regulation (EC) No 1907/2006 (REACH), Article 57)的组分。"
+        "GB 12268-2025 危险货物品名表。该产品不含有未列入欧盟法规高关注物质(Regulation (EC) No 1907/2006 (REACH), Article 57)的组分。"
         "本产品根据国家相关法规进行分类并使用标签，对 GHS 制度的实行可能没有覆盖所有的危险类别。"
     )
     return {
-        "法规信息": default_reg,
-        "标准依据": "GB 30000 系列、GB/T 16483、GB 15258 等。",
+        "适用法规": default_reg,
     }
 
 
@@ -381,7 +387,7 @@ def generate_section16(
     )
     abbreviations = "TWA-时间加权平均容许浓度；STEL-短时间接触容许浓度；LD50-半数致死剂量；LC50-半数致死浓度；CAS-化学文摘社编号。"
     return {
-        "其他信息": disclaimer_template or default_disclaimer,
+        "免责声明": disclaimer_template or default_disclaimer,
         "参考文献": references or "无",
         "编写和修订信息": "本 SDS 根据 GB/T 16483 编制，修订信息见版本号与修订日期。",
         "缩略语和首字母缩写": abbreviations,
@@ -420,12 +426,12 @@ def generate_full_msds_from_ingredients(
         for k in ["toxicology_summary", "ld50_oral", "lc50_inhalation"]:
             if k not in toxicology_data and raw.get(k):
                 toxicology_data[k] = raw.get(k)
-        if raw.get("un_number") and "UN编号" not in transport_data:
-            transport_data["UN编号"] = str(raw.get("un_number", ""))
+        if raw.get("un_number") and "联合国危险货物编号(UN号)" not in transport_data:
+            transport_data["联合国危险货物编号(UN号)"] = str(raw.get("un_number", ""))
         if raw.get("transport_class"):
-            transport_data["运输分类"] = transport_data.get("运输分类") or str(raw.get("transport_class", ""))
+            transport_data["联合国危险性分类"] = transport_data.get("联合国危险性分类") or str(raw.get("transport_class", ""))
         if raw.get("packing_group"):
-            transport_data["包装组"] = transport_data.get("包装组") or str(raw.get("packing_group", ""))
+            transport_data["包装类别"] = transport_data.get("包装类别") or str(raw.get("packing_group", ""))
     if toxicology_data.get("ld50_oral") or toxicology_data.get("lc50_inhalation"):
         toxicology_data["急性毒性"] = f"经口 LD50: {toxicology_data.get('ld50_oral') or '—'}; 吸入 LC50: {toxicology_data.get('lc50_inhalation') or '—'}"
 
@@ -532,14 +538,22 @@ def generate_full_msds_from_ingredients(
     out[14] = generate_section14(ingredients, transport_data)
     transport_info = retrieval_data.get("transport_info") or {}
     if transport_info and isinstance(transport_info, dict):
-        # 覆盖/补全第十四部分字段（与 GUI 字段名对齐）
-        out[14]["UN编号"] = str(transport_info.get("UN编号") or "")
-        out[14]["运输名称"] = str(transport_info.get("运输名称") or "")
-        out[14]["运输危险类别"] = str(transport_info.get("运输危险类别") or "")
-        # 兼容历史字段名
-        out[14]["运输分类"] = str(transport_info.get("运输危险类别") or transport_info.get("运输分类") or "")
-        out[14]["包装类别"] = str(transport_info.get("包装类别") or "")
-        out[14]["包装组"] = str(transport_info.get("包装类别") or transport_info.get("包装组") or "")
+        # 覆盖/补全第十四部分字段（与 GB/T 16483 附录 A.15 对齐）
+        out[14]["联合国危险货物编号(UN号)"] = str(
+            transport_info.get("联合国危险货物编号(UN号)") or transport_info.get("UN编号") or ""
+        )
+        out[14]["联合国运输名称"] = str(
+            transport_info.get("联合国运输名称") or transport_info.get("运输名称") or ""
+        )
+        out[14]["联合国危险性分类"] = str(
+            transport_info.get("联合国危险性分类")
+            or transport_info.get("运输危险类别")
+            or transport_info.get("运输分类")
+            or ""
+        )
+        out[14]["包装类别"] = str(
+            transport_info.get("包装类别") or transport_info.get("包装组") or ""
+        )
         labels = transport_info.get("包装标志") or []
         if isinstance(labels, (list, tuple)):
             out[14]["包装标志"] = ", ".join(str(x) for x in labels if x)
@@ -547,7 +561,11 @@ def generate_full_msds_from_ingredients(
             out[14]["包装标志"] = str(labels or "")
         out[14]["IATA包装说明"] = str(transport_info.get("IATA包装说明") or "")
         out[14]["IMDG信息"] = str(transport_info.get("IMDG信息") or "")
-        out[14]["环境危害与海洋污染物"] = str(transport_info.get("环境危害与海洋污染物") or "")
+        out[14]["海洋污染物(是/否)"] = str(
+            transport_info.get("海洋污染物(是/否)")
+            or transport_info.get("环境危害与海洋污染物")
+            or ""
+        )
         out[14]["运输注意事项"] = str(transport_info.get("运输注意事项") or "")
     out[15] = generate_section15(ingredients, None)
     out[16] = generate_section16(options.get("version_info"), options.get("references"), options.get("disclaimer_template"))

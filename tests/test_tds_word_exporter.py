@@ -10,6 +10,7 @@ import pytest
 from src.pdf_chinese_fonts import resolve_docx_font_name
 from src.tds_document_layout import TDS_LAYOUT, TDS_SECTION_TITLES, format_version_line
 from src.tds_word_exporter import export_tds_to_word
+from src.tds_table_parser import parse_preformatted_to_table
 
 
 def _mak101_usage_guidance_text() -> str:
@@ -151,6 +152,32 @@ def test_section_table_column_widths_match_pdf(tmp_path: Path):
     for w0, w1 in matching:
         assert abs(w0 + w1 - total_twips) <= 2
         assert abs(w1 / w0 - 3.0) < 0.05
+
+
+def test_word_structured_table_has_nested_tbl(tmp_path: Path):
+    pytest.importorskip("docx")
+    usage = _mak101_usage_guidance_text()
+    table_data = parse_preformatted_to_table(usage)
+    assert table_data is not None
+    from src.tds_table_model import make_table_field
+
+    data = {
+        "productName": "脱脂剂 MAK 101",
+        "version": "1.0",
+        "revisionDate": "2026-01-01",
+        "sections": {
+            "section4": [make_table_field("使用指导", table_data)],
+            "section5": [{"label": "槽液控制", "value": "取10mL 槽液进行滴定。", "type": "text"}],
+        },
+    }
+    out = tmp_path / "mak101_table.docx"
+    export_tds_to_word(data, out)
+
+    with zipfile.ZipFile(out) as zf:
+        xml = zf.read("word/document.xml").decode("utf-8")
+    assert xml.count("<w:tbl") >= 2
+    assert "喷淋" in xml
+    assert "取10mL" in xml
 
 
 def test_word_usage_guidance_preserves_spaces(tmp_path: Path):

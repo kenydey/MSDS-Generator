@@ -63,7 +63,7 @@ class Section3Widget(QFrame):
         header = QFrame()
         header.setStyleSheet("background: #e5e7eb; font-weight: bold; font-size: 9pt;")
         header_layout = QHBoxLayout(header)
-        for col in ["中文名称", "英文名称", "CAS号", "浓度（%）", ""]:
+        for col in ["组分", "CAS No.", "浓度或浓度范围(质量分数,%)", ""]:
             lab = QLabel(col)
             lab.setStyleSheet("padding: 6px;")
             header_layout.addWidget(lab, 1 if col else 0)

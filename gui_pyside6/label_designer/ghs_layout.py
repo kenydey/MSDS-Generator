@@ -94,6 +94,7 @@ ROLE_LABELS: Dict[str, str] = {
     "product_name": "【产品名称】",
     "ingredient_info": "【主要成分】",
     "signal_word": "【信号词】",
+    "shelf_life": "【保质期】",
     "h_statement": "【危险说明】",
     "p_statement": "【防范说明】",
     "storage": "【储存】",
@@ -110,7 +111,12 @@ ROLE_LABELS: Dict[str, str] = {
 TEXT_CONTENT_ROLES = set(ROLE_LABELS.keys()) | {"free_text"}
 
 # 与项显示面板联动：写入 form_data 顶层的字段
-FORM_DATA_OVERRIDE_KEYS = {"net_weight", "gross_weight", "production_date", "production_batch", "productName"}
+FORM_DATA_OVERRIDE_KEYS = {
+    "net_weight", "gross_weight", "production_date", "production_batch",
+    "shelf_life", "productName",
+}
+
+DEFAULT_SHELF_LIFE = "一年"
 
 
 def strip_role_label_prefix(role: str, plain_text: str) -> str:
@@ -144,7 +150,7 @@ def apply_display_content_to_item(item: Any, text: str) -> None:
         refresh_labeled_item_html(item, body, scene)
     if scene is not None and hasattr(scene, "_form_data"):
         fd = scene._form_data
-        if role in ("net_weight", "gross_weight", "production_date", "production_batch"):
+        if role in ("net_weight", "gross_weight", "production_date", "production_batch", "shelf_life"):
             fd[role] = body
         elif role == "product_name":
             fd["productName"] = body
@@ -236,10 +242,12 @@ def get_display_value_for_role(form_data: Dict[str, Any], role: str) -> str:
         return form_data.get("production_date") or ""
     if role == "production_batch":
         return form_data.get("production_batch") or ""
+    if role == "shelf_life":
+        return (form_data.get("shelf_life") or "").strip() or DEFAULT_SHELF_LIFE
     if role == "supplier_info":
         company = _get_section_value(sections, "section1", ["公司", "公司名称"])
         address = _get_section_value(sections, "section1", ["地址"])
-        phone = _get_section_value(sections, "section1", ["电话", "紧急联络信息"])
+        phone = _get_section_value(sections, "section1", ["电话", "应急咨询电话", "紧急联络信息", "紧急电话", "应急电话"])
         email = _get_section_value(sections, "section1", ["Email", "邮箱"])
         parts = [x for x in [company, address, phone, email] if x]
         return "\n".join(parts) if parts else ""
@@ -247,7 +255,7 @@ def get_display_value_for_role(form_data: Dict[str, Any], role: str) -> str:
 
 
 # 旧模板可能缺失的文本 role（加载模板后自动补全）
-ENSURE_TEXT_ROLES_AFTER_TEMPLATE: Tuple[str, ...] = ("production_batch",)
+ENSURE_TEXT_ROLES_AFTER_TEMPLATE: Tuple[str, ...] = ("production_batch", "shelf_life")
 
 
 def _scene_text_roles(scene: LabelScene) -> set:
@@ -314,6 +322,23 @@ def ensure_missing_text_roles(
                         if isinstance(item, GHSTextItem) and item.role == "net_weight":
                             pos_y = item.pos().y() + 14
                             break
+
+        elif role == "shelf_life":
+            sig_item: Optional[GHSTextItem] = None
+            for item in scene.items():
+                if isinstance(item, GHSTextItem) and item.role == "signal_word":
+                    sig_item = item
+                    break
+            if sig_item is not None:
+                pos_x = sig_item.pos().x() + sig_item.boundingRect().width() + 4 * mm
+                pos_y = sig_item.pos().y()
+            else:
+                for item in scene.items():
+                    if isinstance(item, GHSTextItem) and item.role == "ingredient_info":
+                        pos_y = item.pos().y() + 14
+                        break
+                else:
+                    pos_y = MARGIN_MM * mm + 18
 
         created.append(_add_text_item_at(scene, fd, role, pos_x, pos_y))
 
@@ -383,31 +408,43 @@ def apply_default_layout(scene: LabelScene, form_data: Dict[str, Any]) -> None:
 
     company = _get_section_value(sections, "section1", ["公司", "公司名称"])
     address = _get_section_value(sections, "section1", ["地址"])
-    phone = _get_section_value(sections, "section1", ["电话", "紧急联络信息"])
+    phone = _get_section_value(sections, "section1", ["电话", "应急咨询电话", "紧急联络信息", "紧急电话", "应急电话"])
     email = _get_section_value(sections, "section1", ["Email", "邮箱"])
     supplier_lines = [x for x in [company, address, phone, email] if x]
 
     logo_path = form_data.get("logo_path") or ""
 
-    # 边框
-    border = GHSBorderItem(QRectF(0, 0, w_mm * mm, h_mm * mm))
+    # 边框（默认满画布，可经「边框设置」缩小并居中）
+    border = GHSBorderItem(
+        QRectF(0, 0, w_mm * mm, h_mm * mm),
+        content_width_mm=w_mm,
+        content_height_mm=h_mm,
+    )
     scene.addItem(border)
     border.setZValue(-100)
+    border.apply_centered_on_scene(scene)
+
+    from .border_layout import border_content_rect_mm, CONTENT_PADDING_MM
+    bx, by, bw_mm, bh_mm = border_content_rect_mm(scene)
+    pad = CONTENT_PADDING_MM
+    left_px = (bx + pad) * mm
+    top_px = (by + pad) * mm
+    text_width = (bw_mm - 2 * pad) * mm
 
     # Logo 右上
     if logo_path and Path(logo_path).exists():
         logo = GHSLogoItem()
         logo.set_logo_path(logo_path)
-        x = w_mm - MARGIN_MM - 40
-        y = MARGIN_MM
-        logo.setPos(x * mm, y * mm)
+        x = (bx + bw_mm - pad - 40) * mm
+        y = top_px
+        logo.setPos(x, y)
         scene.addItem(logo)
 
     # 产品名称 左上
     name_item = GHSTextItem(role="product_name")
     name_item.setHtml(_format_labeled_html("product_name", product_name, show_label=show_label))
     _apply_html_font(name_item)
-    name_item.setPos(MARGIN_MM * mm, MARGIN_MM * mm)
+    name_item.setPos(left_px, top_px)
     scene.addItem(name_item)
 
     # 主要成分信息 产品名称下方：优先使用 section3，兼容 form_data["ingredients"]
@@ -415,27 +452,37 @@ def apply_default_layout(scene: LabelScene, form_data: Dict[str, Any]) -> None:
     if not ingredients:
         ingredients = form_data.get("ingredients") or []
     ingredient_summary = _format_ingredient_summary(ingredients)
-    name_y = MARGIN_MM * mm + 18
+    name_y = top_px + 18
     if ingredient_summary:
         ing_item = GHSTextItem(role="ingredient_info")
         ing_item.setHtml(_format_labeled_html("ingredient_info", ingredient_summary, show_label=show_label))
         _apply_html_font(ing_item, 8)
-        ing_item.setPos(MARGIN_MM * mm, name_y)
+        ing_item.setPos(left_px, name_y)
         scene.addItem(ing_item)
         name_y += 14
 
-    # 信号词
+    # 信号词 + 保质期（同一行并排）
+    shelf_life = get_display_value_for_role(form_data, "shelf_life")
     sig_item = GHSTextItem(role="signal_word")
     sig_item.setHtml(_format_labeled_html("signal_word", signal_word, show_label=show_label))
-    sig_item.setPos(MARGIN_MM * mm, name_y)
+    sl_item = GHSTextItem(role="shelf_life")
+    sl_item.setHtml(_format_labeled_html("shelf_life", shelf_life, show_label=show_label))
+    row_y = name_y
+    sig_item.setPos(left_px, row_y)
     scene.addItem(sig_item)
+    sl_item.setPos(left_px, row_y)
+    scene.addItem(sl_item)
+    gap_px = 4 * mm
+    sl_item.setPos(left_px + sig_item.boundingRect().width() + gap_px, row_y)
+    row_h = max(sig_item.boundingRect().height(), sl_item.boundingRect().height())
+    name_y = row_y + row_h + 4
 
     # 象形图 右侧
-    content_top = name_y + 28 if ingredient_summary else MARGIN_MM * mm + 50
+    content_top = name_y + 28 if ingredient_summary else top_px + 50
     pic_y = content_top + (LOGO_HEIGHT_MM + 2) * mm
     for code in pictogram_codes[:5]:
         pic = GHSPictogramItem(code)
-        pic.setPos((w_mm - MARGIN_MM - PICTOGRAM_SIZE_MM) * mm, pic_y)
+        pic.setPos((bx + bw_mm - pad - PICTOGRAM_SIZE_MM) * mm, pic_y)
         scene.addItem(pic)
         pic_y += (PICTOGRAM_SIZE_MM + 2) * mm
 
@@ -445,9 +492,8 @@ def apply_default_layout(scene: LabelScene, form_data: Dict[str, Any]) -> None:
     h_text = "\n".join(resolve_h_code(h) for h in h_lines)
     h_item = GHSTextItem(role="h_statement")
     h_item.setHtml(_format_labeled_html("h_statement", h_text, show_label=show_label))
-    text_width = (w_mm - 2 * MARGIN_MM) * mm
     h_item.setTextWidth(text_width)
-    h_item.setPos(MARGIN_MM * mm, h_y)
+    h_item.setPos(left_px, h_y)
     scene.addItem(h_item)
     h_y += h_item.boundingRect().height() + 8
 
@@ -463,7 +509,7 @@ def apply_default_layout(scene: LabelScene, form_data: Dict[str, Any]) -> None:
     p_item = GHSTextItem(role="p_statement")
     p_item.setHtml(_format_labeled_html("p_statement", p_text, show_label=show_label))
     p_item.setTextWidth(text_width)
-    p_item.setPos(MARGIN_MM * mm, h_y)
+    p_item.setPos(left_px, h_y)
     scene.addItem(p_item)
     p_y = h_y + p_item.boundingRect().height() + 8
 
@@ -479,7 +525,7 @@ def apply_default_layout(scene: LabelScene, form_data: Dict[str, Any]) -> None:
     storage_item.setHtml(_format_labeled_html("storage", storage_text or "", show_label=show_label))
     _apply_html_font(storage_item, 8)
     storage_item.setTextWidth(text_width)
-    storage_item.setPos(MARGIN_MM * mm, p_y)
+    storage_item.setPos(left_px, p_y)
     scene.addItem(storage_item)
     p_y += storage_item.boundingRect().height() + 4
 
@@ -487,7 +533,7 @@ def apply_default_layout(scene: LabelScene, form_data: Dict[str, Any]) -> None:
     disposal_item.setHtml(_format_labeled_html("disposal", disposal_text or "", show_label=show_label))
     _apply_html_font(disposal_item, 8)
     disposal_item.setTextWidth(text_width)
-    disposal_item.setPos(MARGIN_MM * mm, p_y)
+    disposal_item.setPos(left_px, p_y)
     scene.addItem(disposal_item)
     p_y += disposal_item.boundingRect().height() + 4
 
@@ -495,14 +541,14 @@ def apply_default_layout(scene: LabelScene, form_data: Dict[str, Any]) -> None:
     nw_item = GHSTextItem(role="net_weight")
     nw_item.setHtml(_format_labeled_html("net_weight", net_weight, show_label=show_label))
     _apply_html_font(nw_item, 8)
-    nw_item.setPos(MARGIN_MM * mm, p_y)
+    nw_item.setPos(left_px, p_y)
     scene.addItem(nw_item)
     p_y += 14
 
     gw_item = GHSTextItem(role="gross_weight")
     gw_item.setHtml(_format_labeled_html("gross_weight", gross_weight, show_label=show_label))
     _apply_html_font(gw_item, 8)
-    gw_item.setPos(MARGIN_MM * mm, p_y)
+    gw_item.setPos(left_px, p_y)
     scene.addItem(gw_item)
     p_y += 14
 
@@ -513,19 +559,22 @@ def apply_default_layout(scene: LabelScene, form_data: Dict[str, Any]) -> None:
     pb_item.setHtml(_format_labeled_html("production_batch", production_batch, show_label=show_label))
     _apply_html_font(pb_item, 8)
     row_y = p_y
-    pd_item.setPos(MARGIN_MM * mm, row_y)
+    pd_item.setPos(left_px, row_y)
     scene.addItem(pd_item)
-    pb_item.setPos(MARGIN_MM * mm, row_y)
+    pb_item.setPos(left_px, row_y)
     scene.addItem(pb_item)
     gap_px = 4 * mm
-    pb_item.setPos(MARGIN_MM * mm + pd_item.boundingRect().width() + gap_px, row_y)
+    pb_item.setPos(left_px + pd_item.boundingRect().width() + gap_px, row_y)
     row_h = max(pd_item.boundingRect().height(), pb_item.boundingRect().height())
     p_y = row_y + row_h + 4
 
     # 二维码 右下（留足边距确保完整显示）
     qr = GHSQRCodeItem()
     qr_inset_mm = MARGIN_MM + 2.0  # 多留 2mm 避免被裁切
-    qr.setPos((w_mm - qr_inset_mm - qr.qr_size_mm) * mm, (h_mm - qr_inset_mm - qr.qr_size_mm) * mm)
+    qr.setPos(
+        (bx + bw_mm - pad - qr_inset_mm - qr.qr_size_mm) * mm,
+        (by + bh_mm - pad - qr_inset_mm - qr.qr_size_mm) * mm,
+    )
     scene.addItem(qr)
 
     # 供应商信息 最下方（行间距与危险说明、防范说明一致）
@@ -534,5 +583,8 @@ def apply_default_layout(scene: LabelScene, form_data: Dict[str, Any]) -> None:
         supp.setHtml(_format_labeled_html("supplier_info", "\n".join(supplier_lines), show_label=show_label))
         _apply_html_font(supp, 8)
         supp.setTextWidth(text_width)
-        supp.setPos(MARGIN_MM * mm, (h_mm - MARGIN_MM - 25) * mm)
+        supp.setPos(left_px, (by + bh_mm - pad - 25) * mm)
         scene.addItem(supp)
+
+    from .border_layout import reflow_scene_after_border_change
+    reflow_scene_after_border_change(scene)

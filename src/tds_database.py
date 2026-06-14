@@ -18,6 +18,9 @@ def _default_record() -> Dict[str, Any]:
     return {
         "公司名称": "",
         "产品名称": "",
+        "产品ID": "",
+        "产品类别": "",
+        "MYH产品编号": "",
         "版本号": "",
         "修订日期": "",
         "sections": {},
@@ -29,6 +32,9 @@ def _normalize_record(rec: Dict[str, Any]) -> Dict[str, Any]:
     out = _default_record().copy()
     out["公司名称"] = str(rec.get("公司名称") or "").strip()
     out["产品名称"] = str(rec.get("产品名称") or "").strip()
+    out["产品ID"] = str(rec.get("产品ID") or "").strip()
+    out["产品类别"] = str(rec.get("产品类别") or "").strip()
+    out["MYH产品编号"] = str(rec.get("MYH产品编号") or "").strip()
     out["版本号"] = str(rec.get("版本号") or "").strip()
     out["修订日期"] = str(rec.get("修订日期") or "").strip()
     sections = rec.get("sections")
@@ -116,18 +122,25 @@ class TDSDatabase:
 
     def load(self) -> None:
         """从 JSON 加载"""
-        if self.db_file.exists():
-            try:
-                with open(self.db_file, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    self.rows = data.get("tds_list", [])
-                    if not isinstance(self.rows, list):
-                        self.rows = []
-            except Exception as e:
-                print(f"加载 TDS 数据库失败: {e}")
+        try:
+            from src.json_store import load_json_with_recovery
+            data = load_json_with_recovery(self.db_file, default={"tds_list": []})
+            self.rows = data.get("tds_list", [])
+            if not isinstance(self.rows, list):
                 self.rows = []
-        else:
-            self.rows = []
+        except ImportError:
+            if self.db_file.exists():
+                try:
+                    with open(self.db_file, "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                        self.rows = data.get("tds_list", [])
+                        if not isinstance(self.rows, list):
+                            self.rows = []
+                except Exception as e:
+                    print(f"加载 TDS 数据库失败: {e}")
+                    self.rows = []
+            else:
+                self.rows = []
 
     def save_all(self, rows: Optional[List[Dict[str, Any]]] = None) -> None:
         """将行数据保存到文件"""
@@ -139,8 +152,12 @@ class TDSDatabase:
                 "last_updated": datetime.now().isoformat(),
                 "tds_list": self.rows,
             }
-            with open(self.db_file, "w", encoding="utf-8") as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
+            try:
+                from src.json_store import atomic_save_json
+                atomic_save_json(self.db_file, data)
+            except ImportError:
+                with open(self.db_file, "w", encoding="utf-8") as f:
+                    json.dump(data, f, ensure_ascii=False, indent=2)
         except Exception as e:
             print(f"保存 TDS 数据库失败: {e}")
             raise
@@ -187,6 +204,26 @@ class TDSDatabase:
     def get_latest_by_product_name(self, product: str) -> Optional[Dict[str, Any]]:
         """按产品名称模糊匹配，返回修订日期最新的一条记录"""
         matches = self.get_records_by_product_name(product)
+        return matches[0] if matches else None
+
+    def get_by_product_id(self, product_id: str) -> List[Dict[str, Any]]:
+        """按产品 ID 返回所有版本，按修订日期倒序"""
+        pid = (product_id or "").strip()
+        if not pid:
+            return []
+        matches = [
+            _normalize_record(r)
+            for r in self.rows
+            if (r.get("产品ID") or "").strip() == pid
+        ]
+        matches.sort(
+            key=lambda x: (x.get("修订日期") or "", x.get("版本号") or ""),
+            reverse=True,
+        )
+        return matches
+
+    def get_latest_by_product_id(self, product_id: str) -> Optional[Dict[str, Any]]:
+        matches = self.get_by_product_id(product_id)
         return matches[0] if matches else None
 
     def remove_by_company_product(self, company: str, product: str) -> None:

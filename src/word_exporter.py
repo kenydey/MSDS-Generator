@@ -107,6 +107,7 @@ def _setup_header_footer(
     logo_path: str | Path | None = None,
     version: str = "",
     revision_date: str = "",
+    sds_number: str = "",
     footer_text: str = "",
     product_name: str = "",
     logo_position: str = "居右",
@@ -124,7 +125,11 @@ def _setup_header_footer(
         except Exception:
             pass
 
-    pv_text = f"产品名称：{product_name or '产品名称'}\n版本号：{version or '1.0'}"
+    pv_text = (
+        f"品名：{product_name or '产品名称'}\n"
+        f"SDS编号：{sds_number or '—'}\n"
+        f"修订日期：{revision_date or '—'}"
+    )
     pos_map = {"居左": WD_ALIGN_PARAGRAPH.LEFT, "居中": WD_ALIGN_PARAGRAPH.CENTER, "居右": WD_ALIGN_PARAGRAPH.RIGHT}
     logo_align = pos_map.get(logo_position, WD_ALIGN_PARAGRAPH.RIGHT)
     pv_align = pos_map.get(product_version_position, WD_ALIGN_PARAGRAPH.LEFT)
@@ -343,6 +348,13 @@ def export_msds_to_word(
     revision_date = (msds_data.get("revisionDate") or "").strip()
     if not revision_date:
         revision_date = datetime.now().strftime("%Y-%m-%d")
+    sds_number = ""
+    try:
+        from src.pdf_import_constants import resolve_section_field
+        s1 = (msds_data.get("sections") or {}).get("section1") or []
+        sds_number = resolve_section_field(s1, "SDS编号")
+    except ImportError:
+        pass
 
     # Logo：模板优先，其次参数，其次 msds_data
     logo = None
@@ -366,6 +378,7 @@ def export_msds_to_word(
         logo_path=logo,
         version=version,
         revision_date=revision_date,
+        sds_number=sds_number,
         footer_text=footer_text,
         product_name=product_name,
         logo_position=logo_position,

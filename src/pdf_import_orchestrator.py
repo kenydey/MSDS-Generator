@@ -61,6 +61,7 @@ def _parse_result_to_preview_dict(
         "raw_text": raw_text,
         "meta": {
             "sections": sections_text,
+            "sections_raw": dict(sections) if sections else {},
             "ingredients": ingredients,
             "oel_rows": oel_rows,
             "field_sources": field_sources,
@@ -182,7 +183,7 @@ def import_pdf_with_progress(
             "message": f"文件不存在: {path}",
             "form_data": {},
             "raw_text": "",
-            "meta": {"sections": {}, "ingredients": [], "oel_rows": [], "field_sources": {}},
+            "meta": {"sections": {}, "sections_raw": {}, "ingredients": [], "oel_rows": [], "field_sources": {}},
         }
 
     def _progress(msg: str) -> None:
@@ -239,5 +240,10 @@ def import_pdf_with_progress(
         "message": "PDF 解析失败，已尝试所有解析方式",
         "form_data": {},
         "raw_text": "",
-        "meta": {"sections": {}, "ingredients": [], "oel_rows": [], "field_sources": {}},
+        "meta": {"sections": {}, "sections_raw": {}, "ingredients": [], "oel_rows": [], "field_sources": {}},
     }
+
+
+def preview_dict_to_editable(preview_dict: Dict[str, Any], *, source_file: str = "") -> Any:
+    from .pdf_parser_with_progress import preview_dict_to_editable as _impl
+    return _impl(preview_dict, source_file=source_file)

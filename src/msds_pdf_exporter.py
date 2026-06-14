@@ -13,25 +13,10 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from xml.sax.saxutils import escape as _xml_escape
 
-# MSDS标准16部分定义
-MSDS_SECTIONS = [
-    ("1", "物质/混合物和公司/企业信息"),
-    ("2", "危险性概述"),
-    ("3", "成分/组成信息"),
-    ("4", "急救措施"),
-    ("5", "消防措施"),
-    ("6", "泄漏应急处理"),
-    ("7", "操作处置与储存"),
-    ("8", "接触控制/个体防护"),
-    ("9", "理化特性"),
-    ("10", "稳定性和反应性"),
-    ("11", "毒理学信息"),
-    ("12", "生态学信息"),
-    ("13", "废弃处置"),
-    ("14", "运输信息"),
-    ("15", "法规信息"),
-    ("16", "其他信息"),
-]
+# MSDS标准16部分定义（GB/T 16483-2008）
+from src.pdf_import_constants import get_export_sections
+
+MSDS_SECTIONS = get_export_sections()
 
 # 项目根目录（用于字体路径解析）
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -448,30 +433,36 @@ class MSDSPDFExporter:
                 canvas.saveState()
 
                 product_name = self.msds_data.get('product_name', '产品名称')
-                version = self.msds_data.get('version', '1.0')
+                revision_date = self.msds_data.get('revision_date', '')
+                sds_number = self.msds_data.get('sds_number', '') or ''
                 canvas.setFont(chinese_font, 9)
 
                 # 页眉区域：顶部为 page_h - mt，底部为顶部减去 header_height
                 header_top = page_h - mt
                 header_bottom = header_top - header_height
 
-                # 产品名称与版本号的 Y 坐标，保证在页眉区域内部
+                # GB/T 16483-2008 4.7：品名、SDS 编号、修订日期
                 name_y = header_top - 0.7 * cm
-                version_y = header_top - 1.2 * cm
+                meta_y = header_top - 1.2 * cm
                 if name_y < header_bottom + 0.4 * cm:
                     name_y = header_bottom + 0.9 * cm
-                    version_y = name_y - 0.5 * cm
+                    meta_y = name_y - 0.5 * cm
+
+                line1 = f"品名：{product_name}"
+                if sds_number:
+                    line1 += f"    SDS编号：{sds_number}"
+                line2 = f"修订日期：{revision_date or '—'}"
 
                 pv_w = 120
                 logo_w = 2 * cm
                 pv_x = _x_for_pos(pv_pos, pv_w)
 
                 if pv_pos == "居中":
-                    canvas.drawCentredString(page_w / 2.0, name_y, f"产品名称：{product_name}")
-                    canvas.drawCentredString(page_w / 2.0, version_y, f"版本号：{version}")
+                    canvas.drawCentredString(page_w / 2.0, name_y, line1)
+                    canvas.drawCentredString(page_w / 2.0, meta_y, line2)
                 else:
-                    canvas.drawString(pv_x, name_y, f"产品名称：{product_name}")
-                    canvas.drawString(pv_x, version_y, f"版本号：{version}")
+                    canvas.drawString(pv_x, name_y, line1)
+                    canvas.drawString(pv_x, meta_y, line2)
 
                 # Logo 始终绘制在页眉区域中部，避免与正文重叠
                 if self.company_logo_path and os.path.exists(self.company_logo_path):
@@ -964,7 +955,7 @@ class MSDSPDFExporter:
 </head>
 <body>
     <div class="header-bar">
-        安全技术说明书 - {{ product_name }} - 版本号：{{ version }} - 修订日期：{{ revision_date }}
+        品名：{{ product_name }}{% if sds_number %} — SDS编号：{{ sds_number }}{% endif %} — 修订日期：{{ revision_date }}
     </div>
 </body>
 </html>
@@ -974,6 +965,7 @@ class MSDSPDFExporter:
             product_name = self.msds_data.get('product_name', '产品名称')
             version = self.msds_data.get('version', '1.0')
             revision_date = self.msds_data.get('revision_date', datetime.now().strftime("%Y-%m-%d"))
+            sds_number = self.msds_data.get('sds_number', '') or ''
             
             # 组织部分数据
             section_data = {}
@@ -1035,6 +1027,7 @@ class MSDSPDFExporter:
                 product_name=product_name,
                 version=version,
                 revision_date=revision_date,
+                sds_number=sds_number,
                 font_family=FONT_CONFIG['pdfkit']['css_font_family'],
             )
             header_file_path: Optional[Path] = None
@@ -1108,10 +1101,15 @@ class MSDSPDFExporter:
 
             class MSDSPDF(FPDF):
                 def header(self):
-                    product_name = self.msds_data.get('product_name', '产品名称')
-                    version = self.msds_data.get('version', '1.0')
+                    pn = self.msds_data.get('product_name', '产品名称')
+                    rd = self.msds_data.get('revision_date', '')
+                    sn = self.msds_data.get('sds_number', '') or ''
+                    line = f"品名：{pn}"
+                    if sn:
+                        line += f" | SDS编号：{sn}"
+                    line += f" | 修订日期：{rd or '—'}"
                     self.set_font(self._fn, '', 9)
-                    self.cell(0, 5, f"产品名称：{product_name} | 版本号：{version}", 0, 1)
+                    self.cell(0, 5, line, 0, 1)
                     self.ln(5)
 
                 def footer(self):

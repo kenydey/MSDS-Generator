@@ -319,7 +319,17 @@ def export_scene_to_pdf(
                     stroke_pt = max(0.5, border_width_mm * 2.83)
                     c.setStrokeColor(colors.HexColor(_qcolor_to_hex(border_color)))
                     c.setLineWidth(stroke_pt)
-                    c.rect(0, 0, w_pt, h_pt, stroke=1, fill=0)
+                    if getattr(item, "line_style", "solid") == "dashed":
+                        c.setDash(3, 3)
+                    else:
+                        c.setDash()
+                    br = item.sceneBoundingRect()
+                    x_pt = float(br.left()) / mm_to_px * mm
+                    y_bottom_pt = (float(scene.label_height_mm) - float(br.top()) / mm_to_px - float(br.height()) / mm_to_px) * mm
+                    w_border_pt = float(br.width()) / mm_to_px * mm
+                    h_border_pt = float(br.height()) / mm_to_px * mm
+                    c.rect(x_pt, y_bottom_pt, w_border_pt, h_border_pt, stroke=1, fill=0)
+                    c.setDash()
                     continue
 
                 # 2) 分割线

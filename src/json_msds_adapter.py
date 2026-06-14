@@ -50,6 +50,12 @@ FIELD_MAPPING = {
     "address": {"section": 1, "field": "地址"},
     "phone": {"section": 1, "field": "电话"},
     "email": {"section": 1, "field": "Email"},
+    "emergency_phone": {"section": 1, "field": "应急咨询电话"},
+    "sds_number": {"section": 1, "field": "SDS编号"},
+    "fax": {"section": 1, "field": "传真"},
+    "postal_code": {"section": 1, "field": "邮编"},
+    "recommended_use": {"section": 1, "field": "推荐用途"},
+    "restricted_use": {"section": 1, "field": "限制用途"},
     "cas_number": {"section": 1, "field": "CAS号"},
     "cas": {"section": 1, "field": "CAS号"},
     
@@ -87,10 +93,11 @@ FIELD_MAPPING = {
     "acute_toxicity": {"section": 11, "field": "急性毒性"},
     
     # 第十四部分：运输信息
-    "un_number": {"section": 14, "field": "UN编号"},
-    "un_no": {"section": 14, "field": "UN编号"},
+    "un_number": {"section": 14, "field": "联合国危险货物编号(UN号)"},
+    "un_no": {"section": 14, "field": "联合国危险货物编号(UN号)"},
+    "transport_name": {"section": 14, "field": "联合国运输名称"},
     "packing_group": {"section": 14, "field": "包装类别"},
-    "transport_class": {"section": 14, "field": "运输危险类别"},
+    "transport_class": {"section": 14, "field": "联合国危险性分类"},
 }
 
 
@@ -450,6 +457,11 @@ def parse_json_msds(path: str | Path) -> Any:
 
     # 映射 JSON 到 MSDS 部分
     sections = map_json_to_msds_sections(data)
+    try:
+        from src.msds_database import _normalize_sections
+        sections = _normalize_sections(sections)
+    except ImportError:
+        pass
     
     # 提取产品名称和 CAS 号
     product_name = None

@@ -242,10 +242,10 @@ class FileManagementDialog(QDialog):
         # 底部按钮
         bottom = QHBoxLayout()
         bottom.addStretch()
-        apply_btn = QPushButton("应用到表单")
+        apply_btn = QPushButton("打开校对工作台")
         apply_btn.setStyleSheet("background: #10b981; color: white; border: none; padding: 8px 20px;")
         apply_btn.setCursor(Qt.PointingHandCursor)
-        apply_btn.clicked.connect(self._apply_parsed_data)
+        apply_btn.clicked.connect(self._reopen_proofread_workbench)
         bottom.addWidget(apply_btn)
 
         close_btn = QPushButton("关闭")
@@ -290,6 +290,7 @@ class FileManagementDialog(QDialog):
             QMessageBox.critical(self, "错误", f"文件不存在：{path}")
             return
 
+        self._current_word_path = str(path)
         self._preview_text.clear()
         self._preview_text.append(f"正在解析 Word 文件：{path.name}\n")
         self._preview_text.append("=" * 60)
@@ -314,28 +315,11 @@ class FileManagementDialog(QDialog):
         form_data = result.get("form_data", {})
         meta = result.get("meta", {})
         sections = meta.get("sections", {})
-        ingredients = meta.get("ingredients")
-        oel_rows = meta.get("oel_rows")
-        raw_text = result.get("raw_text", "")
         self._parsed_data = result
+        self._parsed_data["file_path"] = getattr(self, "_current_word_path", "")
         self._preview_text.append(f"\n✓ {result.get('message', '解析成功')}\n")
         self._preview_text.append(f"识别到 {len(sections)} 个章节，{len(form_data)} 个字段\n")
-        try:
-            from .import_preview_dialog import ImportPreviewDialog
-            if ImportPreviewDialog:
-                preview = ImportPreviewDialog(self._main, self)
-                preview.set_data(
-                    form_data,
-                    sections,
-                    raw_text=raw_text,
-                    ingredients=ingredients,
-                    oel_rows=oel_rows,
-                    field_sources=meta.get("field_sources"),
-                )
-                preview.exec()
-        except Exception as e:
-            _log.warning("ImportPreviewDialog 打开失败: %s", e)
-            self._preview_text.append(f"\n预览窗口打开失败：{e}")
+        self._open_proofread_workbench(result, source_file=self._parsed_data.get("file_path", ""))
 
     def _on_word_error(self, err_msg: str):
         """Word 解析错误"""
@@ -349,6 +333,7 @@ class FileManagementDialog(QDialog):
             QMessageBox.critical(self, "错误", f"文件不存在：{path}")
             return
 
+        self._current_json_path = str(path)
         self._preview_text.clear()
         self._preview_text.append(f"正在解析 JSON 文件：{path.name}\n")
         self._preview_text.append("=" * 60)
@@ -373,28 +358,11 @@ class FileManagementDialog(QDialog):
         form_data = result.get("form_data", {})
         meta = result.get("meta", {})
         sections = meta.get("sections", {})
-        ingredients = meta.get("ingredients")
-        oel_rows = meta.get("oel_rows")
-        raw_text = result.get("raw_text", "")
         self._parsed_data = result
+        self._parsed_data["file_path"] = getattr(self, "_current_json_path", "")
         self._preview_text.append(f"\n✓ {result.get('message', '解析成功')}\n")
         self._preview_text.append(f"识别到 {len(sections)} 个章节，{len(form_data)} 个字段\n")
-        try:
-            from .import_preview_dialog import ImportPreviewDialog
-            if ImportPreviewDialog:
-                preview = ImportPreviewDialog(self._main, self)
-                preview.set_data(
-                    form_data,
-                    sections,
-                    raw_text=raw_text,
-                    ingredients=ingredients,
-                    oel_rows=oel_rows,
-                    field_sources=meta.get("field_sources"),
-                )
-                preview.exec()
-        except Exception as e:
-            _log.warning("ImportPreviewDialog 打开失败: %s", e)
-            self._preview_text.append(f"\n预览窗口打开失败：{e}")
+        self._open_proofread_workbench(result, source_file=self._parsed_data.get("file_path", ""))
 
     def _on_json_error(self, err_msg: str):
         """JSON 解析错误"""
@@ -529,22 +497,8 @@ class FileManagementDialog(QDialog):
                 form_data = result.get("form_data", {})
                 sections = meta.get("sections", {})
                 self._preview_text.append(f"识别到 {len(sections)} 个章节，{len(form_data)} 个字段\n")
-                try:
-                    from .import_preview_dialog import ImportPreviewDialog
-                    if ImportPreviewDialog:
-                        preview = ImportPreviewDialog(self._main, self)
-                        preview.set_data(
-                            form_data,
-                            sections,
-                            raw_text=result.get("raw_text", ""),
-                            ingredients=meta.get("ingredients"),
-                            oel_rows=meta.get("oel_rows"),
-                            field_sources=meta.get("field_sources"),
-                        )
-                        preview.exec()
-                except Exception as e:
-                    _log.warning("ImportPreviewDialog 打开失败: %s", e)
-                    self._preview_text.append(f"\n预览窗口打开失败：{e}\n")
+                result["file_path"] = getattr(self, "_current_pdf_path", "") or ""
+                self._open_proofread_workbench(result, source_file=result["file_path"])
                 return
             # preview_dict 但 success=False：尝试 fallback
             file_path = getattr(self, "_current_pdf_path", None)
@@ -927,106 +881,54 @@ class FileManagementDialog(QDialog):
             self._display_enhanced_pdf_result(result)
             self._preview_text.append("\n提示：已显示第一个成功结果，点击「应用到表单」可填充到主表单。")
 
-    def _apply_parsed_data(self):
-        """将解析的数据应用到表单"""
+    def _open_proofread_workbench(self, result: Dict[str, Any], source_file: str = "") -> None:
+        """打开导入校对工作台（统一入口）。"""
+        try:
+            from .import_preview_dialog import ImportPreviewDialog
+            if not ImportPreviewDialog:
+                return
+            form_data = result.get("form_data", {})
+            meta = result.get("meta", {})
+            preview = ImportPreviewDialog(self._main, self)
+            preview.set_data(
+                form_data,
+                meta.get("sections"),
+                raw_text=result.get("raw_text", ""),
+                ingredients=meta.get("ingredients"),
+                oel_rows=meta.get("oel_rows"),
+                field_sources=meta.get("field_sources"),
+                sections_raw=meta.get("sections_raw"),
+                source_file=source_file or meta.get("source_file") or "",
+            )
+            preview.exec()
+        except Exception as e:
+            _log.warning("ImportPreviewDialog 打开失败: %s", e)
+            QMessageBox.warning(self, "提示", f"校对工作台打开失败：{e}")
+
+    def _reopen_proofread_workbench(self):
+        """从已解析数据重新打开校对工作台（替代旁路应用到表单）。"""
         if not self._parsed_data:
             QMessageBox.warning(self, "警告", "请先解析文件！")
             return
-
-        # 若为 load_form_data 格式（本程序保存的 JSON），直接加载
         load_data = self._parsed_data.get("load_form_data")
         if load_data:
+            QMessageBox.information(
+                self, "提示",
+                "当前为程序原生 JSON 格式，将直接加载到表单。\n"
+                "如需校对，请使用 PDF/Word MSDS 文件导入。",
+            )
             self._main.load_form_data(load_data)
-            QMessageBox.information(self, "成功", "MSDS 数据已加载到表单！")
             self.accept()
             return
-
-        # 优先使用 keyword_map 提取的 form_data
-        form_data = self._parsed_data.get("form_data", {})
-        enhanced_result = self._parsed_data.get("enhanced_pdf_result")
-        msds_result = self._parsed_data.get("msds_result")
-
-        if form_data:
-            # 先补充 ingredients 到成分表（_apply_form_data 会 accept 关闭对话框）
-            ingredients = None
-            if enhanced_result:
-                if 3 in enhanced_result.sections:
-                    section3 = enhanced_result.sections[3]
-                    fields = section3.get("fields", {}) if isinstance(section3, dict) else {}
-                    ingredients = fields.get("ingredients", enhanced_result.ingredients)
-                else:
-                    ingredients = enhanced_result.ingredients
-            elif msds_result:
-                ingredients = msds_result.ingredients
-            elif self._parsed_data.get("meta"):
-                ingredients = self._parsed_data["meta"].get("ingredients")
-            if ingredients and self._main._ingredient_manager:
-                for ing in ingredients:
-                    chinese_name = ing.get("chinese_name", "")
-                    english_name = ing.get("english_name", "")
-                    cas = ing.get("cas_number", "")
-                    concentration = ing.get("concentration", "")
-                    if concentration and "%" in concentration:
-                        concentration = concentration.replace("%", "").strip()
-                    self._main._ingredient_manager.add_ingredient(
-                        chinese_name=chinese_name,
-                        english_name=english_name,
-                        cas_number=cas,
-                        concentration=concentration,
-                    )
-                    if hasattr(self._main, "_add_section3_row"):
-                        self._main._add_section3_row(chinese_name, english_name, cas, concentration or "")
-            self._apply_form_data(form_data)
+        if isinstance(self._parsed_data, dict) and "meta" in self._parsed_data:
+            src = self._parsed_data.get("file_path") or ""
+            self._open_proofread_workbench(self._parsed_data, source_file=str(src))
             return
+        QMessageBox.warning(self, "警告", "当前解析结果格式不支持校对工作台，请重新导入文件。")
 
-        # form_data 为空时，使用增强 PDF 或 MSDS 结构化结果
-        if enhanced_result:
-            self._apply_enhanced_pdf_data(enhanced_result)
-            return
-
-        if msds_result and msds_result.sections:
-            self._apply_msds_data(msds_result)
-            return
-
-        # 若无 sections，尝试从 raw_text 二次解析
-        raw_text = msds_result.raw_text if msds_result else self._parsed_data.get("raw_text", "")
-        if raw_text and len(raw_text.strip()) >= 20:
-            try:
-                from src.msds_parser import MSDSParser
-                parser = MSDSParser()
-                re_parsed = parser.parse_text(raw_text)
-                if re_parsed.sections or re_parsed.product_name or re_parsed.cas_numbers or re_parsed.ingredients:
-                    re_parsed.raw_text = raw_text
-                    self._apply_msds_data(re_parsed)
-                    return
-            except Exception:
-                pass
-            try:
-                from src.keyword_extractor import extract_fields_from_text
-                form_data = extract_fields_from_text(raw_text)
-                if form_data:
-                    self._apply_form_data(form_data)
-                    return
-            except Exception:
-                pass
-
-        # 从 msds_result.sections 构建 form_data
-        if msds_result:
-            for section_num, section_data in msds_result.sections.items():
-                if isinstance(section_data, dict):
-                    for key, value in section_data.items():
-                        if value and key != "ingredients":
-                            form_data[f"section_{section_num}_{key}"] = value
-            if msds_result.product_name:
-                form_data["产品名称"] = msds_result.product_name
-            if msds_result.cas_numbers:
-                form_data["CAS号"] = ", ".join(msds_result.cas_numbers)
-
-        if not form_data:
-            QMessageBox.information(self, "提示", "未识别到有效字段数据")
-            return
-
-        self._apply_form_data(form_data)
+    def _apply_parsed_data(self):
+        """已弃用旁路应用：统一跳转校对工作台。"""
+        self._reopen_proofread_workbench()
 
     def _apply_enhanced_pdf_data(self, enhanced_result):
         """应用增强 PDF 解析结果到表单"""

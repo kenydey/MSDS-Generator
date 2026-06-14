@@ -48,7 +48,7 @@ def enhanced_pdf_result_to_preview_format(
             "message": "解析结果为空",
             "form_data": {},
             "raw_text": "",
-            "meta": {"sections": {}, "ingredients": [], "oel_rows": [], "field_sources": {}},
+            "meta": {"sections": {}, "sections_raw": {}, "ingredients": [], "oel_rows": [], "field_sources": {}},
         }
 
     success = getattr(result, "success", False)
@@ -108,8 +108,50 @@ def enhanced_pdf_result_to_preview_format(
         "raw_text": raw_text,
         "meta": {
             "sections": sections_text,
+            "sections_raw": dict(raw_sections) if raw_sections else {},
             "ingredients": ingredients,
             "oel_rows": oel_rows,
             "field_sources": field_sources,
+            "parse_meta": {
+                "engine_used": getattr(result, "engine_used", "") or "",
+                "used_ocr": bool(getattr(result, "used_ocr", False)),
+            },
         },
     }
+
+
+def preview_dict_to_editable(
+    preview_dict: Dict[str, Any],
+    *,
+    source_file: str = "",
+) -> Any:
+    """preview_dict → EditableParseResult（含置信度评分）。"""
+    from .pdf_parse_result_editor import build_editable_from_preview_dict
+    from .pdf_import_validator import PDFImportValidator
+    from .vendor_import_profile import detect_supplier_from_form_data, get_or_create_profile, load_profile
+
+    meta = preview_dict.setdefault("meta", {})
+    if source_file:
+        meta["source_file"] = source_file
+
+    form_data = preview_dict.get("form_data") or {}
+    supplier = detect_supplier_from_form_data(form_data)
+    boosts = {}
+    if supplier:
+        prof = load_profile(supplier)
+        if prof:
+            boosts = dict(prof.get("confidence_boosts") or {})
+
+    validator = PDFImportValidator()
+    validation = validator.validate_preview_dict(preview_dict, existing_data=None)
+    editable = build_editable_from_preview_dict(
+        preview_dict,
+        score=True,
+        validation=validation,
+        confidence_boosts=boosts,
+    )
+    editable.source_file = source_file or meta.get("source_file") or ""
+    editable.supplier_name = supplier
+    if supplier:
+        get_or_create_profile(supplier)
+    return editable

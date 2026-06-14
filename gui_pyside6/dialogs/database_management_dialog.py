@@ -22,8 +22,8 @@ class DatabaseManagementDialog(QDialog):
     def __init__(self, parent: Optional[QWidget] = None):
         super().__init__(parent)
         self.setWindowTitle("数据库管理")
-        self.setMinimumSize(500, 520)
-        self.resize(700, 600)
+        self.setMinimumSize(500, 780)
+        self.resize(720, 820)
         self._build_ui()
         self._check_availability()
 
@@ -90,24 +90,29 @@ class DatabaseManagementDialog(QDialog):
         self._btn_tds.clicked.connect(self._on_tds_database)
         layout.addWidget(self._btn_tds, 0, Qt.AlignCenter)
 
-        self._btn_company = QPushButton("公司配置数据库")
-        self._btn_company.setStyleSheet(btn_style + " background: #7c3aed;")
-        self._btn_company.setCursor(cursor)
-        self._btn_company.clicked.connect(self._on_company_config)
-        layout.addWidget(self._btn_company, 0, Qt.AlignCenter)
-
         self._btn_formula = QPushButton("配方管理数据库")
         self._btn_formula.setStyleSheet(btn_style + " background: #be185d;")
         self._btn_formula.setCursor(cursor)
         self._btn_formula.clicked.connect(self._on_formula_database)
         layout.addWidget(self._btn_formula, 0, Qt.AlignCenter)
 
+        self._btn_archive = QPushButton("产品档案")
+        self._btn_archive.setStyleSheet(btn_style + " background: #2563eb;")
+        self._btn_archive.setCursor(cursor)
+        self._btn_archive.clicked.connect(self._on_product_archive)
+        layout.addWidget(self._btn_archive, 0, Qt.AlignCenter)
+
+        self._btn_company = QPushButton("公司配置数据库")
+        self._btn_company.setStyleSheet(btn_style + " background: #7c3aed;")
+        self._btn_company.setCursor(cursor)
+        self._btn_company.clicked.connect(self._on_company_config)
+        layout.addWidget(self._btn_company, 0, Qt.AlignCenter)
+
         close_btn = QPushButton("关闭")
         close_btn.setStyleSheet("background: #6b7280; color: white; border: none; padding: 10px 30px;")
         close_btn.setCursor(cursor)
         close_btn.clicked.connect(self.accept)
         layout.addWidget(close_btn, 0, Qt.AlignCenter)
-        layout.addStretch()
 
     def _check_availability(self):
         """根据后端模块是否可用禁用对应按钮（可选）；这里不禁用，点击时再提示"""
@@ -193,3 +198,11 @@ class DatabaseManagementDialog(QDialog):
             dlg.exec()
         except Exception as e:
             QMessageBox.critical(self, "错误", f"配方管理数据库不可用：{e}")
+
+    def _on_product_archive(self):
+        try:
+            from .product_archive_dialog import ProductArchiveDialog
+            dlg = ProductArchiveDialog(self)
+            dlg.exec()
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"产品档案不可用：{e}")

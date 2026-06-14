@@ -138,8 +138,12 @@ def _item_to_dict(item: Any, images_base: Optional[Path] = None) -> Optional[Dic
         return {
             "type": "border",
             "rect": [r.x(), r.y(), r.width(), r.height()],
+            "pos": pos_list,
+            "content_width_mm": item.content_width_mm,
+            "content_height_mm": item.content_height_mm,
             "border_color": _color_to_hex(item._border_color),
             "border_width_mm": item._border_width_mm,
+            "line_style": getattr(item, "line_style", "solid"),
             "z": z,
             "visible": visible,
         }
@@ -244,16 +248,22 @@ def _item_from_dict(d: Dict, template_dir: Optional[Path] = None, form_data: Opt
         return item
 
     if typ == "border":
-        rect_data = d.get("rect") or [0, 0, 100, 100]
-        r = QRectF(
-            float(rect_data[0]),
-            float(rect_data[1]),
-            float(rect_data[2]),
-            float(rect_data[3]),
+        from .canvas import MM_TO_PX
+        mm_px = MM_TO_PX
+        cw = float(d.get("content_width_mm") or 0)
+        ch = float(d.get("content_height_mm") or 0)
+        if cw <= 0 or ch <= 0:
+            rect_data = d.get("rect") or [0, 0, 100, 100]
+            cw = float(rect_data[2]) / mm_px if len(rect_data) > 2 else 100.0
+            ch = float(rect_data[3]) / mm_px if len(rect_data) > 3 else 150.0
+        item = GHSBorderItem(
+            QRectF(0, 0, cw * mm_px, ch * mm_px),
+            content_width_mm=cw,
+            content_height_mm=ch,
         )
-        item = GHSBorderItem(r)
         item.set_border_color(_hex_to_color(d.get("border_color") or "#e74c3c"))
         item.set_border_width_mm(float(d.get("border_width_mm", 1.0)))
+        item.set_border_line_style(str(d.get("line_style") or "solid"))
         item.setZValue(z)
         item.setVisible(visible)
         return item
@@ -313,3 +323,6 @@ def load_scene_from_dict(
         item = _item_from_dict(d, template_dir, form_data)
         if item:
             scene.addItem(item)
+
+    from .border_layout import reflow_scene_after_border_change
+    reflow_scene_after_border_change(scene)

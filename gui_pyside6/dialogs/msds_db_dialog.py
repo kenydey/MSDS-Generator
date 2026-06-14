@@ -88,8 +88,8 @@ class MsdsDbDialog(QDialog):
         layout.addLayout(toolbar)
 
         self._table = QTableWidget()
-        self._table.setColumnCount(4)
-        self._table.setHorizontalHeaderLabels(["公司名称", "产品名称", "删除", "打开"])
+        self._table.setColumnCount(5)
+        self._table.setHorizontalHeaderLabels(["公司名称", "产品名称", "产品ID", "删除", "打开"])
         self._table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self._table.setAlternatingRowColors(True)
         layout.addWidget(self._table)
@@ -103,11 +103,21 @@ class MsdsDbDialog(QDialog):
     def _refresh_table(self):
         if not self._db:
             return
+        try:
+            from src.db_product_id_helper import resolve_product_id_for_pair
+        except ImportError:
+            resolve_product_id_for_pair = None
         pairs = self._db.get_unique_company_products()
         self._table.setRowCount(len(pairs))
         for row_idx, (company, product) in enumerate(pairs):
             self._table.setItem(row_idx, 0, QTableWidgetItem(company))
             self._table.setItem(row_idx, 1, QTableWidgetItem(product))
+            pid = ""
+            if resolve_product_id_for_pair:
+                pid = resolve_product_id_for_pair(self._db, company, product)
+            id_item = QTableWidgetItem(pid)
+            id_item.setFlags(id_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+            self._table.setItem(row_idx, 2, id_item)
             del_btn = QPushButton("删除")
             del_btn.setStyleSheet("background: #dc2626; color: white; border: none; padding: 4px 10px; font-size: 8pt;")
             del_btn.setCursor(Qt.PointingHandCursor)
@@ -120,8 +130,8 @@ class MsdsDbDialog(QDialog):
             open_btn.setProperty("company", company)
             open_btn.setProperty("product", product)
             open_btn.clicked.connect(self._on_open_clicked)
-            self._table.setCellWidget(row_idx, 2, del_btn)
-            self._table.setCellWidget(row_idx, 3, open_btn)
+            self._table.setCellWidget(row_idx, 3, del_btn)
+            self._table.setCellWidget(row_idx, 4, open_btn)
         self._table.resizeRowsToContents()
 
     def _on_delete_clicked(self):
@@ -173,6 +183,7 @@ class MsdsDbDialog(QDialog):
         self._table.insertRow(row_idx)
         self._table.setItem(row_idx, 0, QTableWidgetItem(""))
         self._table.setItem(row_idx, 1, QTableWidgetItem(""))
+        self._table.setItem(row_idx, 2, QTableWidgetItem(""))
         del_btn = QPushButton("删除")
         del_btn.setStyleSheet("background: #dc2626; color: white; border: none; padding: 4px 10px; font-size: 8pt;")
         del_btn.setCursor(Qt.PointingHandCursor)
@@ -185,8 +196,8 @@ class MsdsDbDialog(QDialog):
         open_btn.setProperty("company", "")
         open_btn.setProperty("product", "")
         open_btn.setEnabled(False)
-        self._table.setCellWidget(row_idx, 2, del_btn)
-        self._table.setCellWidget(row_idx, 3, open_btn)
+        self._table.setCellWidget(row_idx, 3, del_btn)
+        self._table.setCellWidget(row_idx, 4, open_btn)
         self._table.resizeRowsToContents()
 
     def _on_delete_added_row(self):
@@ -194,7 +205,7 @@ class MsdsDbDialog(QDialog):
         if not sender:
             return
         for row in range(self._table.rowCount()):
-            if self._table.cellWidget(row, 2) is sender:
+            if self._table.cellWidget(row, 3) is sender:
                 self._table.removeRow(row)
                 break
 

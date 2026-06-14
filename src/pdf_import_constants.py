@@ -53,27 +53,159 @@ GHS_SECTION_NAMES_EN = {
 }
 
 # ============================================
-# 16 章节字段列表（与 section_widget.DEFAULT_FIELDS 一致）
+# GB/T 16483-2008 附录 A 字段列表（唯一 Schema 源）
 # ============================================
 
+NO_DATA_PLACEHOLDER = "无资料"
+NOT_APPLICABLE_PLACEHOLDER = "不适用"
+
 SECTION_FIELDS: Dict[int, List[str]] = {
-    1: ["产品名称", "公司", "地址", "电话", "Email", "紧急联络信息"],
-    2: ["紧急情况概述", "GHS危险性类别", "信号词", "标签要素", "GHS象形图", "危险性说明", "防范说明", "分类依据说明"],
+    1: [
+        "产品名称", "化学品中文名称", "化学品英文名称", "商品名", "产品代码",
+        "公司", "地址", "邮编", "电话", "传真", "Email",
+        "应急咨询电话", "推荐用途", "限制用途", "SDS编号",
+    ],
+    2: [
+        "紧急情况概述", "GHS危险性类别", "信号词", "标签要素", "GHS象形图",
+        "危险性说明", "防范说明", "分类依据说明",
+    ],
     3: ["物质/混合物", "CAS号", "浓度", "成分信息"],
-    4: ["吸入", "皮肤接触", "眼睛接触", "食入", "对保护施救者的忠告", "对医生的特别提示"],
-    5: ["灭火方法和灭火剂", "特别危险性", "特殊灭火方法", "保护消防人员特殊的防护装备"],
-    6: ["作业人员防护措施、防护装备和应急处置程序", "环境保护措施、泄露处置方法", "防止发生次生危害的预防措施"],
+    4: [
+        "吸入", "皮肤接触", "眼睛接触", "食入",
+        "对保护施救者的忠告", "对医生的特别提示",
+    ],
+    5: [
+        "灭火方法和灭火剂", "特别危险性", "特殊灭火方法",
+        "保护消防人员特殊的防护装备",
+    ],
+    6: [
+        "作业人员防护措施、防护装备和应急处置程序",
+        "环境保护措施、泄露处置方法",
+        "防止发生次生危害的预防措施",
+    ],
     7: ["操作处置", "储存"],
-    8: ["工程控制", "职业接触限值", "个体防护设备", "呼吸系统防护", "眼睛防护", "手防护", "皮肤和身体防护", "特殊条件下的特殊防护措施"],
-    9: ["外观", "气味", "pH值", "熔点", "沸点", "闪点", "密度", "溶解性"],
-    10: ["稳定性", "危险反应性", "应避免的条件", "不相容的物质", "危险的分解产物"],
-    11: ["急性毒性", "皮肤刺激或腐蚀", "眼睛刺激或腐蚀", "呼吸或皮肤过敏", "生殖细胞突变性", "致癌性", "生殖毒性", "特异性靶器官系统毒性一次接触", "特异性靶器官系统毒性反复接触", "吸入危害"],
+    8: [
+        "工程控制", "职业接触限值", "生物限值", "监测方法", "个体防护设备",
+        "呼吸系统防护", "眼睛防护", "手防护", "皮肤和身体防护",
+        "特殊条件下的特殊防护措施",
+    ],
+    9: [
+        "外观", "气味", "pH值", "熔点/凝固点", "沸点/初沸点", "闪点",
+        "蒸发速率", "易燃性(固体、液体、气体)", "爆炸上限/下限", "蒸气压",
+        "蒸气密度", "相对密度", "溶解性", "辛醇/水分配系数", "自燃温度",
+        "分解温度", "黏度", "颗粒特性",
+    ],
+    10: [
+        "稳定性", "危险反应性", "应避免的条件", "不相容的物质", "危险的分解产物",
+    ],
+    11: [
+        "急性毒性", "皮肤刺激或腐蚀", "眼睛刺激或腐蚀", "呼吸或皮肤过敏",
+        "生殖细胞突变性", "致癌性", "生殖毒性",
+        "特异性靶器官系统毒性一次接触", "特异性靶器官系统毒性反复接触", "吸入危害",
+    ],
     12: ["生态毒性", "持久性和降解性", "生物累积性", "土壤中的迁移性"],
-    13: ["废弃处置前应参阅法规", "废弃物的性质", "残余废弃物", "受污染的容器和包装"],
-    14: ["UN编号", "运输名称", "运输危险类别", "包装类别", "包装标志", "IATA包装说明", "IMDG信息", "环境危害与海洋污染物", "运输注意事项", "运输分类", "包装组"],
+    13: [
+        "废弃处置前应参阅法规", "废弃物的性质", "残余废弃物", "受污染的容器和包装",
+    ],
+    14: [
+        "联合国危险货物编号(UN号)", "联合国运输名称", "联合国危险性分类",
+        "包装类别", "包装标志", "包装方法", "海洋污染物(是/否)",
+        "IATA包装说明", "IMDG信息", "运输注意事项",
+    ],
     15: ["适用法规"],
-    16: ["参考文献", "编写和修订信息", "缩略语和首字母缩写", "免责申明"],
+    16: ["参考文献", "编写和修订信息", "缩略语和首字母缩写", "免责声明"],
 }
+
+# GB/T 17519-2013 建议项（导出校验时不作硬性空项要求）
+RECOMMENDED_FIELD_LABELS: frozenset = frozenset({
+    "生物限值", "监测方法", "包装方法", "推荐用途", "限制用途", "商品名", "产品代码",
+})
+
+# 字段别名：canonical → [旧 label / 变体]
+FIELD_ALIAS_GROUPS: Dict[str, List[str]] = {
+    "应急咨询电话": ["紧急联络信息", "紧急电话", "应急电话", "紧急联系电话"],
+    "pH值": ["pH", "pH 值"],
+    "免责声明": ["免责申明", "其他信息"],
+    "适用法规": ["法规信息", "标准依据"],
+    "联合国危险货物编号(UN号)": ["UN编号", "UN号"],
+    "联合国运输名称": ["运输名称"],
+    "联合国危险性分类": ["运输危险类别", "运输分类"],
+    "包装类别": ["包装组"],
+    "海洋污染物(是/否)": ["环境危害与海洋污染物"],
+    "熔点/凝固点": ["熔点"],
+    "沸点/初沸点": ["沸点"],
+    "相对密度": ["密度", "密度(g/cm³)"],
+    "闪点": ["闪点(°C)"],
+    "蒸气压": ["蒸气压(kPa)"],
+    "环境保护措施、泄露处置方法": [
+        "泄漏化学品的收容、清除方法及所使用的处置材料",
+    ],
+}
+
+_CN_PARTS = (
+    "一", "二", "三", "四", "五", "六", "七", "八", "九", "十",
+    "十一", "十二", "十三", "十四", "十五", "十六",
+)
+
+SECTION_GUI_TITLES: List[str] = [
+    f"第{_CN_PARTS[i - 1]}部分 {GHS_SECTION_NAMES_ZH[i]}" for i in GHS_SECTION_NUMBERS
+]
+
+# 兼容 main_window 等现有引用
+SECTION_TITLES = SECTION_GUI_TITLES
+
+
+def alias_to_canonical_map() -> Dict[str, str]:
+    """别名 label → 规范 label。"""
+    out: Dict[str, str] = {}
+    for canonical, aliases in FIELD_ALIAS_GROUPS.items():
+        out[canonical] = canonical
+        for alias in aliases:
+            out[alias] = canonical
+    return out
+
+
+def labels_for_field_lookup(*labels: str) -> frozenset:
+    """给定 canonical 或 alias，返回可用于匹配的 label 集合。"""
+    canon_map = alias_to_canonical_map()
+    result: set = set()
+    for label in labels:
+        label = (label or "").strip()
+        if not label:
+            continue
+        result.add(label)
+        canonical = canon_map.get(label, label)
+        result.add(canonical)
+        for alias in FIELD_ALIAS_GROUPS.get(canonical, []):
+            result.add(alias)
+    return frozenset(result)
+
+
+def resolve_section_field(items: List[Dict[str, Any]], *labels: str) -> str:
+    """在 section items 中按 canonical/alias 查找字段值。"""
+    if not items:
+        return ""
+    lookup = labels_for_field_lookup(*labels)
+    for item in items:
+        lab = (item.get("label") or "").strip()
+        if lab in lookup:
+            return str(item.get("value") or "").strip()
+    return ""
+
+
+def is_acceptable_field_value(value: Any) -> bool:
+    """16483 4.2：已填内容或「无资料/不适用」视为有效。"""
+    s = str(value or "").strip()
+    if not s:
+        return False
+    if s in (NO_DATA_PLACEHOLDER, NOT_APPLICABLE_PLACEHOLDER):
+        return True
+    return True
+
+
+def get_export_sections() -> List[Tuple[str, str]]:
+    """导出用 16 节 (编号, 标题) 列表。"""
+    return [(str(i), GHS_SECTION_NAMES_ZH[i]) for i in GHS_SECTION_NUMBERS]
 
 # ============================================
 # GHS 16章节识别模式（中英文，用于 section_splitter 和 enhanced_pdf_importer）
@@ -135,7 +267,10 @@ SECTION_PATTERNS_ENHANCED: Dict[int, Dict[str, Any]] = {
         "keywords": ["消防", "Fire", "灭火", "Extinguishing"]
     },
     6: {
-        "zh": [r"第六部分\s*[：:]\s*泄漏应急措施"],
+        "zh": [
+            r"第六部分\s*[：:]\s*泄漏应急处理",
+            r"第六部分\s*[：:]\s*泄漏应急措施",
+        ],
         "en": [r"6\.\s*Accidental.*Release", r"ACCIDENTAL.*RELEASE"],
         "keywords": ["泄漏", "Spill", "泄漏", "Leak"]
     },
@@ -151,7 +286,9 @@ SECTION_PATTERNS_ENHANCED: Dict[int, Dict[str, Any]] = {
     },
     9: {
         "zh": [
+            r"第九部分\s*[：:]\s*理化特性",
             r"第九部分\s*[：:]\s*理化性质",
+            r"第\s*9\s*部分\s*[：:]\s*理化特性",
             r"第\s*9\s*部分\s*[：:]\s*理化性质",
         ],
         "en": [

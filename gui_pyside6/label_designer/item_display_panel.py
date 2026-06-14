@@ -21,7 +21,17 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, Signal, QSize
 from PySide6.QtGui import QPixmap, QImage, QPainter
 
-from .ghs_layout import ROLE_LABELS, _get_section_value, _get_ingredients_from_section3, _parse_ghs_pictograms, _parse_h_codes, _parse_p_codes, _limit_h_p_codes, _format_ingredient_summary
+from .ghs_layout import (
+    ROLE_LABELS,
+    _get_section_value,
+    _get_ingredients_from_section3,
+    _parse_ghs_pictograms,
+    _parse_h_codes,
+    _parse_p_codes,
+    _limit_h_p_codes,
+    _format_ingredient_summary,
+    get_display_value_for_role,
+)
 from .hp_text_resolver import resolve_h_code, resolve_p_code
 
 
@@ -54,7 +64,7 @@ def _pixmap_from_pictogram_path(path: Path) -> Optional[QPixmap]:
     return QPixmap(str(path))
 
 
-MANUAL_INPUT_ROLES = {"net_weight", "gross_weight", "production_date", "production_batch"}
+MANUAL_INPUT_ROLES = {"net_weight", "gross_weight", "production_date", "production_batch", "shelf_life"}
 
 
 class ItemDisplayPanel(QWidget):
@@ -226,7 +236,7 @@ class ItemDisplayPanel(QWidget):
             self._current_input_role = role
             self._input_label.setText(ROLE_LABELS.get(role, role) + "\n（手动输入，勾选后在 Canvas 显示）")
             self._input_edit.blockSignals(True)
-            self._input_edit.setText(self._form_data.get(role, "") or "")
+            self._input_edit.setText(get_display_value_for_role(self._form_data, role))
             self._input_edit.blockSignals(False)
             self._stacked.setCurrentWidget(self._input_page)
 

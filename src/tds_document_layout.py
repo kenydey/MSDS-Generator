@@ -6,6 +6,8 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Literal
 
+from src.tds_table_model import is_table_field, normalize_table_field
+
 TDS_SECTION_TITLES = [
     "产品简介", "产品应用", "所需化学品", "使用指导", "槽液控制",
     "设备材料", "储存", "劳动防护及环境保护", "废水处理",
@@ -62,30 +64,55 @@ def field_value_render_mode(text: str) -> Literal["preformatted", "paragraph"]:
     return "preformatted" if is_preformatted_field_value(text) else "paragraph"
 
 
-def normalize_section_fields(fields: List[Dict[str, str]]) -> List[Dict[str, str]]:
-    """过滤 table 类型与空项；无内容时返回占位行。"""
-    result: List[Dict[str, str]] = []
+def normalize_section_items(fields: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """规范化节内字段列表，保留 text / table 类型。"""
+    result: List[Dict[str, Any]] = []
     for item in fields or []:
         if not isinstance(item, dict):
             continue
-        if item.get("type") == "table":
+        if is_table_field(item):
+            result.append(normalize_table_field(item))
             continue
         label = (item.get("label") or "").strip()
         value = (item.get("value") or "").strip()
         if not label and not value:
             continue
-        result.append({"label": label, "value": value})
+        result.append({"label": label, "value": value, "type": "text"})
+    if not result:
+        result.append({"label": "内容", "value": "待填写", "type": "text"})
+    return result
+
+
+def normalize_section_fields(fields: List[Dict[str, Any]]) -> List[Dict[str, str]]:
+    """兼容旧接口：仅返回文本字段（table 类型跳过）。"""
+    result: List[Dict[str, str]] = []
+    for item in normalize_section_items(fields):
+        if item.get("type") == "table":
+            continue
+        result.append({
+            "label": str(item.get("label") or ""),
+            "value": str(item.get("value") or ""),
+        })
     if not result:
         result.append({"label": "内容", "value": "待填写"})
     return result
 
 
-def extract_section_field_list(sections: Dict[str, Any], section_key: str) -> List[Dict[str, str]]:
-    """从 form data sections 提取单节字段列表。"""
+def extract_section_field_list(sections: Dict[str, Any], section_key: str) -> List[Dict[str, Any]]:
+    """从 form data sections 提取单节完整字段列表（含 type/table）。"""
     raw = sections.get(section_key) or []
     if not isinstance(raw, list):
         return []
-    return [
-        {"label": str(f.get("label", "")), "value": str(f.get("value", ""))}
-        for f in raw if isinstance(f, dict)
-    ]
+    out: List[Dict[str, Any]] = []
+    for f in raw:
+        if not isinstance(f, dict):
+            continue
+        if is_table_field(f):
+            out.append(normalize_table_field(dict(f)))
+        else:
+            out.append({
+                "label": str(f.get("label", "")),
+                "value": str(f.get("value", "")),
+                "type": "text",
+            })
+    return out

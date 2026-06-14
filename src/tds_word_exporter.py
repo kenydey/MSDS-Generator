@@ -13,8 +13,9 @@ from src.tds_document_layout import (
     extract_section_field_list,
     format_version_line,
     is_preformatted_field_value,
-    normalize_section_fields,
+    normalize_section_items,
 )
+from src.tds_table_model import is_table_field
 
 try:
     from docx import Document
@@ -194,6 +195,144 @@ def _write_preformatted_cell_paragraph(
             br_run.add_break()
 
 
+def _write_nested_block_table(
+    cell,
+    block: Dict[str, Any],
+    font_name: str,
+    size_pt: float,
+) -> None:
+    columns = block.get("columns") or []
+    n_cols = max(len(columns), 1)
+    data_rows = block.get("rows") or []
+    n_rows = 1 + len(data_rows)
+
+    content_cm = TDS_LAYOUT["col_content_cm"]
+    param_cm = min(3.5, content_cm * 0.28)
+    value_cm = (content_cm - param_cm) / n_cols
+    col_widths = [param_cm] + [value_cm] * n_cols
+
+    nested = cell.add_table(rows=n_rows, cols=1 + n_cols)
+    nested.alignment = WD_TABLE_ALIGNMENT.LEFT
+    nested.autofit = False
+
+    header = nested.rows[0]
+    _write_cell_paragraph(
+        header.cells[0], "参数", font_name, size_pt, align=WD_ALIGN_PARAGRAPH.LEFT
+    )
+    for i, col_name in enumerate(columns):
+        _write_cell_paragraph(
+            header.cells[i + 1], str(col_name), font_name, size_pt, align=WD_ALIGN_PARAGRAPH.CENTER
+        )
+    _cell_shading(header.cells[0], TDS_LAYOUT["color_section_header_bg"].lstrip("#"))
+    for i in range(len(columns)):
+        _cell_shading(header.cells[i + 1], TDS_LAYOUT["color_section_header_bg"].lstrip("#"))
+
+    for r_idx, row in enumerate(data_rows, start=1):
+        tr = nested.rows[r_idx]
+        _write_cell_paragraph(
+            tr.cells[0], str(row.get("label") or ""), font_name, size_pt, align=WD_ALIGN_PARAGRAPH.LEFT
+        )
+        values = row.get("values") or []
+        for c_idx in range(n_cols):
+            val = str(values[c_idx]) if c_idx < len(values) else ""
+            _write_cell_paragraph(
+                tr.cells[c_idx + 1], val, font_name, size_pt, align=WD_ALIGN_PARAGRAPH.LEFT
+            )
+
+    _set_table_borders(nested, TDS_LAYOUT["border_inner_pt"], TDS_LAYOUT["border_inner_pt"])
+    _set_table_fixed_columns(nested, col_widths)
+
+
+def _write_nested_table_cell(
+    cell,
+    table_data: Dict[str, Any],
+    font_name: str,
+    size_pt: float,
+) -> None:
+    _clear_cell_text(cell)
+    blocks = table_data.get("blocks") or []
+    footer = (table_data.get("footer_text") or "").strip()
+
+    for i, block in enumerate(blocks):
+        title = (block.get("title") or "").strip()
+        if title:
+            p = cell.add_paragraph()
+            run = p.add_run(title)
+            apply_docx_run_font(run, font_name, size_pt, bold=True)
+        _write_nested_block_table(cell, block, font_name, size_pt)
+        if i < len(blocks) - 1:
+            cell.add_paragraph()
+
+    if footer:
+        p = cell.add_paragraph()
+        run = p.add_run(footer)
+        apply_docx_run_font(run, font_name, size_pt, bold=False)
+
+
+def _write_item_value_cell(
+    val_cell,
+    item: Dict[str, Any],
+    font_name: str,
+    size_pt: float,
+) -> None:
+    if is_table_field(item):
+        _write_nested_table_cell(val_cell, item.get("table") or {}, font_name, size_pt)
+        return
+    val = (item.get("value") or "").strip() or "无资料"
+    if is_preformatted_field_value(val):
+        _write_preformatted_cell_paragraph(
+            val_cell, val, font_name, size_pt, align=WD_ALIGN_PARAGRAPH.LEFT
+        )
+    else:
+        _write_cell_paragraph(
+            val_cell, val, font_name, size_pt, align=WD_ALIGN_PARAGRAPH.LEFT
+        )
+
+
+def _build_section_table(
+    doc: "Document",
+    section_title: str,
+    fields: List[Dict[str, Any]],
+    font_name: str,
+) -> None:
+    normalized = normalize_section_items(fields)
+
+    tbl = doc.add_table(rows=1 + len(normalized), cols=2)
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    tbl.autofit = False
+    tbl.columns[0].width = Cm(TDS_LAYOUT["col_label_cm"])
+    tbl.columns[1].width = Cm(TDS_LAYOUT["col_content_cm"])
+
+    header_cells = tbl.rows[0].cells
+    merged = header_cells[0].merge(header_cells[1])
+    _write_cell_paragraph(
+        merged,
+        section_title,
+        font_name,
+        TDS_LAYOUT["font_section_header_pt"],
+        align=WD_ALIGN_PARAGRAPH.CENTER,
+    )
+    _cell_shading(merged, TDS_LAYOUT["color_section_header_bg"].lstrip("#"))
+
+    for idx, item in enumerate(normalized, start=1):
+        lbl = (item.get("label") or "").replace("：", "").replace(":", "") or "内容"
+        row = tbl.rows[idx]
+        lbl_cell, val_cell = row.cells[0], row.cells[1]
+        _write_cell_paragraph(
+            lbl_cell, lbl, font_name, TDS_LAYOUT["font_body_pt"], align=WD_ALIGN_PARAGRAPH.LEFT
+        )
+        _write_item_value_cell(val_cell, item, font_name, TDS_LAYOUT["font_body_pt"])
+        _cell_shading(lbl_cell, TDS_LAYOUT["color_field_label_bg"].lstrip("#"))
+        lbl_cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
+        val_cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
+
+    _set_table_borders(tbl, TDS_LAYOUT["border_outer_pt"], TDS_LAYOUT["border_inner_pt"])
+    _set_table_fixed_columns(
+        tbl,
+        [TDS_LAYOUT["col_label_cm"], TDS_LAYOUT["col_content_cm"]],
+    )
+
+
 def _build_page_header(
     doc: "Document",
     version: str,
@@ -283,58 +422,6 @@ def _build_product_title_block(doc: "Document", product_name: str, font_name: st
     gap.paragraph_format.space_after = Cm(TDS_LAYOUT["section_gap_cm"])
 
 
-def _build_section_table(
-    doc: "Document",
-    section_title: str,
-    fields: List[Dict[str, str]],
-    font_name: str,
-) -> None:
-    normalized = normalize_section_fields(fields)
-
-    tbl = doc.add_table(rows=1 + len(normalized), cols=2)
-    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    tbl.autofit = False
-    tbl.columns[0].width = Cm(TDS_LAYOUT["col_label_cm"])
-    tbl.columns[1].width = Cm(TDS_LAYOUT["col_content_cm"])
-
-    header_cells = tbl.rows[0].cells
-    merged = header_cells[0].merge(header_cells[1])
-    _write_cell_paragraph(
-        merged,
-        section_title,
-        font_name,
-        TDS_LAYOUT["font_section_header_pt"],
-        align=WD_ALIGN_PARAGRAPH.CENTER,
-    )
-    _cell_shading(merged, TDS_LAYOUT["color_section_header_bg"].lstrip("#"))
-
-    for idx, item in enumerate(normalized, start=1):
-        lbl = (item.get("label") or "").replace("：", "").replace(":", "") or "内容"
-        val = (item.get("value") or "").strip() or "无资料"
-        row = tbl.rows[idx]
-        lbl_cell, val_cell = row.cells[0], row.cells[1]
-        _write_cell_paragraph(
-            lbl_cell, lbl, font_name, TDS_LAYOUT["font_body_pt"], align=WD_ALIGN_PARAGRAPH.LEFT
-        )
-        if is_preformatted_field_value(val):
-            _write_preformatted_cell_paragraph(
-                val_cell, val, font_name, TDS_LAYOUT["font_body_pt"], align=WD_ALIGN_PARAGRAPH.LEFT
-            )
-        else:
-            _write_cell_paragraph(
-                val_cell, val, font_name, TDS_LAYOUT["font_body_pt"], align=WD_ALIGN_PARAGRAPH.LEFT
-            )
-        _cell_shading(lbl_cell, TDS_LAYOUT["color_field_label_bg"].lstrip("#"))
-        lbl_cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
-        val_cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
-
-    _set_table_borders(tbl, TDS_LAYOUT["border_outer_pt"], TDS_LAYOUT["border_inner_pt"])
-    _set_table_fixed_columns(
-        tbl,
-        [TDS_LAYOUT["col_label_cm"], TDS_LAYOUT["col_content_cm"]],
-    )
-
-
 def _build_all_sections_continuous(
     doc: "Document",
     sections: Dict[str, Any],
@@ -353,6 +440,7 @@ def export_tds_to_word(
     data: Dict[str, Any],
     output_path: str | Path,
     logo_path: Optional[str | Path] = None,
+    template: Optional[Dict[str, Any]] = None,
 ) -> bool:
     """
     导出 TDS 为 Word (.docx)。
@@ -360,9 +448,15 @@ def export_tds_to_word(
     :param data: collect_tds_form_data 格式
     :param output_path: 输出路径
     :param logo_path: 公司 Logo 路径
+    :param template: 文件模板（可选：页边距、中文字体、logo_path）
     """
     if Document is None:
         raise RuntimeError("请先安装: pip install python-docx")
+
+    from src.tds_template_utils import (
+        margins_cm_from_template,
+        resolve_font_candidates_from_template,
+    )
 
     output_path = Path(output_path)
     product_name = (data.get("productName") or "产品名称").strip()
@@ -370,17 +464,23 @@ def export_tds_to_word(
     revision_date = (data.get("revisionDate") or "").strip()
     sections = data.get("sections") or {}
     logo = logo_path or data.get("logo_path")
+    if not logo and template:
+        tp = (template.get("logo_path") or "").strip()
+        if tp and Path(tp).exists():
+            logo = tp
 
-    font_name = resolve_docx_font_name()
+    font_candidates = resolve_font_candidates_from_template(template)
+    font_name = resolve_docx_font_name(extra_candidates=font_candidates)
 
     doc = Document()
     section = doc.sections[0]
     section.page_height = Cm(29.7)
     section.page_width = Cm(21.0)
-    section.top_margin = Cm(TDS_LAYOUT["margin_top_cm"])
-    section.bottom_margin = Cm(TDS_LAYOUT["margin_bottom_cm"])
-    section.left_margin = Cm(TDS_LAYOUT["margin_lr_cm"])
-    section.right_margin = Cm(TDS_LAYOUT["margin_lr_cm"])
+    margins = margins_cm_from_template(template)
+    section.top_margin = Cm(margins["top"])
+    section.bottom_margin = Cm(margins["bottom"])
+    section.left_margin = Cm(margins["left"])
+    section.right_margin = Cm(margins["right"])
 
     _build_page_header(doc, version, revision_date, logo, font_name)
     _build_document_title_block(doc, font_name)
