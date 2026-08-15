@@ -172,18 +172,25 @@ def clamp_position_to_border(item, new_pos: QPointF, padding_mm: float = CONTENT
     scene = item.scene()
     if scene is None:
         return new_pos
+    # 防止递归：itemChange -> setPos -> itemChange
+    if getattr(item, "_ghs_clamping", False):
+        return new_pos
     inner = inner_content_rect_scene(scene, padding_mm)
     if inner.width() <= 0 or inner.height() <= 0:
         return new_pos
 
-    old = item.pos()
-    item.setPos(new_pos)
-    br = item.sceneBoundingRect()
-    dx, dy = compute_clamp_delta(
-        br.left(), br.top(), br.right(), br.bottom(),
-        inner.left(), inner.top(), inner.right(), inner.bottom(),
-    )
-    item.setPos(old)
+    item._ghs_clamping = True
+    try:
+        old = item.pos()
+        item.setPos(new_pos)
+        br = item.sceneBoundingRect()
+        dx, dy = compute_clamp_delta(
+            br.left(), br.top(), br.right(), br.bottom(),
+            inner.left(), inner.top(), inner.right(), inner.bottom(),
+        )
+        item.setPos(old)
+    finally:
+        item._ghs_clamping = False
     if dx or dy:
         return QPointF(new_pos.x() + dx, new_pos.y() + dy)
     return new_pos
