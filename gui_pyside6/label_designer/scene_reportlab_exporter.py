@@ -148,11 +148,18 @@ def _get_paragraph_markup(item: GHSTextItem) -> str:
 
 
 def _get_paragraph_alignment(item: GHSTextItem) -> int:
-    # 由于 Canvas 已经通过 item.pos 做了居中/居右的定位，这里尽量只做“保底对齐”
-    # 由于本文件可能并不总是先导入 reportlab enums，这里在函数内局部导入，避免 TA_CENTER/TA_RIGHT 缺失导致运行期跳过文字。
+    # Canvas（QGraphicsTextItem）不在文档块上应用 _text_pos_align，文字始终从 item.pos 左端绘制。
+    # 紧凑字段的位置已由 pos 表达，PDF 须用 TA_LEFT 才能与画布一致。
     from reportlab.lib.enums import TA_CENTER, TA_RIGHT, TA_LEFT
 
-    # 避免双重居中导致位置偏移。
+    try:
+        from .border_layout import is_compact_text_item
+
+        if is_compact_text_item(item):
+            return TA_LEFT
+    except Exception:
+        pass
+
     align = ""
     try:
         v = getattr(item, "text_pos_align", "")
@@ -301,6 +308,10 @@ def export_scene_to_pdf(
 
         mm_to_px = _mm_px(scene)
 
+        from .border_layout import prepare_scene_for_export
+
+        export_metrics = prepare_scene_for_export(scene)
+
         # 按 zValue 绘制（低 z 在前）
         items: Iterable[Any] = list(scene.items())
         items_sorted = sorted(items, key=lambda it: float(getattr(it, "zValue", lambda: 0)()))
@@ -376,32 +387,34 @@ def export_scene_to_pdf(
                             )
                     except Exception:
                         label_prefix_found = False
-                    x_mm = _px_to_mm(scene, float(item.pos().x()))
-                    y_top_mm = _px_to_mm(scene, float(item.pos().y()))
 
-                    # 文本宽度：稳健读取 textWidth；失败则回退到 boundingRect 宽度
-                    tw_val = 0.0
-                    try:
-                        tw_attr = getattr(item, "textWidth", None)
-                        if callable(tw_attr):
-                            tw_val = float(tw_attr() or 0)
-                        else:
-                            tw_val = float(tw_attr or 0)
-                    except Exception:
-                        tw_val = 0.0
-
-                    if tw_val > 0.1:
-                        width_mm = _px_to_mm(scene, tw_val)
+                    m = export_metrics.get(id(item))
+                    if m:
+                        x_mm = _px_to_mm(scene, float(m["x_px"]))
+                        y_top_mm = _px_to_mm(scene, float(m["y_px"]))
+                        width_mm = _px_to_mm(scene, float(m["width_px"]))
                     else:
+                        x_mm = _px_to_mm(scene, float(item.pos().x()))
+                        y_top_mm = _px_to_mm(scene, float(item.pos().y()))
+                        tw_val = 0.0
                         try:
-                            width_px = float(item.boundingRect().width())
-                            width_mm = _px_to_mm(scene, width_px)
+                            tw_attr = getattr(item, "textWidth", None)
+                            if callable(tw_attr):
+                                tw_val = float(tw_attr() or 0)
+                            else:
+                                tw_val = float(tw_attr or 0)
                         except Exception:
-                            width_mm = 0.0
-
-                    if width_mm <= 0.1:
-                        # 最后兜底：按整行区域
-                        width_mm = max(10.0, float(scene.label_width_mm) - 10.0)
+                            tw_val = 0.0
+                        if tw_val > 0.1:
+                            width_mm = _px_to_mm(scene, tw_val)
+                        else:
+                            try:
+                                width_px = float(item.boundingRect().width())
+                                width_mm = _px_to_mm(scene, width_px)
+                            except Exception:
+                                width_mm = 0.0
+                        if width_mm <= 0.1:
+                            width_mm = max(10.0, float(scene.label_width_mm) - 10.0)
 
                     width_pt = width_mm * mm
                     font_size_pt = float(item.font().pointSize())

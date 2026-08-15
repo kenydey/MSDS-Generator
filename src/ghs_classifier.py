@@ -115,29 +115,27 @@ def classify_hazard(properties: Dict[str, Any]) -> Dict[str, Any]:
         bp = float(boiling_point)
 
         # GHS 易燃液体分类标准
-        if fp < 23 and bp >= 35:
-            # 类别 1：极度易燃
+        if fp < 23 and bp <= 35:
+            # 类别 1：极度易燃（闪点 <23℃ 且沸点 ≤35℃）
             h_statements.append("H224")
             p_statements.extend(["P210", "P233", "P240", "P241", "P242", "P243"])
             hazard_categories.append("易燃液体 - 类别 1")
             signal_word = "危险"
-        elif fp < 23 and bp < 35:
-            # 类别 1：极度易燃（低沸点）
-            h_statements.append("H224")
-            p_statements.extend(["P210", "P233", "P240", "P241", "P242", "P243"])
-            hazard_categories.append("易燃液体 - 类别 1")
-            signal_word = "危险"
-        elif 23 <= fp < 60:
-            # 类别 2：高度易燃
+        elif fp < 23:
+            # 类别 2：高度易燃（闪点 <23℃ 且沸点 >35℃）
             h_statements.append("H225")
             p_statements.extend(["P210", "P233", "P240", "P241", "P242"])
             hazard_categories.append("易燃液体 - 类别 2")
             signal_word = "危险"
-        elif 60 <= fp <= 93:
-            # 类别 3：易燃
+        elif 23 <= fp < 60:
+            # 类别 3：易燃（闪点 23–60℃）
             h_statements.append("H226")
             p_statements.extend(["P210", "P233"])
             hazard_categories.append("易燃液体 - 类别 3")
+            signal_word = "警告"
+        elif 60 <= fp <= 93:
+            # 类别 4：可燃（闪点 60–93℃）
+            hazard_categories.append("可燃液体 - 类别 4")
             signal_word = "警告"
 
     # 2. 从 PubChem GHS 分类中提取健康危害

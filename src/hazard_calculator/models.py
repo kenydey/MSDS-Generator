@@ -114,9 +114,9 @@ class HazardAccumulator:
         if self.total_weight <= 0:
             return "No"
         if skin_1 / self.total_weight * 100 >= Decimal("5.0"):
-            if self.subhazard_dict.get("skin_corrosion_hazard_1A", 0) >= 0:
+            if self.subhazard_dict.get("skin_corrosion_hazard_1A", 0) > 0:
                 return "1A"
-            elif self.subhazard_dict.get("skin_corrosion_hazard_1B", 0) >= 0:
+            elif self.subhazard_dict.get("skin_corrosion_hazard_1B", 0) > 0:
                 return "1B"
             else:
                 return "1C"
@@ -164,7 +164,7 @@ class HazardAccumulator:
             return "No"
         c1 = self.subhazard_dict.get("carcinogenicity_hazard_1A", 0) + self.subhazard_dict.get("carcinogenicity_hazard_1B", 0)
         if c1 / self.total_weight * 100 >= Decimal("0.1"):
-            if self.subhazard_dict.get("carcinogenicity_hazard_1A", 0) >= 0:
+            if self.subhazard_dict.get("carcinogenicity_hazard_1A", 0) > 0:
                 return "1A"
             return "1B"
         if self.subhazard_dict.get("carcinogenicity_hazard_2", 0) / self.total_weight * 100 >= Decimal("1.0"):
@@ -177,7 +177,7 @@ class HazardAccumulator:
             return "No"
         r1 = self.subhazard_dict.get("reproductive_hazard_1A", 0) + self.subhazard_dict.get("reproductive_hazard_1B", 0)
         if r1 / self.total_weight * 100 >= Decimal("0.1"):
-            if self.subhazard_dict.get("reproductive_hazard_1A", 0) >= 0:
+            if self.subhazard_dict.get("reproductive_hazard_1A", 0) > 0:
                 return "1A"
             return "1B"
         if self.subhazard_dict.get("reproductive_hazard_2", 0) / self.total_weight * 100 >= Decimal("0.1"):
@@ -229,7 +229,7 @@ class HazardAccumulator:
         if r1 / self.total_weight * 100 >= Decimal("0.1"):
             if self.subhazard_dict.get("respiratory_hazard_1A", 0) / self.total_weight * 100 >= Decimal("0.1"):
                 return "1A"
-            if self.subhazard_dict.get("respiratory_hazard_1B", 0) / self.total_weight * 100 >= Decimal("1.0"):
+            if self.subhazard_dict.get("respiratory_hazard_1B", 0) / self.total_weight * 100 >= Decimal("0.1"):
                 return "1B"
             return "1"
         return "No"
@@ -242,7 +242,7 @@ class HazardAccumulator:
         if s1 / self.total_weight * 100 >= Decimal("0.1"):
             if self.subhazard_dict.get("skin_sensitization_hazard_1A", 0) / self.total_weight * 100 >= Decimal("0.1"):
                 return "1A"
-            if self.subhazard_dict.get("skin_sensitization_hazard_1B", 0) / self.total_weight * 100 >= Decimal("1.0"):
+            if self.subhazard_dict.get("skin_sensitization_hazard_1B", 0) / self.total_weight * 100 >= Decimal("0.1"):
                 return "1B"
             return "1"
         return "No"

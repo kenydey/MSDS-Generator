@@ -9,6 +9,14 @@ import sys
 import traceback
 from pathlib import Path
 
+def _safe_print(text: str) -> None:
+    """Windows GBK 控制台兼容输出（避免 Unicode 符号导致崩溃）。"""
+    try:
+        print(text)
+    except UnicodeEncodeError:
+        enc = getattr(sys.stdout, "encoding", None) or "utf-8"
+        print(text.encode(enc, errors="replace").decode(enc, errors="replace"))
+
 def check_with_ast(file_path):
     """使用AST解析器检查语法"""
     errors = []
@@ -106,7 +114,7 @@ def main():
     file_path = Path(__file__).parent / "gui_pyside6" / "main_window.py"
     
     if not file_path.exists():
-        print(f"✗ 文件不存在: {file_path}")
+        _safe_print(f"[X] 文件不存在: {file_path}")
         sys.exit(1)
     
     print("=" * 70)
@@ -119,28 +127,28 @@ def main():
     print("\n[1/3] 使用AST解析器检查...")
     ast_errors = check_with_ast(file_path)
     if ast_errors:
-        print(f"  ✗ 发现 {len(ast_errors)} 个语法错误")
+        _safe_print(f"  [X] 发现 {len(ast_errors)} 个语法错误")
         all_errors.extend(ast_errors)
     else:
-        print("  ✓ AST解析通过")
+        _safe_print("  [OK] AST解析通过")
     
     # 方法2: compile函数
     print("\n[2/3] 使用compile函数检查...")
     compile_errors = check_with_compile(file_path)
     if compile_errors:
-        print(f"  ✗ 发现 {len(compile_errors)} 个语法错误")
+        _safe_print(f"  [X] 发现 {len(compile_errors)} 个语法错误")
         all_errors.extend(compile_errors)
     else:
-        print("  ✓ compile检查通过")
+        _safe_print("  [OK] compile检查通过")
     
     # 方法3: 尝试导入
     print("\n[3/3] 尝试导入模块...")
     import_errors = check_with_import(file_path)
     if import_errors:
-        print(f"  ✗ 发现 {len(import_errors)} 个错误")
+        _safe_print(f"  [X] 发现 {len(import_errors)} 个错误")
         all_errors.extend(import_errors)
     else:
-        print("  ✓ 模块导入成功")
+        _safe_print("  [OK] 模块导入成功")
     
     # 汇总结果
     print("\n" + "=" * 70)
@@ -174,7 +182,7 @@ def main():
         
         sys.exit(1)
     else:
-        print("✓ 所有语法检查通过！")
+        _safe_print("[OK] 所有语法检查通过！")
         sys.exit(0)
 
 if __name__ == "__main__":

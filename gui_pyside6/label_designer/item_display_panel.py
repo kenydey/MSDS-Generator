@@ -183,7 +183,7 @@ class ItemDisplayPanel(QWidget):
                 scaled = first_pm.scaled(80, 80, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
                 self._content.setPixmap(scaled)
             else:
-                self._content.setText("象形图：\n" + ", ".join(codes[:5]) if codes else "象形图：\n(无)")
+                self._content.setText(("象形图：\n" + ", ".join(codes[:5])) if codes else "象形图：\n(无)")
 
         elif typ == "text" and role == "h_statement":
             h_text = _get_section_value(sections, "section2", ["危险性说明"])

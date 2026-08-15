@@ -79,6 +79,105 @@ def _parse_ghs_pictograms(text: str) -> List[str]:
     return list(dict.fromkeys(c.upper() for c in codes))
 
 
+PICTOGRAM_GAP_MM = 2.0
+
+
+def pictogram_step_px(mm_to_px: float) -> float:
+    return (PICTOGRAM_SIZE_MM + PICTOGRAM_GAP_MM) * float(mm_to_px)
+
+
+def sort_pictogram_items(items: List[GHSPictogramItem], horizontal: bool) -> List[GHSPictogramItem]:
+    if horizontal:
+        return sorted(items, key=lambda it: (round(float(it.pos().y()), 1), float(it.pos().x())))
+    return sorted(items, key=lambda it: (round(float(it.pos().x()), 1), float(it.pos().y())))
+
+
+def detect_pictogram_layout_axis(
+    items: List[GHSPictogramItem],
+    mm_to_px: float,
+) -> Tuple[str, float]:
+    """检测象形图排列轴向与步长。默认横向并排。"""
+    default_step = pictogram_step_px(mm_to_px)
+    if len(items) < 2:
+        return "horizontal", default_step
+    ordered = sort_pictogram_items(items, horizontal=True)
+    a, b = ordered[0], ordered[1]
+    dx = abs(float(b.pos().x()) - float(a.pos().x()))
+    dy = abs(float(b.pos().y()) - float(a.pos().y()))
+    if dx > dy and dx > 0.5:
+        return "horizontal", dx
+    if dy > 0.5:
+        return "vertical", dy
+    return "horizontal", default_step
+
+
+def sync_pictogram_items_to_scene(
+    scene: LabelScene,
+    pictogram_codes: List[str],
+    *,
+    target_visible: bool = True,
+) -> None:
+    """按 MSDS 象形图代码同步场景图元，保留已有布局轴向（默认横向）。"""
+    pictogram_items = [i for i in scene.items() if isinstance(i, GHSPictogramItem)]
+    mm = scene.mm_to_px
+    axis, step_px = detect_pictogram_layout_axis(pictogram_items, mm)
+    horizontal = axis == "horizontal"
+    pictogram_items = sort_pictogram_items(pictogram_items, horizontal)
+
+    for idx, code in enumerate(pictogram_codes):
+        if idx < len(pictogram_items):
+            pictogram_items[idx].set_pictogram_code(code)
+            pictogram_items[idx].setVisible(target_visible)
+
+    if len(pictogram_items) > len(pictogram_codes):
+        for item in pictogram_items[len(pictogram_codes):]:
+            try:
+                scene.removeItem(item)
+            except Exception:
+                pass
+        pictogram_items = pictogram_items[: len(pictogram_codes)]
+
+    n_existing = len(pictogram_items)
+    if n_existing >= len(pictogram_codes):
+        return
+
+    w_mm, h_mm = scene.label_width_mm, scene.label_height_mm
+    x_right = (w_mm - MARGIN_MM - PICTOGRAM_SIZE_MM) * mm
+    default_step = pictogram_step_px(mm)
+
+    if n_existing > 0:
+        if horizontal:
+            x_last = float(pictogram_items[-1].pos().x())
+            y = float(pictogram_items[-1].pos().y())
+            for idx in range(n_existing, len(pictogram_codes)):
+                code = pictogram_codes[idx]
+                x = x_last + step_px * (idx - (n_existing - 1))
+                new_item = GHSPictogramItem(code)
+                new_item.setPos(x, y)
+                new_item.setVisible(target_visible)
+                scene.addItem(new_item)
+        else:
+            x = float(pictogram_items[0].pos().x())
+            y_last = float(pictogram_items[-1].pos().y())
+            for idx in range(n_existing, len(pictogram_codes)):
+                code = pictogram_codes[idx]
+                y = y_last + step_px * (idx - (n_existing - 1))
+                new_item = GHSPictogramItem(code)
+                new_item.setPos(x, y)
+                new_item.setVisible(target_visible)
+                scene.addItem(new_item)
+    else:
+        n = len(pictogram_codes)
+        step = default_step
+        x_start = x_right - (n - 1) * step
+        y = (h_mm * 0.35) * mm
+        for idx, code in enumerate(pictogram_codes):
+            new_item = GHSPictogramItem(code)
+            new_item.setPos(x_start + idx * step, y)
+            new_item.setVisible(target_visible)
+            scene.addItem(new_item)
+
+
 def _parse_h_codes(text: str) -> List[str]:
     codes = re.findall(r"\b(H\d{3}[A-Za-z]*)\b", str(text or ""))
     return list(dict.fromkeys(c.upper() for c in codes))
@@ -117,6 +216,18 @@ FORM_DATA_OVERRIDE_KEYS = {
 }
 
 DEFAULT_SHELF_LIFE = "一年"
+
+# 「当前标签」同步时始终从 MSDS 刷新的字段（忽略 _custom_content）
+MSDS_AUTO_SYNC_ROLES = frozenset({
+    "product_name",
+    "ingredient_info",
+    "signal_word",
+    "h_statement",
+    "p_statement",
+    "storage",
+    "disposal",
+    "supplier_info",
+})
 
 
 def strip_role_label_prefix(role: str, plain_text: str) -> str:
@@ -200,9 +311,11 @@ def get_display_value_for_role(form_data: Dict[str, Any], role: str) -> str:
         w = _get_section_value(sections, "section2", ["信号词"]) or "警告"
         return w if w in ("危险", "警告") else "警告"
     if role == "ingredient_info":
-        ingredients = _get_ingredients_from_section3(sections)
-        if not ingredients:
-            ingredients = form_data.get("ingredients") or []
+        manager_ings = form_data.get("ingredients") or []
+        if manager_ings:
+            ingredients = manager_ings
+        else:
+            ingredients = _get_ingredients_from_section3(sections)
         return _format_ingredient_summary(ingredients) or ""
     if role == "h_statement":
         try:
@@ -374,7 +487,14 @@ def _get_ingredients_from_section3(sections: Dict) -> List[Dict]:
 def _format_ingredient_summary(ingredients: List[Dict]) -> str:
     parts = []
     for ing in (ingredients or [])[:5]:
-        name = (ing.get("chinese_name") or ing.get("cas") or ing.get("cas_number") or "").strip()
+        name = (
+            ing.get("chinese_name")
+            or ing.get("english_name")
+            or ing.get("cas")
+            or ing.get("cas_number")
+            or ""
+        )
+        name = str(name).strip()
         conc = (ing.get("concentration") or "0").replace("%", "").strip()
         if name:
             parts.append(f"{name} {conc}%")
@@ -477,14 +597,18 @@ def apply_default_layout(scene: LabelScene, form_data: Dict[str, Any]) -> None:
     row_h = max(sig_item.boundingRect().height(), sl_item.boundingRect().height())
     name_y = row_y + row_h + 4
 
-    # 象形图 右侧
+    # 象形图 右侧（多图横向并排）
     content_top = name_y + 28 if ingredient_summary else top_px + 50
     pic_y = content_top + (LOGO_HEIGHT_MM + 2) * mm
-    for code in pictogram_codes[:5]:
+    step = pictogram_step_px(mm)
+    codes = pictogram_codes[:5]
+    n = len(codes)
+    x_right = (bx + bw_mm - pad - PICTOGRAM_SIZE_MM) * mm
+    x_start = x_right - (n - 1) * step if n > 1 else x_right
+    for idx, code in enumerate(codes):
         pic = GHSPictogramItem(code)
-        pic.setPos((bx + bw_mm - pad - PICTOGRAM_SIZE_MM) * mm, pic_y)
+        pic.setPos(x_start + idx * step, pic_y)
         scene.addItem(pic)
-        pic_y += (PICTOGRAM_SIZE_MM + 2) * mm
 
     # H 说明 左侧（单块，全文，宽度自适应）
     h_y = content_top + 5
@@ -587,4 +711,4 @@ def apply_default_layout(scene: LabelScene, form_data: Dict[str, Any]) -> None:
         scene.addItem(supp)
 
     from .border_layout import reflow_scene_after_border_change
-    reflow_scene_after_border_change(scene)
+    reflow_scene_after_border_change(scene, reflow_text_widths=True)

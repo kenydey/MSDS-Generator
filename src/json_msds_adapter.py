@@ -199,6 +199,14 @@ def extract_ingredients_from_json(data: Any) -> List[Dict[str, Any]]:
     return ingredients
 
 
+def _is_ingredient_nested_key(json_key_lower: str) -> bool:
+    """判断扁平化后的键是否属于成分列表内嵌字段（如 ingredients.0.cas）。"""
+    nested_markers = (
+        "ingredients.", "components.", "composition.", "constituents.", "substances.",
+    )
+    return any(json_key_lower.startswith(m) for m in nested_markers)
+
+
 def flatten_json(data: Any, parent_key: str = "", sep: str = ".") -> Dict[str, Any]:
     """将嵌套 JSON 扁平化为键值对"""
     items = []
@@ -280,6 +288,10 @@ def map_json_to_msds_sections(data: Dict[str, Any]) -> Dict[int, Dict[str, Any]]
             sections.setdefault(section_num, {})[field_name] = value
         else:
             # 模糊匹配（键名包含关键词）
+            # 跳过成分列表内嵌键（ingredients.0.cas 等），它们已由 extract_ingredients_from_json 单独处理，
+            # 否则会误把成分级 CAS 覆盖到第一部分的「CAS号」。
+            if _is_ingredient_nested_key(json_key_lower):
+                continue
             for mapped_key, mapping in FIELD_MAPPING.items():
                 if mapped_key in json_key_lower or json_key_lower in mapped_key:
                     section_num = mapping["section"]

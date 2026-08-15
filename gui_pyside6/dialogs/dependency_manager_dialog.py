@@ -32,6 +32,7 @@ try:
         check_package_installed,
         install_package,
         clear_package_cache,
+        invalidate_package_cache,
     )
 except ImportError:
     REQUIRED_PACKAGES = []
@@ -39,6 +40,7 @@ except ImportError:
     check_package_installed = None
     install_package = None
     clear_package_cache = None
+    invalidate_package_cache = None
 
 
 class CheckWorker(QThread):
@@ -319,6 +321,11 @@ class DependencyManagerDialog(QDialog):
         self._install_worker.start()
 
     def _on_package_done(self, package: str, success: bool):
+        if success and invalidate_package_cache:
+            try:
+                invalidate_package_cache(package)
+            except Exception:
+                pass
         self._package_status[package] = success
         table, row = self._table_row_for_package(package)
         if table is not None and row is not None:

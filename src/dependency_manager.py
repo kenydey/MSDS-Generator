@@ -1,12 +1,27 @@
 # -*- coding: utf-8 -*-
 """依赖管理和自动安装"""
 
+import importlib.util
 import subprocess
 import sys
+from importlib.metadata import PackageNotFoundError, version
 from typing import List, Tuple, Dict
 
 # 缓存已检查的包状态，避免重复检查
 _PACKAGE_CACHE: Dict[str, bool] = {}
+
+# PyPI 分发名与 Python 导入模块名不一致时的映射
+IMPORT_NAME_OVERRIDES: Dict[str, str] = {
+    "python-docx": "docx",
+    "PyMuPDF": "fitz",
+    "python-dotenv": "dotenv",
+    "Pillow": "PIL",
+    "pyyaml": "yaml",
+    "pdfminer.six": "pdfminer",
+    "jsonpath-ng": "jsonpath_ng",
+    "ChemSpiPy": "chemspipy",
+    "ctx-python": "ctx",
+}
 
 
 # 所有必需的依赖包（与 requirements.txt 对齐）
@@ -57,34 +72,86 @@ OPTIONAL_PACKAGES = [
 ]
 
 
+def _extract_base_name(package_name: str) -> str:
+    return package_name.split(">=")[0].split("==")[0].split("<")[0].strip()
+
+
+def _normalize_dist_name(name: str) -> str:
+    return name.lower().replace("_", "-")
+
+
+def _is_installed_via_metadata(dist_name: str) -> bool:
+    """按 PyPI 分发包名检测（与 pip install 一致）。"""
+    candidates = {dist_name, _normalize_dist_name(dist_name)}
+    for candidate in candidates:
+        try:
+            version(candidate)
+            return True
+        except PackageNotFoundError:
+            continue
+    return False
+
+
+def _is_importable(module_name: str) -> bool:
+    try:
+        return importlib.util.find_spec(module_name) is not None
+    except (ImportError, ModuleNotFoundError, ValueError):
+        return False
+
+
+def _is_installed_via_import(dist_name: str) -> bool:
+    """metadata 查不到时，按已知导入名或启发式规则 fallback。"""
+    import_names = []
+    override = IMPORT_NAME_OVERRIDES.get(dist_name)
+    if override:
+        import_names.append(override)
+    import_names.append(dist_name.replace("-", "_"))
+    import_names.append(_normalize_dist_name(dist_name).replace("-", "_"))
+    for import_name in import_names:
+        if import_name and _is_importable(import_name):
+            return True
+    return False
+
+
+def _is_installed_via_pip_show(dist_name: str) -> bool:
+    """末位 fallback：用当前解释器的 pip show 确认。"""
+    try:
+        result = subprocess.run(
+            [sys.executable, "-m", "pip", "show", dist_name],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        return result.returncode == 0
+    except (subprocess.TimeoutExpired, OSError):
+        return False
+
+
 def check_package_installed(package_name: str, use_cache: bool = True) -> bool:
     """
     检查包是否已安装（带缓存优化）
-    
+
+    优先使用 importlib.metadata 按分发包名检测；必要时 fallback 导入名或 pip show。
+
     :param package_name: 包名（可包含版本号）
     :param use_cache: 是否使用缓存（默认True，加快重复检查速度）
     :return: 是否已安装
     """
-    # 提取包名（去除版本号）
-    base_name = package_name.split(">=")[0].split("==")[0].split("<")[0].strip()
-    
-    # 检查缓存
+    base_name = _extract_base_name(package_name)
+
     if use_cache and base_name in _PACKAGE_CACHE:
         return _PACKAGE_CACHE[base_name]
-    
-    # 尝试导入包
-    try:
-        # 将包名中的连字符转换为下划线（如 python-docx -> python_docx）
-        import_name = base_name.replace("-", "_")
-        __import__(import_name)
+
+    if _is_installed_via_metadata(base_name):
         result = True
-    except ImportError:
-        result = False
-    
-    # 更新缓存
+    elif _is_installed_via_import(base_name):
+        result = True
+    else:
+        result = _is_installed_via_pip_show(base_name)
+
     if use_cache:
         _PACKAGE_CACHE[base_name] = result
-    
+
     return result
 
 
@@ -92,6 +159,12 @@ def clear_package_cache():
     """清除包检查缓存（用于重新检查）"""
     global _PACKAGE_CACHE
     _PACKAGE_CACHE.clear()
+
+
+def invalidate_package_cache(package_name: str) -> None:
+    """清除单个包的缓存条目（安装/卸载后调用）。"""
+    base_name = _extract_base_name(package_name)
+    _PACKAGE_CACHE.pop(base_name, None)
 
 
 def install_package(package: str, progress_callback=None) -> Tuple[bool, str]:
@@ -109,6 +182,8 @@ def install_package(package: str, progress_callback=None) -> Tuple[bool, str]:
             timeout=300,  # 5分钟超时
         )
         if result.returncode == 0:
+            invalidate_package_cache(package)
+            _PACKAGE_CACHE[_extract_base_name(package)] = True
             if progress_callback:
                 progress_callback(f"✓ {package} 安装成功")
             else:

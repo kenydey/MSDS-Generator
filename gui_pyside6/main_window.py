@@ -6,7 +6,7 @@ from __future__ import annotations
 import sys
 from functools import partial
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from PySide6.QtWidgets import (
     QMainWindow,
@@ -102,6 +102,7 @@ class MSDSMainWindow(QMainWindow):
         self._pending_formula_load = None  # 配方版本选择后待加载到成分表的数据
         self._last_saved_form_snapshot: Dict[str, Any] = {}
         self._doc_status = "draft"
+        self._label_designer_window = None
         self._load_src()
 
         self._build_menu()

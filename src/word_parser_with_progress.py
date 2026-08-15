@@ -17,10 +17,10 @@ def _parse_ingredients_table(rows: List[List[str]]) -> List[Dict[str, str]]:
     header = [str(c or "").strip().lower() for c in rows[0]]
     col_map: Dict[str, int] = {}
     for i, h in enumerate(header):
-        if "中文" in h or "chinese" in h or "名称" in h or "组分名称" in h or "化学名称" in h or "物质名称" in h or "物质" in h:
-            col_map["chinese"] = i
-        elif "英文" in h or "english" in h or "chemical name" in h or "substance" in h or "component" in h:
+        if "英文" in h or "english" in h or "chemical name" in h or "substance" in h or "component" in h:
             col_map["english"] = i
+        elif "中文" in h or "chinese" in h or "名称" in h or "组分名称" in h or "化学名称" in h or "物质名称" in h or "物质" in h:
+            col_map["chinese"] = i
         elif "cas" in h or "cas号" in h or "cas no" in h or "cas#" in h:
             col_map["cas"] = i
         elif "浓度" in h or "含量" in h or "content" in h or "concentration" in h or "%" in h or "质量分数" in h or "w/w" in h or "wt.%" in h or "w/w%" in h or "含量%" in h or "含量(%)" in h:

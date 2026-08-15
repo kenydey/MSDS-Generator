@@ -201,7 +201,7 @@ def process_ingredients_table(
             hazard_cat = raw.get("hazard_category", "").strip()
             if hazard_cat:
                 # 将危险性类别字符串转换为列表
-                ghs_list = [cat.strip() for cat in hazard_cat.replace("；", ";").replace("，", ",").split(";") if cat.strip()]
+                ghs_list = [cat.strip() for cat in re.split(r"[;,]", hazard_cat.replace("；", ";").replace("，", ",")) if cat.strip()]
         
         ingredients_for_classification.append({
             "cas": ing_data.get("cas"),

@@ -1,0 +1,2 @@
+{"sessionId": "f32488", "location": "label_printer._configure_printer", "message": "configure_ok", "data": {"w_mm": 210, "h_mm": 148, "dpi": 300}, "hypothesisId": "H1", "timestamp": 1782142459566}
+{"sessionId": "f32488", "location": "label_printer._configure_printer", "message": "configure_ok", "data": {"w_mm": 105, "h_mm": 148, "dpi": 300}, "hypothesisId": "H1", "timestamp": 1782142462329}

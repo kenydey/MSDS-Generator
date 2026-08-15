@@ -24,7 +24,47 @@ from .items import (
     GHSBorderItem,
 )
 
-TEMPLATE_VERSION = 1
+TEMPLATE_VERSION = 2
+
+
+def collect_manual_fields_from_scene(scene: LabelScene) -> Dict[str, str]:
+    """从场景收集手动录入字段（生产批号、保质期等）。"""
+    from .item_display_panel import MANUAL_INPUT_ROLES
+    from .ghs_layout import extract_body_text_from_item
+
+    out: Dict[str, str] = {}
+    fd = getattr(scene, "_form_data", None) or {}
+    for role in MANUAL_INPUT_ROLES:
+        for item in scene.items():
+            if isinstance(item, GHSTextItem) and (item.role or "") == role:
+                custom = getattr(item, "_custom_content", None)
+                if custom is not None:
+                    out[role] = str(custom)
+                elif role in fd and fd[role]:
+                    out[role] = str(fd[role])
+                else:
+                    body = extract_body_text_from_item(item)
+                    if body:
+                        out[role] = body
+                break
+    return out
+
+
+def collect_toolbox_visibility_from_scene(scene: LabelScene) -> Dict[str, bool]:
+    """从场景图元可见性推断工具箱勾选状态。"""
+    vis: Dict[str, bool] = {}
+    for item in scene.items():
+        if isinstance(item, GHSTextItem):
+            role = item.role or ""
+            if role:
+                vis[role] = item.isVisible()
+        elif isinstance(item, GHSLogoItem):
+            vis["logo"] = item.isVisible()
+        elif isinstance(item, GHSPictogramItem):
+            vis["pictogram"] = item.isVisible()
+        elif isinstance(item, GHSQRCodeItem):
+            vis["qr"] = item.isVisible()
+    return vis
 
 
 def _color_to_hex(color: QColor) -> str:
@@ -47,6 +87,7 @@ def _item_to_dict(item: Any, images_base: Optional[Path] = None) -> Optional[Dic
 
     if isinstance(item, GHSTextItem):
         f = item.font()
+        custom = getattr(item, "_custom_content", None)
         return {
             "type": "text",
             "role": item._role or "",
@@ -58,6 +99,8 @@ def _item_to_dict(item: Any, images_base: Optional[Path] = None) -> Optional[Dic
             "text_pos_align": item._text_pos_align or "居左(靠左边框5mm)",
             "text_width": item.textWidth() if item.textWidth() > 0 else -1,
             "show_role_label": getattr(item, "_show_role_label", True),
+            "custom_content": custom,
+            "layout_mode": getattr(item, "_layout_mode", None),
         }
 
     if isinstance(item, GHSPictogramItem):
@@ -89,8 +132,6 @@ def _item_to_dict(item: Any, images_base: Optional[Path] = None) -> Optional[Dic
             target.parent.mkdir(parents=True, exist_ok=True)
             import shutil
             shutil.copy2(logo_path, str(target))
-            rel_path = "images/logo.png"
-        elif logo_path:
             rel_path = "images/logo.png"
         return {
             "type": "logo",
@@ -162,6 +203,7 @@ def _item_from_dict(d: Dict, template_dir: Optional[Path] = None, form_data: Opt
 
     if typ == "text":
         from .items import apply_text_item_font
+        from .border_layout import infer_layout_mode
 
         item = GHSTextItem(role=d.get("role") or "")
         font_data = d.get("font") or {}
@@ -175,6 +217,11 @@ def _item_from_dict(d: Dict, template_dir: Optional[Path] = None, form_data: Opt
         apply_text_item_font(item, saved_font)
         item.set_text_pos_align(d.get("text_pos_align") or "居左(靠左边框5mm)")
         item._show_role_label = d.get("show_role_label", True) is not False
+        role = d.get("role") or ""
+        item._layout_mode = infer_layout_mode(role, d.get("layout_mode"))
+        custom = d.get("custom_content")
+        if custom is not None:
+            item._custom_content = str(custom)
         tw = d.get("text_width", -1)
         if tw is not None and tw > 0:
             item.setTextWidth(tw)
@@ -286,6 +333,8 @@ def save_scene_to_dict(scene: LabelScene, images_base: Optional[Path] = None) ->
             "height_mm": scene.label_height_mm,
             "show_field_names": getattr(scene, "show_field_names", True),
         },
+        "manual_fields": collect_manual_fields_from_scene(scene),
+        "toolbox_visibility": collect_toolbox_visibility_from_scene(scene),
         "items": items_list,
     }
 
@@ -318,11 +367,20 @@ def load_scene_from_dict(
     if form_data:
         scene.set_form_data(form_data)
 
+    manual_fields = data.get("manual_fields") or {}
+    if manual_fields and hasattr(scene, "_form_data"):
+        merged = dict(getattr(scene, "_form_data", None) or form_data or {})
+        merged.update(manual_fields)
+        scene.set_form_data(merged)
+
     items_data = data.get("items") or []
     for d in items_data:
         item = _item_from_dict(d, template_dir, form_data)
         if item:
             scene.addItem(item)
 
-    from .border_layout import reflow_scene_after_border_change
-    reflow_scene_after_border_change(scene)
+    scene._template_manual_fields = dict(manual_fields)
+    scene._template_toolbox_visibility = dict(data.get("toolbox_visibility") or {})
+
+    from .border_layout import reflow_border_only
+    reflow_border_only(scene)

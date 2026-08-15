@@ -1292,8 +1292,8 @@ class EnhancedPDFImporter:
         
         # UN编号
         un_patterns = [
-            r"UN[号\s]*[：:]\s*([A-Z]{2,4}\d{4})",
-            r"UN\s*No[：:]\s*([A-Z]{2,4}\d{4})",
+            r"UN[号\s]*[：:\s]*(\d{4})",
+            r"UN\s*No[：:\s]*(\d{4})",
         ]
         for pat in un_patterns:
             m = re.search(pat, content, re.IGNORECASE)

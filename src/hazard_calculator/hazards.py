@@ -42,19 +42,21 @@ def basehazard_add_weight_to_subhazard_dict(ingredient, weight, hazard):
     """
     Here I attempt to correct any instances where a parsed category is not a possible
     category defined in our database.  If we parse category '2' and our database only
-    contains '2A' and '2B', we just add an 'A' to the key (assume it is the most 
+    contains '2A' and '2B', we just add an 'A' to the key (assume it is the most
     hazardous option).  This would not work if the most hazardous alternative is not
     just suffixed with 'A'; in that case you would get another KeyError.
     """
     weights_to_add = {}
-    
+
     ingredient_hazard_category = getattr(ingredient, hazard)
-    
+
     if ingredient_hazard_category != '':
-        try:
-            weights_to_add[hazard + '_' + ingredient_hazard_category] = weight
-        except KeyError: 
-            weights_to_add[hazard + '_' + ingredient_hazard_category + 'A'] = weight        
+        category = str(ingredient_hazard_category)
+        valid_keys = STATIC_SUBHAZARD_KEYS.get(hazard, [])
+        if category in valid_keys:
+            weights_to_add[hazard + '_' + category] = weight
+        elif category + 'A' in valid_keys:
+            weights_to_add[hazard + '_' + category + 'A'] = weight
 
     return weights_to_add
 
@@ -117,7 +119,7 @@ class AcuteToxicityOral():
     unknown_weight_key = 'oral_unknown'
     max_ld50 = 2000
     
-    acute_oral_re = re.compile('ATO[^\d]*(\d)[^(\d]*\([^\d]*([\d]+)[^)]*')
+    acute_oral_re = re.compile(r'ATO[^\d]*(\d)[^(\d]*\([^\d]*([\d]+)[^)]*')
 
     @staticmethod
     def process_re(cell_contents):
@@ -145,7 +147,7 @@ class AcuteToxicityDermal():
     unknown_weight_key = 'dermal_unknown'
     max_ld50 = 2000
     
-    acute_dermal_re = re.compile('ATD[^\d]*(\d)[^(\d]*\([^\d]*([\d]+)[^)]*')
+    acute_dermal_re = re.compile(r'ATD[^\d]*(\d)[^(\d]*\([^\d]*([\d]+)[^)]*')
 
     @staticmethod
     def process_re(cell_contents):
@@ -173,7 +175,7 @@ class AcuteToxicityInhalation():
     unknown_weight_key = 'gases_unknown'
     max_ld50 = 20000
     
-    acute_inhalation_re = re.compile('ATI[^\d]*(\d)[^(\d]*\([^\d]*([\d]+)[^)]*')
+    acute_inhalation_re = re.compile(r'ATI[^\d]*(\d)[^(\d]*\([^\d]*([\d]+)[^)]*')
 
     @staticmethod
     def process_re(cell_contents):
@@ -202,7 +204,7 @@ class SkinCorrosionHazard():
 
     human_readable_field = 'Skin Corrosion Hazard'
     hazard_field = 'skin_corrosion_hazard'
-    sci_re = re.compile('SCI[^\d]*(\d[ABC]?)')
+    sci_re = re.compile(r'SCI[^\d]*(\d[ABC]?)')
     
     @staticmethod
     def process_re(cell_contents):
@@ -220,7 +222,7 @@ class EyeDamageHazard():
 
     human_readable_field = 'Eye Damage Hazard'
     hazard_field = 'eye_damage_hazard'
-    edi_re = re.compile('EDI[^\d]*(\d[ABC]?)')
+    edi_re = re.compile(r'EDI[^\d]*(\d[ABC]?)')
     
     @staticmethod
     def process_re(cell_contents):
@@ -238,7 +240,7 @@ class CarcinogenicityHazard():
 
     human_readable_field = 'Carcinogenicity Hazard'
     hazard_field = 'carcinogenicity_hazard'
-    car_re = re.compile('CAR[^\d]*(\d[ABC]?)')
+    car_re = re.compile(r'CAR[^\d]*(\d[ABC]?)')
     
     @staticmethod
     def process_re(cell_contents):
@@ -256,7 +258,7 @@ class TostSingleHazard():
 
     human_readable_field = 'Target Organ System Toxicity: Single Exposure Hazard'
     hazard_field = 'tost_single_hazard'
-    tost_single_re = re.compile('STO[^-]*-[^S]*SE[^\d]*(\d(?:(?:-RI)?(?:-NE)?)?)')
+    tost_single_re = re.compile(r'STO[^-]*-[^S]*SE[^\d]*(\d(?:(?:-RI)?(?:-NE)?)?)')
     
     @staticmethod
     def process_re(cell_contents):
@@ -272,10 +274,10 @@ class TostSingleHazard():
             #print re_results
             
             for category in re_results:
-                if category in ['3', '3-NE', '3-RI'] and ('3-RI' and '3-NE') in re_results:
+                if category in ['3', '3-NE', '3-RI'] and ('3-RI' in re_results and '3-NE' in re_results):
                     if ('tost_single_hazard', '3-NE, 3-RI') not in hazards_found:
                         hazards_found.append((hazard_field, '3-NE, 3-RI'))
-                    
+
                 else:
                     hazards_found.append((hazard_field, category))
 
@@ -294,7 +296,7 @@ class TostRepeatHazard():
 
     human_readable_field = 'Target Organ System Toxicity: Repeated Exposure Hazard'
     hazard_field = 'tost_repeat_hazard'
-    tost_repeat_re = re.compile('STO[^-]*-[^R]*RE[^\d]*(\d)')
+    tost_repeat_re = re.compile(r'STO[^-]*-[^R]*RE[^\d]*(\d)')
 
     @staticmethod
     def process_re(cell_contents):
@@ -313,7 +315,7 @@ class SkinSensitizationHazard():
 
     human_readable_field = 'Skin Sensitization Hazard'
     hazard_field = 'skin_sensitization_hazard'
-    ss_re = re.compile('SS[^\d]*(\d[ABC]?)')
+    ss_re = re.compile(r'SS[^\d]*(\d[ABC]?)')
     
         
     @staticmethod
@@ -341,7 +343,7 @@ during import.  HOWEVER, they are NOT calculated for final products, and do not 
 class ChronicAquaticHazard():
     human_readable_field = 'Chronic Aquatic Toxicity Hazard'
     hazard_field = 'chronic_aquatic_toxicity_hazard'
-    ca_re = re.compile('EH C(\d)')
+    ca_re = re.compile(r'EH C(\d)')
     
     @staticmethod
     def process_re(cell_contents):
@@ -351,7 +353,7 @@ class ChronicAquaticHazard():
 class AcuteAquaticHazard():
     human_readable_field = 'Acute Aquatic Toxicity Hazard'
     hazard_field = 'acute_aquatic_toxicity_hazard'
-    aa_re = re.compile('EH A(\d)')
+    aa_re = re.compile(r'EH A(\d)')
     
     @staticmethod
     def process_re(cell_contents):
@@ -361,7 +363,7 @@ class AcuteAquaticHazard():
 class FlammableSolidHazard():
     human_readable_field = 'Flammable Solid Hazard'
     hazard_field = 'flammable_solid_hazard'
-    fs_re = re.compile('FS[^\d]*(\d)')
+    fs_re = re.compile(r'FS[^\d]*(\d)')
     
     @staticmethod
     def process_re(cell_contents):
@@ -370,7 +372,7 @@ class FlammableSolidHazard():
 class FlammableLiquidHazard():
     human_readable_field = 'Flammable Liquid Hazard'
     hazard_field = 'flammable_liquid_hazard'
-    fl_re = re.compile('FL[^\d]*(\d)')
+    fl_re = re.compile(r'FL[^\d]*(\d)')
     
     @staticmethod
     def process_re(cell_contents):
@@ -379,7 +381,7 @@ class FlammableLiquidHazard():
 class FlammableGasHazard():
     human_readable_field = 'Flammable Gas Hazard'
     hazard_field = 'emit_flammable_hazard'
-    fg_re = re.compile('FG[^\d]*(\d)')
+    fg_re = re.compile(r'FG[^\d]*(\d)')
     
     @staticmethod
     def process_re(cell_contents):

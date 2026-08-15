@@ -418,7 +418,7 @@ class MSDSParser:
         """解析第十四部分：运输信息"""
         result = {}
         patterns = {
-            "UN编号": [r"UN[号\s]*[：:]\s*([A-Z]{2,4}\d{4})", r"UN\s*No[：:]\s*([A-Z]{2,4}\d{4})"],
+            "UN编号": [r"UN[号\s]*[：:\s]*(\d{4,5})", r"UN\s*No[.:\s]*(\d{4,5})"],
             "运输分类": [r"运输分类[：:]\s*(.+)", r"Transport\s*Classification[：:]\s*(.+)"],
             "包装组": [r"包装组[：:]\s*(.+)", r"Packing\s*Group[：:]\s*(.+)"],
         }

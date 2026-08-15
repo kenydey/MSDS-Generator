@@ -115,6 +115,7 @@ class ProductExportItem:
     revision: str
     company: str = ""
     product_id: str = ""
+    ghs_source: str = ""
     files: Dict[str, Path] = field(default_factory=dict)
     skipped: Dict[str, str] = field(default_factory=dict)
     errors: Dict[str, str] = field(default_factory=dict)
@@ -282,11 +283,11 @@ def export_ghs_for_msds(
     path: Path,
     template_id: Optional[str] = None,
     element_visibility: Optional[Dict[str, bool]] = None,
-) -> Path:
-    from src.ghs_batch_exporter import render_ghs_label_pdf_from_msds_record
+) -> Tuple[Path, str]:
+    from src.ghs_batch_exporter import render_ghs_label_pdf_for_msds
 
     path = _unique_path(path)
-    ok = render_ghs_label_pdf_from_msds_record(
+    ok, source = render_ghs_label_pdf_for_msds(
         rec,
         path,
         template_id=template_id,
@@ -294,7 +295,7 @@ def export_ghs_for_msds(
     )
     if not ok:
         raise RuntimeError("GHS 标签 PDF 导出失败")
-    return path
+    return path, source
 
 
 def _msds_output_name(rec: Dict, fmt: str) -> str:
@@ -424,7 +425,9 @@ def _export_product_delivery(
                     msds_rec.get("版本号") or key.version,
                 )
                 out = product_dir / ghs_name
-                item.files["ghs"] = export_ghs_for_msds(msds_rec, out, options.ghs_template_id)
+                ghs_path, ghs_source = export_ghs_for_msds(msds_rec, out, options.ghs_template_id)
+                item.files["ghs"] = ghs_path
+                item.ghs_source = ghs_source
             except Exception as e:
                 item.errors["ghs"] = str(e)
 
@@ -444,6 +447,7 @@ def _export_flat_record(
         company=key.company,
         product_id=key.product_id,
     )
+    out_dir = Path(options.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     msds_rec = resolve_msds_record(key, msds_db) if key.source == "msds" else None
@@ -470,7 +474,6 @@ def _export_flat_record(
                 target_tds = resolve_tds_for_msds(msds_rec, tds_db)
                 if not target_tds:
                     item.skipped["tds"] = "未找到匹配 TDS"
-                    continue
             if target_tds:
                 try:
                     out = out_dir / _tds_output_name(target_tds, fmt)
@@ -485,7 +488,9 @@ def _export_flat_record(
                     msds_rec.get("版本号") or key.version,
                 )
                 out = out_dir / ghs_name
-                item.files["ghs"] = export_ghs_for_msds(msds_rec, out, options.ghs_template_id)
+                ghs_path, ghs_source = export_ghs_for_msds(msds_rec, out, options.ghs_template_id)
+                item.files["ghs"] = ghs_path
+                item.ghs_source = ghs_source
             except Exception as e:
                 item.errors["ghs"] = str(e)
 

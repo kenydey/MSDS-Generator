@@ -16,22 +16,21 @@ StatusLevel = Literal["ok", "warn", "error"]
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _DB_FOLDER = _PROJECT_ROOT / "chemical_database"
 
-_CORE_PACKAGES = [
-    "PySide6",
-    "reportlab",
-    "docx",
-    "pdfplumber",
-    "pandas",
-    "requests",
-    "dotenv",
-]
+_CORE_PACKAGE_SPECS = {
+    "PySide6": "PySide6>=6.5.0",
+    "reportlab": "reportlab>=3.6.0",
+    "docx": "python-docx>=0.8.11",
+    "pdfplumber": "pdfplumber>=0.10.0",
+    "pandas": "pandas>=2.0.0",
+    "requests": "requests>=2.31.0",
+    "dotenv": "python-dotenv>=1.0.0",
+}
 
-_OPTIONAL_PACKAGES = [
+_OPTIONAL_PACKAGE_SPECS = [
     ("camelot", "camelot"),
-    ("ghostscript", None),
+    ("PyMuPDF", "PyMuPDF>=1.23.0"),
     ("NodeGraphQt", "NodeGraphQt"),
-    ("pytesseract", "pytesseract"),
-    ("fitz", "PyMuPDF"),
+    ("pytesseract", "pytesseract>=0.3.10"),
 ]
 
 _KEY_JSON_FILES = [
@@ -82,33 +81,51 @@ def _module_installed(module_name: str) -> bool:
 
 def _check_packages() -> List[HealthCheckItem]:
     items: List[HealthCheckItem] = []
-    for pkg in _CORE_PACKAGES:
-        mod = "docx" if pkg == "docx" else pkg
-        if _module_installed(mod):
-            items.append(HealthCheckItem(f"pkg_{pkg}", f"核心包 {pkg}", "ok", "已安装"))
+    try:
+        from src.dependency_manager import check_package_installed
+    except ImportError:
+        check_package_installed = None
+
+    for label, spec in _CORE_PACKAGE_SPECS.items():
+        installed = False
+        if check_package_installed:
+            installed = check_package_installed(spec, use_cache=False)
+        else:
+            mod = "docx" if label == "docx" else ("dotenv" if label == "dotenv" else label)
+            installed = _module_installed(mod)
+        pip_name = spec.split(">=")[0]
+        if installed:
+            items.append(HealthCheckItem(f"pkg_{label}", f"核心包 {label}", "ok", "已安装"))
         else:
             items.append(HealthCheckItem(
-                f"pkg_{pkg}", f"核心包 {pkg}", "error", "未安装",
-                f"pip install {pkg if pkg != 'docx' else 'python-docx'}",
+                f"pkg_{label}", f"核心包 {label}", "error", "未安装",
+                f"pip install {pip_name}",
             ))
-    for label, mod in _OPTIONAL_PACKAGES:
-        if label == "ghostscript":
-            found = shutil.which("gswin64c") or shutil.which("gs") or shutil.which("gswin32c")
-            if found:
-                items.append(HealthCheckItem("opt_ghostscript", "Ghostscript", "ok", found))
-            else:
-                items.append(HealthCheckItem(
-                    "opt_ghostscript", "Ghostscript", "warn", "未检测到可执行文件",
-                    "PDF 表格提取可能降级；可安装 Ghostscript 并加入 PATH",
-                ))
-            continue
-        mod_name = mod or label
-        if _module_installed(mod_name):
+
+    # Ghostscript 可执行文件检测
+    found = shutil.which("gswin64c") or shutil.which("gs") or shutil.which("gswin32c")
+    if found:
+        items.append(HealthCheckItem("opt_ghostscript", "Ghostscript", "ok", found))
+    else:
+        items.append(HealthCheckItem(
+            "opt_ghostscript", "Ghostscript", "warn", "未检测到可执行文件",
+            "PDF 表格提取可能降级；可安装 Ghostscript 并加入 PATH",
+        ))
+
+    for label, spec in _OPTIONAL_PACKAGE_SPECS:
+        installed = False
+        if check_package_installed:
+            installed = check_package_installed(spec, use_cache=False)
+        else:
+            mod = "fitz" if label == "PyMuPDF" else label
+            installed = _module_installed(mod)
+        pip_name = spec.split(">=")[0]
+        if installed:
             items.append(HealthCheckItem(f"opt_{label}", f"可选包 {label}", "ok", "已安装"))
         else:
             items.append(HealthCheckItem(
                 f"opt_{label}", f"可选包 {label}", "warn", "未安装",
-                f"部分功能将降级；可选 pip install {label}",
+                f"部分功能将降级；可选 pip install {pip_name}",
             ))
     return items
 

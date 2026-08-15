@@ -117,7 +117,7 @@ class LabelExporter:
                 # QPdfWriter 在某些 PySide6 版本/环境中不可用时，走 reportlab 兜底
                 return self._export_pdf_fallback_reportlab_image(scene, path, dpi)
 
-            from PySide6.QtCore import QPageSize, QSizeF
+            from PySide6.QtCore import QPageSize, QSizeF, QMarginsF
             writer = QPdfWriter(path)
             writer.setPageSize(
                 QPageSize(
@@ -128,7 +128,7 @@ class LabelExporter:
             writer.setResolution(int(dpi))
 
             layout = writer.pageLayout()
-            layout.setMargins(0, 0, 0, 0)
+            layout.setMargins(QMarginsF(0, 0, 0, 0))
             writer.setPageLayout(layout)
 
             painter = QPainter(writer)

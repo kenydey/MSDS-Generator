@@ -451,10 +451,10 @@ def _calculate_aquatic_chronic_classification(
         return "Aquatic Chronic 1", chronic_1_sum, chronic_1_sum, chronic_2_sum, chronic_3_sum
     elif w2 >= 25.0:
         log.append(f"  判定结果: Aquatic Chronic 2 (10×C1+C2={w2:.2f}% ≥ 25%)")
-        return "Aquatic Chronic 2", chronic_2_sum, chronic_1_sum, chronic_2_sum, chronic_3_sum
+        return "Aquatic Chronic 2", w2, chronic_1_sum, chronic_2_sum, chronic_3_sum
     elif w3 >= 25.0:
         log.append(f"  判定结果: Aquatic Chronic 3 (100×C1+10×C2+C3={w3:.2f}% ≥ 25%)")
-        return "Aquatic Chronic 3", chronic_3_sum, chronic_1_sum, chronic_2_sum, chronic_3_sum
+        return "Aquatic Chronic 3", w3, chronic_1_sum, chronic_2_sum, chronic_3_sum
     
     log.append(f"  判定结果: 无水生环境慢性危害分类 (加权和均 < 25%)")
     return None, sum_cm, chronic_1_sum, chronic_2_sum, chronic_3_sum
