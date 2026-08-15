@@ -52,6 +52,9 @@ class GHSGraphicsItem:
 
 
 def _constrain_item_position_change(item, change, value):
+    # clamp_position_to_border 内部会 setPos 测量包围盒，需跳过防止递归
+    if getattr(item, "_ghs_clamping", False):
+        return value
     if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange and isinstance(value, QPointF):
         try:
             from .border_layout import clamp_position_to_border
