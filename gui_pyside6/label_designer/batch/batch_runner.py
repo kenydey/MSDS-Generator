@@ -180,7 +180,8 @@ def run_batch(graph) -> Optional[Tuple[bool, str]]:
 
     try:
         from src.msds_database import record_to_form_data
-        from .batch_scene_renderer import render_batch_label_pdf
+        from src.label_database import LabelDatabase
+        from src.ghs_batch_exporter import render_ghs_label_pdf_for_msds
     except ImportError as e:
         return (False, f"导入失败：{e}")
 
@@ -192,7 +193,10 @@ def run_batch(graph) -> Optional[Tuple[bool, str]]:
         except Exception:
             pass
 
+    label_db = LabelDatabase()
     success_count = 0
+    label_db_count = 0
+    template_count = 0
     failed: List[str] = []
     date_str = datetime.now().strftime("%Y%m%d")
 
@@ -203,13 +207,19 @@ def run_batch(graph) -> Optional[Tuple[bool, str]]:
             version = form_data.get("version") or "1.0"
             filename = _make_output_filename(product_name, version, date_str)
             out_path = str(Path(output_dir) / filename)
-            if render_batch_label_pdf(
-                form_data,
-                tid,
+            ok, source = render_ghs_label_pdf_for_msds(
+                rec,
                 out_path,
+                template_id=tid,
                 element_visibility=element_visibility,
-            ):
+                label_db=label_db,
+            )
+            if ok:
                 success_count += 1
+                if source == "label_db":
+                    label_db_count += 1
+                else:
+                    template_count += 1
             else:
                 failed.append(f"{product_name} {version}")
         except Exception as e:
@@ -218,6 +228,7 @@ def run_batch(graph) -> Optional[Tuple[bool, str]]:
     if failed:
         return (
             True,
-            f"完成。成功 {success_count} 个，失败 {len(failed)} 个。\n失败：{failed[:5]}{'...' if len(failed)>5 else ''}",
+            f"完成。成功 {success_count} 个（标签库 {label_db_count}，模板 {template_count}），"
+            f"失败 {len(failed)} 个。\n失败：{failed[:5]}{'...' if len(failed)>5 else ''}",
         )
-    return (True, f"成功生成 {success_count} 个 GHS 标签。")
+    return (True, f"成功生成 {success_count} 个 GHS 标签（标签库 {label_db_count}，模板 {template_count}）。")

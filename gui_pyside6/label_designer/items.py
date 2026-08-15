@@ -98,8 +98,14 @@ class GHSTextItem(QGraphicsTextItem, GHSGraphicsItem):
         self._user_font: Optional[QFont] = None
         self._custom_content: Optional[str] = None
         self._show_role_label: bool = True
+        try:
+            from .border_layout import infer_layout_mode
+            self._layout_mode = infer_layout_mode(self._role)
+        except ImportError:
+            self._layout_mode = "full"
         self.setFlag(QGraphicsTextItem.GraphicsItemFlag.ItemIsMovable)
         self.setFlag(QGraphicsTextItem.GraphicsItemFlag.ItemIsSelectable)
+        self.setFlag(QGraphicsTextItem.GraphicsItemFlag.ItemSendsGeometryChanges)
         self.setDefaultTextColor(QColor(0, 0, 0))
         self.setFont(self.font())
 
@@ -178,10 +184,29 @@ class GHSTextItem(QGraphicsTextItem, GHSGraphicsItem):
             apply_display_content_to_item(self, txt)
             self._user_font = dlg.get_font()
             apply_text_item_font(self, self._user_font)
-            new_x = dlg.compute_pos_x(self.boundingRect().width())
-            self.setPos(new_x, self.pos().y())
-            from .border_layout import clamp_item_to_border
-            clamp_item_to_border(self)
+            from .border_layout import (
+                clamp_item_to_border,
+                inner_content_rect_scene,
+                compute_alignment_x_px,
+                _effective_content_width_px,
+                is_compact_text_item,
+                ALIGN_MARGIN_MM,
+            )
+            inner = inner_content_rect_scene(scene)
+            if is_compact_text_item(self):
+                clamp_item_to_border(self)
+            else:
+                eff_w = _effective_content_width_px(self, inner.right())
+                new_x = compute_alignment_x_px(
+                    inner.left(),
+                    inner.width(),
+                    eff_w,
+                    self._text_pos_align,
+                    ALIGN_MARGIN_MM,
+                    mm_to_px,
+                )
+                self.setPos(new_x, self.pos().y())
+                clamp_item_to_border(self)
             self.update()
         event.accept()
 
@@ -199,6 +224,7 @@ class GHSPictogramItem(QGraphicsPixmapItem, GHSGraphicsItem):
         self._size_mm = 25.0
         self.setFlag(QGraphicsPixmapItem.GraphicsItemFlag.ItemIsMovable)
         self.setFlag(QGraphicsPixmapItem.GraphicsItemFlag.ItemIsSelectable)
+        self.setFlag(QGraphicsPixmapItem.GraphicsItemFlag.ItemSendsGeometryChanges)
         self._load_pixmap()
 
     def _load_pixmap(self) -> None:
@@ -287,6 +313,7 @@ class GHSQRCodeItem(QGraphicsPixmapItem, GHSGraphicsItem):
         self._qr_size_mm = 15.0
         self.setFlag(QGraphicsPixmapItem.GraphicsItemFlag.ItemIsMovable)
         self.setFlag(QGraphicsPixmapItem.GraphicsItemFlag.ItemIsSelectable)
+        self.setFlag(QGraphicsPixmapItem.GraphicsItemFlag.ItemSendsGeometryChanges)
         self._regenerate_qr()
 
     def _regenerate_qr(self) -> None:
@@ -349,6 +376,7 @@ class GHSLogoItem(QGraphicsPixmapItem, GHSGraphicsItem):
         self._logo_size_mm = 14.0
         self.setFlag(QGraphicsPixmapItem.GraphicsItemFlag.ItemIsMovable)
         self.setFlag(QGraphicsPixmapItem.GraphicsItemFlag.ItemIsSelectable)
+        self.setFlag(QGraphicsPixmapItem.GraphicsItemFlag.ItemSendsGeometryChanges)
         self._load_logo()
 
     def _load_logo(self) -> None:
@@ -402,6 +430,7 @@ class GHSImageItem(QGraphicsPixmapItem, GHSGraphicsItem):
         self._size_mm = 30.0
         self.setFlag(QGraphicsPixmapItem.GraphicsItemFlag.ItemIsMovable)
         self.setFlag(QGraphicsPixmapItem.GraphicsItemFlag.ItemIsSelectable)
+        self.setFlag(QGraphicsPixmapItem.GraphicsItemFlag.ItemSendsGeometryChanges)
         self._load_pixmap()
 
     def _load_pixmap(self) -> None:
@@ -456,6 +485,7 @@ class GHSDividerItem(QGraphicsRectItem, GHSGraphicsItem):
         self._is_horizontal = bool(is_horizontal)
         self.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIsMovable)
         self.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIsSelectable)
+        self.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemSendsGeometryChanges)
         self.setPen(QPen(QColor(0, 0, 0), 1))
         self.setBrush(QBrush(QColor(0, 0, 0)))
         self._update_rect()
@@ -585,7 +615,7 @@ class GHSBorderItem(QGraphicsRectItem, GHSGraphicsItem):
             self.set_content_size_mm(content_w, content_h)
         if scene is not None:
             from .border_layout import reflow_scene_after_border_change
-            reflow_scene_after_border_change(scene)
+            reflow_scene_after_border_change(scene, reflow_text_widths=True)
 
     def mouseDoubleClickEvent(self, event):
         self._open_settings_dialog()

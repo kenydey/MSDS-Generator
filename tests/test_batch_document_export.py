@@ -137,7 +137,7 @@ def test_delivery_only_msds_ghs(mock_ghs, mock_msds, mock_tds, tmp_path):
         "revision": rec.get("修订日期"),
     }
     mock_msds.side_effect = lambda r, p, f: _fake_write(p, b"msds")
-    mock_ghs.side_effect = lambda r, p, tid=None, **kw: _fake_write(p, b"ghs")
+    mock_ghs.side_effect = lambda r, p, tid=None, **kw: (_fake_write(p, b"ghs"), "template")
 
     options = BatchExportOptions(
         output_dir=tmp_path / "pkg",
@@ -208,7 +208,7 @@ def test_delivery_all_three_types(mock_msds, mock_tds, mock_ghs, tmp_path):
     }
     mock_msds.side_effect = lambda r, p, f: _fake_write(p, b"msds")
     mock_tds.side_effect = lambda r, p, f: _fake_write(p, b"tds")
-    mock_ghs.side_effect = lambda r, p, tid=None, **kw: _fake_write(p, b"ghs")
+    mock_ghs.side_effect = lambda r, p, tid=None, **kw: (_fake_write(p, b"ghs"), "template")
 
     options = BatchExportOptions(
         output_dir=tmp_path / "pkg3",

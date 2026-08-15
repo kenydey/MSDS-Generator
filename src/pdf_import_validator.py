@@ -329,7 +329,9 @@ class PDFImportValidator:
         
         if 3 in sections:
             section3_fields = sections[3].get("fields", {})
-            ingredients = section3_fields.get("ingredients", [])
+            # 成分列表实际存放在顶层 import_data["ingredients"]（见 _preview_dict_to_import_data），
+            # 而非 sections[3]["fields"]["ingredients"]。
+            ingredients = import_data.get("ingredients") or section3_fields.get("ingredients", [])
             if isinstance(ingredients, list):
                 for ing in ingredients:
                     if isinstance(ing, dict):

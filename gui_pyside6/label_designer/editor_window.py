@@ -6,7 +6,6 @@ GHS 标签设计器 - 主编辑器窗口
 from __future__ import annotations
 
 import json
-import time
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -33,9 +32,10 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QDoubleSpinBox,
     QFormLayout,
+    QMenu,
 )
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QCloseEvent, QFont, QColor, QDrag, QTransform
+from PySide6.QtGui import QCloseEvent, QFont, QColor, QDrag, QTransform, QKeySequence, QAction
 
 from .canvas import LabelScene, LabelView
 from .items import (
@@ -75,26 +75,6 @@ LABEL_SIZE_PRESETS = {
 CUSTOM_SIZE_KEY = "自定义"
 
 
-def _agent_debug_log(message: str, hypothesis_id: str, data: dict, location: str = "") -> None:
-    # #region agent log
-    try:
-        entry = {
-            "sessionId": "2618a8",
-            "timestamp": int(time.time() * 1000),
-            "location": location or "editor_window.py",
-            "message": message,
-            "data": data,
-            "hypothesisId": hypothesis_id,
-            "runId": "exit-debug",
-        }
-        log_path = Path(__file__).resolve().parent.parent.parent / "debug-2618a8.log"
-        with open(log_path, "a", encoding="utf-8") as f:
-            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    except Exception:
-        pass
-    # #endregion
-
-
 class ToolListWidget(QListWidget):
     """可拖拽的工具列表"""
 
@@ -130,6 +110,10 @@ class LabelDesignerWindow(QMainWindow):
         self._default_font_family = "微软雅黑"
         self._default_font_size = 10
         self._closing = False
+        self._current_label_file: Optional[Path] = None
+        self._label_dirty = False
+        self._zoom_slider: Optional[QSlider] = None
+        self._zoom_label: Optional[QLabel] = None
 
         w, h = LABEL_SIZE_PRESETS.get("105x148mm", (105, 148))
         self._scene = LabelScene(label_width_mm=w, label_height_mm=h)
@@ -147,21 +131,31 @@ class LabelDesignerWindow(QMainWindow):
         else:
             apply_default_layout(self._scene, self._form_data_for_layout())
 
+        if self._msds_main_window and hasattr(self._msds_main_window, "get_label_designer_form_data"):
+            try:
+                self._on_sync_current_msds_label(silent=True)
+            except Exception:
+                pass
+
+        if self._msds_main_window is not None:
+            self._msds_main_window._label_designer_window = self
+
+        self._build_menu_bar()
+        self._update_window_title()
+
     def closeEvent(self, event: QCloseEvent) -> None:
+        if not self._confirm_discard_dirty("关闭设计器"):
+            event.ignore()
+            return
         self._closing = True
-        # #region agent log
-        _agent_debug_log("closeEvent start", "H-B", {}, "editor_window.closeEvent")
-        # #endregion
         self._sync_manual_fields_to_main_window()
+        mw = self._msds_main_window
+        if mw is not None and getattr(mw, "_label_designer_window", None) is self:
+            mw._label_designer_window = None
         try:
             self._scene.selectionChanged.disconnect(self._on_selection_changed)
-            # #region agent log
-            _agent_debug_log("selectionChanged disconnected", "H-B", {}, "editor_window.closeEvent")
-            # #endregion
-        except (TypeError, RuntimeError) as e:
-            # #region agent log
-            _agent_debug_log("disconnect failed", "H-B", {"error": str(e)}, "editor_window.closeEvent")
-            # #endregion
+        except (TypeError, RuntimeError):
+            pass
         super().closeEvent(event)
 
     def _scene_is_usable(self) -> bool:
@@ -187,6 +181,271 @@ class LabelDesignerWindow(QMainWindow):
         fd = dict(self._form_data)
         fd.setdefault("productName", fd.get("productName") or "产品名称")
         return fd
+
+    def _mark_dirty(self) -> None:
+        if getattr(self, "_closing", False):
+            return
+        self._label_dirty = True
+        self._update_window_title()
+
+    def _mark_clean(self) -> None:
+        self._label_dirty = False
+        self._update_window_title()
+
+    def _is_label_dirty(self) -> bool:
+        return bool(self._label_dirty)
+
+    def _confirm_discard_dirty(self, action: str = "继续") -> bool:
+        if not self._is_label_dirty():
+            return True
+        reply = QMessageBox.question(
+            self,
+            "未保存的更改",
+            f"当前标签尚未保存，确定要{action}吗？",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        return reply == QMessageBox.StandardButton.Yes
+
+    def _update_window_title(self) -> None:
+        name = "GHS 标签设计器"
+        if self._current_label_file:
+            name = f"{self._current_label_file.name} - {name}"
+        if self._is_label_dirty():
+            name = f"* {name}"
+        self.setWindowTitle(name)
+
+    def _build_menu_bar(self) -> None:
+        menubar = self.menuBar()
+
+        label_menu = menubar.addMenu("标签")
+        act_new = QAction("新建空白标签", self)
+        act_new.setShortcut(QKeySequence("Ctrl+N"))
+        act_new.triggered.connect(self._on_new_blank_label)
+        label_menu.addAction(act_new)
+        act_open = QAction("打开标签文件…", self)
+        act_open.setShortcut(QKeySequence("Ctrl+O"))
+        act_open.triggered.connect(self._on_open_label_file)
+        label_menu.addAction(act_open)
+        act_save = QAction("保存标签文件…", self)
+        act_save.setShortcut(QKeySequence("Ctrl+S"))
+        act_save.triggered.connect(self._on_save_label_file)
+        label_menu.addAction(act_save)
+        act_save_as = QAction("另存标签文件…", self)
+        act_save_as.setShortcut(QKeySequence("Ctrl+Shift+S"))
+        act_save_as.triggered.connect(self._on_save_label_file_as)
+        label_menu.addAction(act_save_as)
+        label_menu.addSeparator()
+        act_close = QAction("关闭设计器", self)
+        act_close.setShortcut(QKeySequence("Ctrl+W"))
+        act_close.triggered.connect(self._on_close_designer)
+        label_menu.addAction(act_close)
+
+        output_menu = menubar.addMenu("输出")
+        output_menu.addAction("导出 PDF…", self._on_export_pdf)
+        output_menu.addAction("导出 Word…", self._on_export_word)
+        output_menu.addAction("导出 PNG 图片…", self._on_export_image)
+        output_menu.addSeparator()
+        output_menu.addAction("打印预览…", self._on_print_preview)
+        act_print = QAction("打印…", self)
+        act_print.setShortcut(QKeySequence("Ctrl+P"))
+        act_print.triggered.connect(self._on_print_label)
+        output_menu.addAction(act_print)
+
+        db_menu = menubar.addMenu("标签库")
+        db_menu.addAction("从当前 MSDS 同步", self._on_sync_current_msds_label)
+        db_menu.addAction("打开标签库…", self._on_open_label_database)
+        db_menu.addAction("保存到标签库…", self._on_save_to_label_database)
+
+        tools_menu = menubar.addMenu("工具")
+        tools_menu.addAction("生成二维码", self._on_generate_qr)
+        tools_menu.addAction("保存为 GHS 模板…", self._on_save_template)
+        tools_menu.addAction("批量生成 GHS 标签…", self._on_batch_ghs_labels)
+
+    def _build_view_bar(self, parent_layout: QVBoxLayout) -> None:
+        bar = QHBoxLayout()
+        fit_btn = QPushButton("适应窗口")
+        fit_btn.clicked.connect(self._on_fit_view)
+        bar.addWidget(fit_btn)
+        reset_btn = QPushButton("100%")
+        reset_btn.clicked.connect(self._on_zoom_100)
+        bar.addWidget(reset_btn)
+        bar.addWidget(QLabel("缩放:"))
+        self._zoom_slider = QSlider(Qt.Orientation.Horizontal)
+        self._zoom_slider.setRange(25, 200)
+        self._zoom_slider.setValue(100)
+        self._zoom_slider.setMaximumWidth(160)
+        self._zoom_slider.valueChanged.connect(self._on_zoom_changed)
+        bar.addWidget(self._zoom_slider)
+        self._zoom_label = QLabel("100%")
+        bar.addWidget(self._zoom_label)
+        bar.addStretch()
+        parent_layout.addLayout(bar)
+
+    def _on_zoom_changed(self, value: int) -> None:
+        s = value / 100.0
+        self._view.setTransform(QTransform().scale(s, s))
+        if self._zoom_label:
+            self._zoom_label.setText(f"{value}%")
+
+    def _on_zoom_100(self) -> None:
+        if self._zoom_slider:
+            self._zoom_slider.setValue(100)
+        self._view.setTransform(QTransform())
+
+    def _on_fit_view(self) -> None:
+        self._view.fitInView(
+            self._scene.sceneRect(),
+            Qt.AspectRatioMode.KeepAspectRatio,
+        )
+
+    def _form_data_for_save(self) -> Dict[str, Any]:
+        fd = dict(self._form_data_for_layout())
+        if self._msds_main_window and hasattr(self._msds_main_window, "get_label_designer_form_data"):
+            try:
+                fresh = self._msds_main_window.get_label_designer_form_data() or {}
+                for k, v in fresh.items():
+                    if k not in fd or not fd.get(k):
+                        fd[k] = v
+            except Exception:
+                pass
+        return fd
+
+    def _on_new_blank_label(self) -> None:
+        if not self._confirm_discard_dirty("新建空白标签"):
+            return
+        self._form_data = {
+            "productName": "",
+            "version": "1.0",
+            "revisionDate": "",
+            "sections": {},
+        }
+        w, h = LABEL_SIZE_PRESETS.get("105x148mm", (105, 148))
+        self._scene.clear()
+        self._scene.label_width_mm = w
+        self._scene.label_height_mm = h
+        margin_px = 20
+        mm = self._scene.mm_to_px
+        self._scene.setSceneRect(
+            -margin_px,
+            -margin_px,
+            w * mm + margin_px * 2,
+            h * mm + margin_px * 2,
+        )
+        self._scene.set_form_data(self._form_data_for_layout())
+        self._sync_size_combo_to_scene(w, h)
+        if hasattr(self, "_toolbox"):
+            toolbox = self._toolbox
+            for row in range(toolbox.count()):
+                item = toolbox.item(row)
+                if item:
+                    toolbox.blockSignals(True)
+                    item.setCheckState(Qt.CheckState.Checked)
+                    toolbox.blockSignals(False)
+        self._item_display.set_form_data(self._form_data_for_layout())
+        self._current_label_file = None
+        self._mark_dirty()
+        self._scene.update()
+        if self._view:
+            self._view.viewport().update()
+
+    def _on_open_label_file(self) -> None:
+        if not self._confirm_discard_dirty("打开其他标签文件"):
+            return
+        try:
+            from src.last_path_helper import get_last_file_dir, set_last_file_dir
+        except ImportError:
+            get_last_file_dir = lambda: ""
+            set_last_file_dir = lambda _: None
+        initial = get_last_file_dir() or ""
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            "打开标签文件",
+            initial,
+            "JSON (*.json);;All (*.*)",
+        )
+        if not path:
+            return
+        try:
+            from .label_file_io import load_label_record_from_path
+
+            record = load_label_record_from_path(path)
+            self.load_label_record(record)
+            self._current_label_file = Path(path)
+            self._mark_clean()
+            set_last_file_dir(path)
+            QMessageBox.information(self, "成功", "已加载标签文件")
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"打开失败：{e}")
+
+    def _on_save_label_file(self) -> None:
+        if self._current_label_file:
+            self._save_label_file_to_path(self._current_label_file)
+            return
+        self._on_save_label_file_as()
+
+    def _on_save_label_file_as(self) -> None:
+        try:
+            from src.last_path_helper import get_last_file_dir, set_last_file_dir
+        except ImportError:
+            get_last_file_dir = lambda: ""
+            set_last_file_dir = lambda _: None
+        initial = str(self._current_label_file.parent) if self._current_label_file else get_last_file_dir()
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "保存标签文件",
+            initial,
+            "JSON (*.json);;All (*.*)",
+        )
+        if not path:
+            return
+        if not path.lower().endswith(".json"):
+            path += ".json"
+        self._save_label_file_to_path(Path(path))
+        set_last_file_dir(path)
+
+    def _save_label_file_to_path(self, path: Path) -> None:
+        from .items import GHSBorderItem
+        from .label_file_io import export_label_record_to_path
+
+        items = [i for i in self._scene.items() if not isinstance(i, GHSBorderItem)]
+        if not items:
+            QMessageBox.warning(self, "提示", "画布为空，无法保存。")
+            return
+        try:
+            fd = self._form_data_for_save()
+            product = (fd.get("productName") or "").strip()
+            export_label_record_to_path(
+                self._scene,
+                fd,
+                path,
+                label_name=product or "标签",
+            )
+            self._current_label_file = Path(path)
+            self._mark_clean()
+            QMessageBox.information(self, "成功", f"已保存：{path}")
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"保存失败：{e}")
+
+    def _on_close_designer(self) -> None:
+        self.close()
+
+    def _on_print_preview(self) -> None:
+        try:
+            from .label_printer import print_scene
+
+            print_scene(self._scene, self, preview=True)
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"打印预览失败：{e}")
+
+    def _on_print_label(self) -> None:
+        try:
+            from .label_printer import print_scene
+
+            if print_scene(self._scene, self, preview=False):
+                QMessageBox.information(self, "成功", "已发送到打印机")
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"打印失败：{e}")
 
     def _build_ui(self):
         central = QWidget()
@@ -238,47 +497,7 @@ class LabelDesignerWindow(QMainWindow):
         design_layout = QVBoxLayout(design)
         design_layout.setContentsMargins(0, 0, 0, 0)
 
-        toolbar = QHBoxLayout()
-        toolbar.addWidget(QLabel("缩放:"))
-        zoom_slider = QSlider(Qt.Orientation.Horizontal)
-        zoom_slider.setRange(25, 200)
-        zoom_slider.setValue(100)
-        def _on_zoom(v):
-            s = v / 100.0
-            self._view.setTransform(QTransform().scale(s, s))
-        zoom_slider.valueChanged.connect(_on_zoom)
-        toolbar.addWidget(zoom_slider)
-        toolbar.addWidget(QLabel("100%"))
-
-        sync_btn = QPushButton("当前标签")
-        sync_btn.clicked.connect(self._on_sync_current_msds_label)
-        toolbar.addWidget(sync_btn)
-
-        qr_btn = QPushButton("生成二维码")
-        qr_btn.clicked.connect(self._on_generate_qr)
-        toolbar.addWidget(qr_btn)
-
-        export_pdf_btn = QPushButton("导出 PDF")
-        export_pdf_btn.clicked.connect(self._on_export_pdf)
-        toolbar.addWidget(export_pdf_btn)
-
-        export_word_btn = QPushButton("导出 Word")
-        export_word_btn.clicked.connect(self._on_export_word)
-        toolbar.addWidget(export_word_btn)
-
-        export_img_btn = QPushButton("导出图片")
-        export_img_btn.clicked.connect(self._on_export_image)
-        toolbar.addWidget(export_img_btn)
-
-        save_template_btn = QPushButton("保存为模板")
-        save_template_btn.clicked.connect(self._on_save_template)
-        toolbar.addWidget(save_template_btn)
-
-        batch_btn = QPushButton("批量生成GHS标签")
-        batch_btn.clicked.connect(self._on_batch_ghs_labels)
-        toolbar.addWidget(batch_btn)
-
-        design_layout.addLayout(toolbar)
+        self._build_view_bar(design_layout)
         design_layout.addWidget(self._view, 1)
 
         layout.addWidget(design, 1)
@@ -415,6 +634,7 @@ class LabelDesignerWindow(QMainWindow):
                 item.setVisible(True)
                 item.update()
                 break
+        self._mark_dirty()
 
     def _on_tool_item_selected(self):
         item = self._toolbox.currentItem()
@@ -456,7 +676,7 @@ class LabelDesignerWindow(QMainWindow):
             elif typ == "text" and isinstance(item, GHSTextItem) and item.role == role:
                 item.setVisible(visible)
 
-    def _apply_label_size_mm(self, w_mm: float, h_mm: float) -> None:
+    def _apply_label_size_mm(self, w_mm: float, h_mm: float, *, reflow_text_widths: bool = True) -> None:
         """应用标签宽高（mm）并刷新画布边框与文本宽度。"""
         w_mm = max(10.0, float(w_mm))
         h_mm = max(10.0, float(h_mm))
@@ -474,7 +694,7 @@ class LabelDesignerWindow(QMainWindow):
                 min(border.content_width_mm, w_mm),
                 min(border.content_height_mm, h_mm),
             )
-        reflow_scene_after_border_change(self._scene)
+        reflow_scene_after_border_change(self._scene, reflow_text_widths=reflow_text_widths)
 
     def _sync_size_combo_to_scene(self, w_mm: float, h_mm: float) -> None:
         """根据当前场景尺寸同步下拉框与自定义输入框。"""
@@ -570,6 +790,136 @@ class LabelDesignerWindow(QMainWindow):
         """只更新与 MSDS 绑定的图元内容，尽量不动用户的布局/位置。"""
         apply_form_data_to_scene(self._scene, form_data, respect_custom_content=True)
 
+    def load_label_record(self, record: Dict[str, Any]) -> None:
+        """从标签数据库记录或 JSON 文件记录恢复画布。"""
+        from src.label_database import label_record_assets_dir
+
+        data = record.get("scene") or {}
+        if not data:
+            raise ValueError("标签记录缺少 scene 数据")
+        resolved = str(record.get("_resolved_assets_dir") or "").strip()
+        if resolved:
+            assets_dir = Path(resolved)
+        else:
+            assets_dir = label_record_assets_dir(record)
+        fd = self._form_data_for_layout()
+        manual = data.get("manual_fields") or {}
+        if manual:
+            fd = {**fd, **manual}
+            self._form_data.update(manual)
+        product = str(record.get("产品名称") or "").strip()
+        if product:
+            fd["productName"] = product
+            self._form_data["productName"] = product
+        from .template_serializer import load_scene_from_dict
+
+        load_scene_from_dict(
+            self._scene,
+            data,
+            template_dir=assets_dir if assets_dir.exists() else None,
+            form_data=fd,
+        )
+        ensure_missing_text_roles(self._scene, fd)
+        self._restore_toolbox_visibility(data.get("toolbox_visibility"))
+        if hasattr(self, "_show_field_names_check") and self._show_field_names_check is not None:
+            self._show_field_names_check.setChecked(getattr(self._scene, "show_field_names", True))
+        self._sync_size_combo_to_scene(self._scene.label_width_mm, self._scene.label_height_mm)
+        self._item_display.set_form_data(self._form_data_for_layout())
+        self._scene.update()
+        if hasattr(self, "_view") and self._view:
+            self._view.viewport().update()
+        self._mark_dirty()
+
+    def _on_open_label_database(self):
+        try:
+            from gui_pyside6.dialogs.label_db_dialog import LabelDbDialog
+
+            dlg = LabelDbDialog(self, main_window=self._msds_main_window, label_editor=self)
+            dlg.exec()
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"打开标签数据库失败：{e}")
+
+    def _on_save_to_label_database(self):
+        try:
+            from src.label_database import LabelDatabase, build_label_record_from_scene
+        except ImportError:
+            QMessageBox.critical(self, "错误", "标签数据库模块不可用。")
+            return
+
+        from .items import GHSBorderItem
+
+        items = [i for i in self._scene.items() if not isinstance(i, GHSBorderItem)]
+        if not items:
+            QMessageBox.warning(self, "提示", "画布为空，无法保存。")
+            return
+
+        fd = dict(self._form_data_for_layout())
+        if self._msds_main_window and hasattr(self._msds_main_window, "get_label_designer_form_data"):
+            try:
+                fresh = self._msds_main_window.get_label_designer_form_data() or {}
+                fd.update(fresh)
+            except Exception:
+                pass
+
+        company = ""
+        for item in (fd.get("sections") or {}).get("section1") or []:
+            label = (item.get("label") or "").strip().replace("：", "").replace(":", "")
+            if label in ("公司", "公司名称") and item.get("value"):
+                company = (item.get("value") or "").strip()
+                break
+        product = (fd.get("productName") or "").strip()
+        if not product:
+            QMessageBox.warning(self, "提示", "请先填写产品名称后再保存。")
+            return
+
+        product_id = ""
+        try:
+            from src.product_linkage import ensure_product_id_on_save
+
+            ok, product_id, err = ensure_product_id_on_save(company, product)
+            if not ok:
+                QMessageBox.warning(self, "提示", err)
+                return
+        except ImportError:
+            pass
+
+        if product_id:
+            fd["产品ID"] = product_id
+            try:
+                from src.product_archive import ProductArchive
+
+                info = ProductArchive().get_by_id(product_id)
+                if info:
+                    fd["产品类别"] = info.get("产品类别") or ""
+                    fd["MYH产品编号"] = info.get("MYH产品编号") or ""
+            except ImportError:
+                pass
+
+        label_name, ok = QInputDialog.getText(
+            self,
+            "保存到标签数据库",
+            "标签备注名称（可选）：",
+            text=f"{product} 标签",
+        )
+        if not ok:
+            return
+
+        try:
+            db = LabelDatabase()
+            rec = build_label_record_from_scene(
+                self._scene,
+                fd,
+                label_name=label_name.strip(),
+                db_folder=db.db_folder,
+            )
+            if product_id:
+                rec["产品ID"] = product_id
+            rid = db.add_record(rec)
+            QMessageBox.information(self, "成功", f"标签已保存到数据库。\n记录 ID：{rid}")
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"保存失败：{e}")
+
+
     def _on_export_pdf(self):
         path, _ = QFileDialog.getSaveFileName(self, "导出 PDF", "", "PDF (*.pdf);;All (*.*)")
         if not path:
@@ -612,8 +962,7 @@ class LabelDesignerWindow(QMainWindow):
         path, _ = QFileDialog.getSaveFileName(self, "导出 Word", "", "Word (*.docx);;All (*.*)")
         if not path:
             return
-        # 导出前先同步当前主窗口 MSDS，避免导出“旧快照/默认标签”
-        self._on_sync_current_msds_label(silent=True)
+        # 导出当前画布所见内容，不触发 MSDS 同步覆盖用户编辑（与 PDF 导出保持一致）
         if self._exporter.export_word(self._scene, path):
             QMessageBox.information(self, "成功", f"已保存：{path}")
         else:
@@ -623,8 +972,7 @@ class LabelDesignerWindow(QMainWindow):
         path, _ = QFileDialog.getSaveFileName(self, "导出图片", "", "PNG (*.png);;All (*.*)")
         if not path:
             return
-        # 导出前先同步当前主窗口 MSDS，避免导出“旧快照/默认标签”
-        self._on_sync_current_msds_label(silent=True)
+        # 导出当前画布所见内容，不触发 MSDS 同步覆盖用户编辑（与 PDF 导出保持一致）
         if self._exporter.export_image(self._scene, path):
             QMessageBox.information(self, "成功", f"已保存：{path}")
         else:
@@ -676,19 +1024,62 @@ class LabelDesignerWindow(QMainWindow):
         result = load_template(template_id)
         data = result.get("data") or {}
         template_dir = result.get("template_dir")
+        fd = self._form_data_for_layout()
+        manual = data.get("manual_fields") or {}
+        if manual:
+            fd = {**fd, **manual}
+            self._form_data.update(manual)
         load_scene_from_dict(
             self._scene,
             data,
             template_dir=template_dir,
-            form_data=self._form_data_for_layout(),
+            form_data=fd,
         )
-        ensure_missing_text_roles(self._scene, self._form_data_for_layout())
+        ensure_missing_text_roles(self._scene, fd)
+        self._restore_toolbox_visibility(data.get("toolbox_visibility"))
         if hasattr(self, "_show_field_names_check") and self._show_field_names_check is not None:
             self._show_field_names_check.setChecked(getattr(self._scene, "show_field_names", True))
         w_mm = self._scene.label_width_mm
         h_mm = self._scene.label_height_mm
         self._sync_size_combo_to_scene(w_mm, h_mm)
-        self._apply_label_size_mm(w_mm, h_mm)
+        self._item_display.set_form_data(self._form_data_for_layout())
+
+    def _restore_toolbox_visibility(self, visibility: Optional[Dict[str, bool]]) -> None:
+        """根据模板恢复工具箱勾选与图元可见性。"""
+        if not visibility or not hasattr(self, "_toolbox"):
+            return
+        toolbox = self._toolbox
+        for row in range(toolbox.count()):
+            item = toolbox.item(row)
+            if item is None:
+                continue
+            data = item.data(Qt.ItemDataRole.UserRole) or {}
+            typ = data.get("type") or ""
+            role = data.get("role") or ""
+            key = role if typ == "text" and role else typ
+            if key == "logo":
+                key = "logo"
+            elif typ == "pictogram":
+                key = "pictogram"
+            elif typ == "qr":
+                key = "qr"
+            if key not in visibility:
+                continue
+            checked = bool(visibility[key])
+            toolbox.blockSignals(True)
+            item.setCheckState(
+                Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
+            )
+            toolbox.blockSignals(False)
+            for scene_item in self._scene.items():
+                if typ == "logo" and isinstance(scene_item, GHSLogoItem):
+                    scene_item.setVisible(checked)
+                elif typ == "pictogram" and isinstance(scene_item, GHSPictogramItem):
+                    scene_item.setVisible(checked)
+                elif typ == "qr" and isinstance(scene_item, GHSQRCodeItem):
+                    scene_item.setVisible(checked)
+                elif typ == "text" and isinstance(scene_item, GHSTextItem) and scene_item.role == role:
+                    scene_item.setVisible(checked)
 
     def _on_load_template(self, template_id: str):
         from .items import GHSBorderItem
@@ -792,22 +1183,11 @@ class LabelDesignerWindow(QMainWindow):
         self._scene.update()
 
     def _on_selection_changed(self):
-        # #region agent log
-        _agent_debug_log(
-            "selectionChanged fired",
-            "H-A",
-            {"closing": getattr(self, "_closing", False), "scene_usable": self._scene_is_usable()},
-            "editor_window._on_selection_changed",
-        )
-        # #endregion
         if not self._scene_is_usable():
             return
         try:
             sel = [i for i in self._scene.selectedItems() if isinstance(i, GHSTextItem)]
-        except RuntimeError as e:
-            # #region agent log
-            _agent_debug_log("selectedItems failed", "H-A", {"error": str(e)}, "editor_window._on_selection_changed")
-            # #endregion
+        except RuntimeError:
             return
         self._batch_grp.setVisible(len(sel) >= 2)
 

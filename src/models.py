@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 
 @dataclass
@@ -273,11 +273,25 @@ class GHSHazardInput:
                     return _GHS_CLASS_TO_CATEGORY.get(g, g.replace(prefix, "").strip() or "")
             return ""
 
-        acute_oral = _cat("Acute Tox.")
-        acute_dermal = acute_oral
-        acute_gases = acute_oral
-        acute_vapors = acute_oral
-        acute_dusts = acute_oral
+        # 急性毒性：按暴露途径分别提取，避免把「经口」分类错误复制到经皮/吸入。
+        def _acute_cat(route_markers: Tuple[str, ...]) -> str:
+            for g in ghs_set:
+                if not g.startswith("Acute Tox."):
+                    continue
+                lower = g.lower()
+                if any(m in lower for m in route_markers):
+                    return _GHS_CLASS_TO_CATEGORY.get(g, g.replace("Acute Tox.", "").strip() or "")
+            return ""
+
+        acute_oral = _acute_cat(("oral", "经口", "吞咽"))
+        acute_dermal = _acute_cat(("dermal", "经皮", "皮肤"))
+        acute_inh = _acute_cat(("inhalation", "吸入", "inhal"))
+        # 无途径标记的 "Acute Tox." 视为经口（多数来源默认）。
+        if not acute_oral and not acute_dermal and not acute_inh:
+            acute_oral = _cat("Acute Tox.")
+        acute_gases = acute_inh
+        acute_vapors = acute_inh
+        acute_dusts = acute_inh
         skin_corr = _cat("Skin Corr.")
         eye_dam = _cat("Eye Dam.") or _cat("Eye Irrit.")
         carc = _cat("Carc.")

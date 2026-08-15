@@ -341,7 +341,7 @@ def fetch_local_chemical_db(identifier: str) -> DataSourceResult:
             ghs_list = []
             if hazard_cat:
                 # 如果危险性类别包含分号或逗号分隔的多个分类，拆分它们
-                for cat in hazard_cat.replace("；", ";").replace("，", ",").split(";"):
+                for cat in re.split(r"[;,]", hazard_cat.replace("；", ";").replace("，", ",")):
                     cat = cat.strip()
                     if cat:
                         ghs_list.append(cat)

@@ -112,7 +112,7 @@ def _finalize_section_fields(
     fields: List[Dict[str, str]],
 ) -> List[Dict[str, Any]]:
     """section4/5：尝试将预格式化文本转为 type=table。"""
-    if section_key != "section4":
+    if section_key not in ("section4", "section5"):
         return fields
     out: List[Dict[str, Any]] = []
     for item in fields:

@@ -334,8 +334,6 @@ def _has_env_hazard_from_raw(raw_data: Optional[Dict[str, Any]], classification:
         c = _ghs_class_upper(ghs_class)
         if "AQUATIC ACUTE 1" in c or "AQUATIC CHRONIC 1" in c:
             return True
-        if "AQUATIC" in c and "水生" in c:
-            return True
         if "危害水生环境-急性危害,类别 1" in ghs_class or "危害水生环境-长期危害,类别 1" in ghs_class:
             return True
     if raw_data:

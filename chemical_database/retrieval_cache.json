@@ -183,100 +183,6 @@
       },
       "ts": "2026-03-25T16:55:39.738441"
     },
-    "1310-73-2": {
-      "data": {
-        "inchi_key": "InChIKey=HEMHJVSKTPXQMS-UHFFFAOYSA-M",
-        "cas_number": "1310-73-2",
-        "name": "sodium  hydroxide;caustic  soda;sodium hydrate",
-        "name_cn": "氢氧化钠",
-        "alias": "苛性钠；烧碱",
-        "hazard_category": "皮肤腐蚀/刺激,类别 1A  严重眼损伤/眼刺激,类别 1",
-        "notes": "",
-        "ghs_classification": "皮肤腐蚀/刺激,类别 1A  严重眼损伤/眼刺激,类别 1",
-        "ghs_classification_list": [
-          "皮肤腐蚀/刺激,类别 1A  严重眼损伤/眼刺激,类别 1"
-        ],
-        "h_codes": [
-          "H300",
-          "H310",
-          "H314",
-          "H330",
-          "H331",
-          "H332",
-          "H318",
-          "H400",
-          "H410",
-          "H411",
-          "H412",
-          "H413",
-          "H220",
-          "H221",
-          "H224",
-          "H225",
-          "H226",
-          "H350",
-          "H350I",
-          "H351",
-          "H340",
-          "H341",
-          "H360",
-          "H360F",
-          "H360D",
-          "H361",
-          "H361F",
-          "H361D",
-          "H373",
-          "H372"
-        ],
-        "p_codes": [
-          "P264",
-          "P270",
-          "P301+P310",
-          "P321",
-          "P405",
-          "P501",
-          "P262",
-          "P322",
-          "P361+P364",
-          "P260",
-          "P271",
-          "P280",
-          "P284",
-          "P302+P352",
-          "P304+P340",
-          "P305+P351+P338",
-          "P310",
-          "P320",
-          "P403+P233",
-          "P301+P330+P331",
-          "P303+P361+P353",
-          "P363",
-          "P273",
-          "P391",
-          "P210",
-          "P377",
-          "P381",
-          "P403",
-          "P233",
-          "P240",
-          "P241",
-          "P242",
-          "P243",
-          "P370+P378",
-          "P403+P235",
-          "P201",
-          "P202",
-          "P281",
-          "P308+P313",
-          "P314"
-        ],
-        "_sources_used": [
-          "本地危险化学品信息表"
-        ],
-        "_cas_number": "1310-73-2"
-      },
-      "ts": "2026-03-25T16:58:26.754417"
-    },
     "68213-23-0": {
       "data": {
         "ghs_classification_list": [],
@@ -303,19 +209,6 @@
       },
       "ts": "2026-03-27T21:09:37.744161"
     },
-    "68439-51-0": {
-      "data": {
-        "ghs_classification_list": [],
-        "ghs_classification": null,
-        "h_codes": [],
-        "p_codes": [],
-        "_sources_used": [
-          "ECHA-CLP"
-        ],
-        "_cas_number": "68439-51-0"
-      },
-      "ts": "2026-03-27T21:09:37.762889"
-    },
     "497-19-8": {
       "data": {
         "inchi_key": "InChIKey=RRQYGDABVATUBZ-UHFFFAOYSA-N",
@@ -330,19 +223,6 @@
       },
       "ts": "2026-03-27T21:18:47.847856"
     },
-    "68154-97-2": {
-      "data": {
-        "ghs_classification_list": [],
-        "ghs_classification": null,
-        "h_codes": [],
-        "p_codes": [],
-        "_sources_used": [
-          "ECHA-CLP"
-        ],
-        "_cas_number": "68154-97-2"
-      },
-      "ts": "2026-04-15T21:59:03.754594"
-    },
     "73138-27-9": {
       "data": {
         "ghs_classification_list": [],
@@ -355,19 +235,6 @@
         "_cas_number": "73138-27-9"
       },
       "ts": "2026-04-15T22:06:30.362745"
-    },
-    "68439-46-3": {
-      "data": {
-        "ghs_classification_list": [],
-        "ghs_classification": null,
-        "h_codes": [],
-        "p_codes": [],
-        "_sources_used": [
-          "ECHA-CLP"
-        ],
-        "_cas_number": "68439-46-3"
-      },
-      "ts": "2026-04-15T22:07:44.935840"
     },
     "94441-92-6": {
       "data": {
@@ -1046,20 +913,6 @@
       },
       "ts": "2026-06-13T22:50:22.294177"
     },
-    "7732-18-5": {
-      "data": {
-        "inchi_key": "InChIKey=XLYOFNOQVPJJNP-UHFFFAOYSA-N",
-        "ghs_classification_list": [],
-        "ghs_classification": null,
-        "h_codes": [],
-        "p_codes": [],
-        "_sources_used": [
-          "ECHA-CLP"
-        ],
-        "_cas_number": "7732-18-5"
-      },
-      "ts": "2026-06-13T22:52:15.592742"
-    },
     "111-76-2": {
       "data": {
         "inchi_key": "InChIKey=POAOYUHQDCAZBD-UHFFFAOYSA-N",
@@ -1158,6 +1011,299 @@
       },
       "ts": "2026-06-13T22:56:42.191882"
     },
+    "7697-37-2": {
+      "data": {
+        "inchi_key": "InChIKey=GRYLNZFGIOXLOG-UHFFFAOYSA-N",
+        "cas_number": "7697-37-2",
+        "name": "Nitric Acid",
+        "name_cn": "硝酸",
+        "alias": "硝酸",
+        "hazard_category": "氧化性液体，类别 3",
+        "notes": "易制爆化学品",
+        "ghs_classification": "氧化性液体，类别 3",
+        "ghs_classification_list": [
+          "氧化性液体,类别 3"
+        ],
+        "h_codes": [
+          "H301",
+          "H311",
+          "H312",
+          "H314",
+          "H330",
+          "H331",
+          "H332",
+          "H401",
+          "H410",
+          "H411",
+          "H412",
+          "H413",
+          "H224",
+          "H225",
+          "H226"
+        ],
+        "p_codes": [
+          "P264",
+          "P270",
+          "P301+P310",
+          "P321",
+          "P405",
+          "P501",
+          "P262",
+          "P280",
+          "P302+P352",
+          "P312",
+          "P322",
+          "P361+P364",
+          "P363",
+          "P260",
+          "P271",
+          "P284",
+          "P304+P340",
+          "P305+P351+P338",
+          "P310",
+          "P320",
+          "P403+P233",
+          "P273",
+          "P391",
+          "P210",
+          "P233",
+          "P240",
+          "P241",
+          "P242",
+          "P243",
+          "P303+P361+P353",
+          "P370+P378",
+          "P403+P235"
+        ],
+        "_sources_used": [
+          "本地危险化学品信息表"
+        ],
+        "_cas_number": "7697-37-2"
+      },
+      "ts": "2026-06-14T12:48:39.081197"
+    },
+    "3179-76-8": {
+      "data": {
+        "inchi_key": "InChIKey=HXLAEGYMDGUSBD-UHFFFAOYSA-N",
+        "ghs_classification_list": [],
+        "ghs_classification": null,
+        "h_codes": [],
+        "p_codes": [],
+        "_sources_used": [
+          "ECHA-CLP"
+        ],
+        "_cas_number": "3179-76-8"
+      },
+      "ts": "2026-06-14T13:06:31.198856"
+    },
+    "143-22-6": {
+      "data": {
+        "inchi_key": "InChIKey=COBPKKZHLDDMTB-UHFFFAOYSA-N",
+        "ghs_classification_list": [],
+        "ghs_classification": null,
+        "h_codes": [],
+        "p_codes": [],
+        "_sources_used": [
+          "ECHA-CLP"
+        ],
+        "_cas_number": "143-22-6"
+      },
+      "ts": "2026-07-27T15:23:25.213358"
+    },
+    "122-99-6": {
+      "data": {
+        "inchi_key": "InChIKey=QCDWFXQBSFUVSP-UHFFFAOYSA-N",
+        "ghs_classification_list": [],
+        "ghs_classification": null,
+        "h_codes": [],
+        "p_codes": [],
+        "_sources_used": [
+          "ECHA-CLP"
+        ],
+        "_cas_number": "122-99-6"
+      },
+      "ts": "2026-07-27T17:04:45.985544"
+    },
+    "68154-97-2": {
+      "data": {
+        "ghs_classification_list": [],
+        "ghs_classification": null,
+        "h_codes": [],
+        "p_codes": [],
+        "_sources_used": [
+          "ECHA-CLP"
+        ],
+        "_cas_number": "68154-97-2"
+      },
+      "ts": "2026-07-30T22:12:49.616234"
+    },
+    "68439-51-0": {
+      "data": {
+        "ghs_classification_list": [],
+        "ghs_classification": null,
+        "h_codes": [],
+        "p_codes": [],
+        "_sources_used": [
+          "ECHA-CLP"
+        ],
+        "_cas_number": "68439-51-0"
+      },
+      "ts": "2026-07-30T22:13:54.141353"
+    },
+    "hmc-12e": {
+      "data": {
+        "_sources_used": [],
+        "_cas_number": "HMC-12E"
+      },
+      "ts": "2026-08-01T15:26:05.422300"
+    },
+    "hmf-5e4p": {
+      "data": {
+        "_sources_used": [],
+        "_cas_number": "HMF-5E4P"
+      },
+      "ts": "2026-08-01T15:26:26.920809"
+    },
+    "ls36": {
+      "data": {
+        "_sources_used": [],
+        "_cas_number": "LS36"
+      },
+      "ts": "2026-08-01T15:26:43.998932"
+    },
+    "fk86": {
+      "data": {
+        "_sources_used": [],
+        "_cas_number": "FK86"
+      },
+      "ts": "2026-08-01T15:49:55.554064"
+    },
+    "68439-46-3": {
+      "data": {
+        "ghs_classification_list": [],
+        "ghs_classification": null,
+        "h_codes": [],
+        "p_codes": [],
+        "_sources_used": [
+          "ECHA-CLP"
+        ],
+        "_cas_number": "68439-46-3"
+      },
+      "ts": "2026-08-01T15:51:14.945913"
+    },
+    "上海铭杰mj-l150": {
+      "data": {
+        "_sources_used": [],
+        "_cas_number": "上海铭杰MJ-L150"
+      },
+      "ts": "2026-08-01T15:54:15.000636"
+    },
+    "1310-73-2": {
+      "data": {
+        "cas_number": "1310-73-2",
+        "name": "sodium  hydroxide;caustic  soda;sodium hydrate",
+        "name_cn": "氢氧化钠",
+        "alias": "苛性钠；烧碱",
+        "hazard_category": "皮肤腐蚀/刺激,类别 1A  严重眼损伤/眼刺激,类别 1",
+        "notes": "",
+        "ghs_classification": "皮肤腐蚀/刺激,类别 1A  严重眼损伤/眼刺激,类别 1",
+        "ghs_classification_list": [
+          "皮肤腐蚀/刺激,类别 1A  严重眼损伤/眼刺激,类别 1"
+        ],
+        "h_codes": [
+          "H300",
+          "H310",
+          "H314",
+          "H330",
+          "H331",
+          "H332",
+          "H318",
+          "H400",
+          "H410",
+          "H411",
+          "H412",
+          "H413",
+          "H220",
+          "H221",
+          "H224",
+          "H225",
+          "H226",
+          "H350",
+          "H350I",
+          "H351",
+          "H340",
+          "H341",
+          "H360",
+          "H360F",
+          "H360D",
+          "H361",
+          "H361F",
+          "H361D",
+          "H373",
+          "H372"
+        ],
+        "p_codes": [
+          "P264",
+          "P270",
+          "P301+P310",
+          "P321",
+          "P405",
+          "P501",
+          "P262",
+          "P322",
+          "P361+P364",
+          "P260",
+          "P271",
+          "P280",
+          "P284",
+          "P302+P352",
+          "P304+P340",
+          "P305+P351+P338",
+          "P310",
+          "P320",
+          "P403+P233",
+          "P301+P330+P331",
+          "P303+P361+P353",
+          "P363",
+          "P273",
+          "P391",
+          "P210",
+          "P377",
+          "P381",
+          "P403",
+          "P233",
+          "P240",
+          "P241",
+          "P242",
+          "P243",
+          "P370+P378",
+          "P403+P235",
+          "P201",
+          "P202",
+          "P281",
+          "P308+P313",
+          "P314"
+        ],
+        "_sources_used": [
+          "本地危险化学品信息表"
+        ],
+        "_cas_number": "1310-73-2"
+      },
+      "ts": "2026-08-07T16:00:46.088702"
+    },
+    "7732-18-5": {
+      "data": {
+        "ghs_classification_list": [],
+        "ghs_classification": null,
+        "h_codes": [],
+        "p_codes": [],
+        "_sources_used": [
+          "ECHA-CLP"
+        ],
+        "_cas_number": "7732-18-5"
+      },
+      "ts": "2026-08-07T16:02:23.248145"
+    },
     "141-43-5": {
       "data": {
         "inchi_key": "InChIKey=HZAXFHJVJLSVMW-UHFFFAOYSA-N",
@@ -1255,92 +1401,7 @@
         ],
         "_cas_number": "141-43-5"
       },
-      "ts": "2026-06-13T22:57:13.964244"
-    },
-    "7697-37-2": {
-      "data": {
-        "inchi_key": "InChIKey=GRYLNZFGIOXLOG-UHFFFAOYSA-N",
-        "cas_number": "7697-37-2",
-        "name": "Nitric Acid",
-        "name_cn": "硝酸",
-        "alias": "硝酸",
-        "hazard_category": "氧化性液体，类别 3",
-        "notes": "易制爆化学品",
-        "ghs_classification": "氧化性液体，类别 3",
-        "ghs_classification_list": [
-          "氧化性液体,类别 3"
-        ],
-        "h_codes": [
-          "H301",
-          "H311",
-          "H312",
-          "H314",
-          "H330",
-          "H331",
-          "H332",
-          "H401",
-          "H410",
-          "H411",
-          "H412",
-          "H413",
-          "H224",
-          "H225",
-          "H226"
-        ],
-        "p_codes": [
-          "P264",
-          "P270",
-          "P301+P310",
-          "P321",
-          "P405",
-          "P501",
-          "P262",
-          "P280",
-          "P302+P352",
-          "P312",
-          "P322",
-          "P361+P364",
-          "P363",
-          "P260",
-          "P271",
-          "P284",
-          "P304+P340",
-          "P305+P351+P338",
-          "P310",
-          "P320",
-          "P403+P233",
-          "P273",
-          "P391",
-          "P210",
-          "P233",
-          "P240",
-          "P241",
-          "P242",
-          "P243",
-          "P303+P361+P353",
-          "P370+P378",
-          "P403+P235"
-        ],
-        "_sources_used": [
-          "本地危险化学品信息表"
-        ],
-        "_cas_number": "7697-37-2"
-      },
-      "ts": "2026-06-14T12:48:39.081197"
-    },
-    "3179-76-8": {
-      "data": {
-        "inchi_key": "InChIKey=HXLAEGYMDGUSBD-UHFFFAOYSA-N",
-        "ghs_classification_list": [],
-        "ghs_classification": null,
-        "h_codes": [],
-        "p_codes": [],
-        "_sources_used": [
-          "ECHA-CLP"
-        ],
-        "_cas_number": "3179-76-8"
-      },
-      "ts": "2026-06-14T13:06:31.198856"
+      "ts": "2026-08-14T16:58:35.051175"
     }
   }
 }

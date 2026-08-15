@@ -84,6 +84,12 @@ class DatabaseManagementDialog(QDialog):
         self._btn_msds.clicked.connect(self._on_msds_database)
         layout.addWidget(self._btn_msds, 0, Qt.AlignCenter)
 
+        self._btn_label = QPushButton("标签数据库")
+        self._btn_label.setStyleSheet(btn_style + " background: #ea580c;")
+        self._btn_label.setCursor(cursor)
+        self._btn_label.clicked.connect(self._on_label_database)
+        layout.addWidget(self._btn_label, 0, Qt.AlignCenter)
+
         self._btn_tds = QPushButton("产品说明书数据库")
         self._btn_tds.setStyleSheet(btn_style + " background: #0d9488;")
         self._btn_tds.setCursor(cursor)
@@ -174,6 +180,16 @@ class DatabaseManagementDialog(QDialog):
             dlg.exec()
         except Exception as e:
             QMessageBox.critical(self, "错误", f"安全技术说明书数据库不可用：{e}")
+
+    def _on_label_database(self):
+        try:
+            from .label_db_dialog import LabelDbDialog
+            main_win = self.parent()
+            editor = getattr(main_win, "_label_designer_window", None) if main_win else None
+            dlg = LabelDbDialog(self, main_window=main_win, label_editor=editor)
+            dlg.exec()
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"标签数据库不可用：{e}")
 
     def _on_tds_database(self):
         try:

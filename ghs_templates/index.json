@@ -1,14 +1,6 @@
 {
   "templates": [
     {
-      "id": "ad078d26",
-      "name": "MYH-含字段",
-      "desc": "",
-      "created_at": "2026-06-13 22:13",
-      "updated_at": "2026-06-13 22:13",
-      "thumbnail_path": "thumbnail.png"
-    },
-    {
       "id": "04b15a8a",
       "name": "HZ-标签",
       "desc": "",
@@ -17,11 +9,11 @@
       "thumbnail_path": "thumbnail.png"
     },
     {
-      "id": "3de2015a",
-      "name": "MYH-小边框",
+      "id": "7f753021",
+      "name": "MYH-无边框无logo",
       "desc": "",
-      "created_at": "2026-06-14 13:04",
-      "updated_at": "2026-06-14 13:04",
+      "created_at": "2026-06-21 22:44",
+      "updated_at": "2026-06-21 22:44",
       "thumbnail_path": "thumbnail.png"
     }
   ]

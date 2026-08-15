@@ -502,7 +502,7 @@ def fetch_and_fill_msds_data(
                     pass
             hazard_cat = data.get("hazard_category") or ""
             if hazard_cat and not ghs_list:
-                ghs_list = [cat.strip() for cat in hazard_cat.replace("；", ";").replace("，", ",").split(";") if cat.strip()]
+                ghs_list = [cat.strip() for cat in re.split(r"[;,]", hazard_cat.replace("；", ";").replace("，", ",")) if cat.strip()]
             result["h_codes"] = list(h_codes)
             result["p_codes"] = list(p_codes)
             result["ghs_classification"] = list(ghs_list)
@@ -542,7 +542,7 @@ def fetch_and_fill_msds_data(
             if data.get("safety_summary"):
                 tox_info.append(data["safety_summary"])
             if h_codes:
-                tox_info.append(f"H代码: {', '.join([f'H{h}' for h in h_codes])}")
+                tox_info.append(f"H代码: {', '.join(str(h) for h in h_codes)}")
             result["section11"] = {
                 "毒性信息": "\n".join(tox_info) if tox_info else "",
             }

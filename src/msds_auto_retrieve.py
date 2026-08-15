@@ -307,12 +307,18 @@ def _should_persist_retrieval_cache(out: Dict[str, Any]) -> bool:
     if isinstance(gc, str) and gc.strip():
         return True
     return False
+
+
+def _list_val(d: Dict[str, Any], *keys: str) -> List[str]:
+    """按多个候选键名从字典中提取字符串值列表（取第一个有内容的键）。"""
     for k in keys:
         v = d.get(k)
         if isinstance(v, str) and v.strip():
             return [v.strip()]
         if isinstance(v, list):
-            return [str(x).strip() for x in v if str(x).strip()]
+            vals = [str(x).strip() for x in v if str(x).strip()]
+            if vals:
+                return vals
     return []
 
 

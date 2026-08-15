@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-06-13T23:49:31.716925",
+  "last_updated": "2026-08-07T18:33:04.017779",
   "formulas": [
     {
       "公司名称": "连云港慕亿泓科技有限公司",
@@ -314,80 +314,6 @@
       "产品ID": "10500",
       "产品类别": "碱性脱脂剂",
       "MYH产品编号": "MAK 105"
-    },
-    {
-      "公司名称": "连云港慕亿泓科技有限公司",
-      "产品名称": "表面活性剂 MTS 354",
-      "版本号": "1.0",
-      "修订日期": "2025-03-11",
-      "成分列表": [
-        {
-          "chinese_name": "非离子表面活性剂HMC-12E（皇马）",
-          "english_name": "Alcohols, C<sub>12-18</sub>, ethoxylated",
-          "cas_number": "68213-23-0",
-          "concentration": "30%",
-          "hazard_status": ""
-        },
-        {
-          "chinese_name": "复合表面活性剂HMF-5E4P（皇马）",
-          "english_name": "Ethanol, 2,2′,2′′-nitrilotris-, compd. with α-butyl-ω-hydroxypoly(oxy-1,2-ethanediyl) phosphate",
-          "cas_number": "68084-34-4",
-          "concentration": "15%",
-          "hazard_status": "非危化学品"
-        },
-        {
-          "chinese_name": "Dehypon® LS 36",
-          "english_name": "Alcohols, C<sub>12-14</sub>, ethoxylated propoxylated",
-          "cas_number": "68439-51-0",
-          "concentration": "15%",
-          "hazard_status": "非危化学品"
-        },
-        {
-          "chinese_name": "水",
-          "english_name": "Water",
-          "cas_number": "7732-18-5",
-          "concentration": "40%",
-          "hazard_status": "非危化学品"
-        }
-      ],
-      "理化性质": [
-        [
-          "外观",
-          "淡黄色黏稠液体"
-        ],
-        [
-          "气味",
-          "芳香气味"
-        ],
-        [
-          "pH值",
-          "6-7"
-        ],
-        [
-          "熔点",
-          "不适用"
-        ],
-        [
-          "沸点",
-          "不适用"
-        ],
-        [
-          "闪点",
-          "不适用"
-        ],
-        [
-          "密度",
-          "1.01~1.03"
-        ],
-        [
-          "溶解性",
-          "完全水溶"
-        ]
-      ],
-      "生产工艺": "",
-      "产品ID": "35400",
-      "产品类别": "表面活性剂",
-      "MYH产品编号": "MTS 354"
     },
     {
       "公司名称": "连云港慕亿泓科技有限公司",
@@ -730,77 +656,6 @@
       "产品ID": "50200",
       "产品类别": "硅烷及含聚合物转化膜",
       "MYH产品编号": "MAO 502"
-    },
-    {
-      "公司名称": "连云港慕亿泓科技有限公司",
-      "产品名称": "表面活性剂MTS 358",
-      "版本号": "1.0",
-      "修订日期": "2025-03-11",
-      "成分列表": [
-        {
-          "chinese_name": "MARLOX FK 86醇烷氧基化物",
-          "english_name": "Alcohols, C<sub>10-12</sub>, ethoxylated propoxylated",
-          "cas_number": "68154-97-2",
-          "concentration": "10%",
-          "hazard_status": "非危化学品"
-        },
-        {
-          "chinese_name": "MJ-L150",
-          "english_name": "Amines, C<sub>12-14</sub>-tert-alkyl, ethoxylated",
-          "cas_number": "73138-27-9",
-          "concentration": "28.5%",
-          "hazard_status": "非危化学品"
-        },
-        {
-          "chinese_name": "禾大Croda Synperonic 91/6",
-          "english_name": "Alcohols, C<sub>9-11</sub>, ethoxylated",
-          "cas_number": "68439-46-3",
-          "concentration": "2%",
-          "hazard_status": "非危化学品"
-        },
-        {
-          "chinese_name": "纯水",
-          "english_name": "Water",
-          "cas_number": "7732-18-5",
-          "concentration": "59.5%",
-          "hazard_status": ""
-        }
-      ],
-      "理化性质": [
-        [
-          "外观",
-          "无色至淡黄色液体"
-        ],
-        [
-          "气味",
-          "无特征性气味"
-        ],
-        [
-          "pH值",
-          "7.0~7.5"
-        ],
-        [
-          "熔点",
-          "不适用"
-        ],
-        [
-          "沸点",
-          "不适用"
-        ],
-        [
-          "闪点",
-          "不适用"
-        ],
-        [
-          "密度",
-          "1.02~1.04"
-        ],
-        [
-          "溶解性",
-          "完全水溶"
-        ]
-      ],
-      "生产工艺": ""
     },
     {
       "公司名称": "连云港慕亿泓科技有限公司",
@@ -1599,80 +1454,6 @@
     },
     {
       "公司名称": "连云港慕亿泓科技有限公司",
-      "产品名称": "表面活性剂 MTS 354",
-      "产品ID": "35400",
-      "产品类别": "表面活性剂",
-      "MYH产品编号": "MTS 354",
-      "版本号": "1.0",
-      "修订日期": "2025-03-11",
-      "成分列表": [
-        {
-          "chinese_name": "非离子表面活性剂HMC-12E（皇马）",
-          "english_name": "Alcohols, C<sub>12-18</sub>, ethoxylated",
-          "cas_number": "68213-23-0",
-          "concentration": "30%",
-          "hazard_status": ""
-        },
-        {
-          "chinese_name": "复合表面活性剂HMF-5E4P（皇马）",
-          "english_name": "Ethanol, 2,2′,2′′-nitrilotris-, compd. with α-butyl-ω-hydroxypoly(oxy-1,2-ethanediyl) phosphate",
-          "cas_number": "68084-34-4",
-          "concentration": "15%",
-          "hazard_status": "非危化学品"
-        },
-        {
-          "chinese_name": "Dehypon® LS 36",
-          "english_name": "Alcohols, C<sub>12-14</sub>, ethoxylated propoxylated",
-          "cas_number": "68439-51-0",
-          "concentration": "15%",
-          "hazard_status": "非危化学品"
-        },
-        {
-          "chinese_name": "水",
-          "english_name": "Water",
-          "cas_number": "7732-18-5",
-          "concentration": "40%",
-          "hazard_status": "非危化学品"
-        }
-      ],
-      "理化性质": [
-        [
-          "外观",
-          "淡黄色黏稠液体"
-        ],
-        [
-          "气味",
-          "芳香气味"
-        ],
-        [
-          "pH值",
-          "6-7"
-        ],
-        [
-          "熔点",
-          "不适用"
-        ],
-        [
-          "沸点",
-          "不适用"
-        ],
-        [
-          "闪点",
-          "不适用"
-        ],
-        [
-          "密度",
-          "1.01~1.03"
-        ],
-        [
-          "溶解性",
-          "完全水溶"
-        ]
-      ],
-      "生产工艺": ""
-    },
-    {
-      "公司名称": "连云港慕亿泓科技有限公司",
       "产品名称": "硅烷添加剂 MAE 692 E1",
       "产品ID": "69201",
       "产品类别": "磷化添加剂",
@@ -1924,80 +1705,6 @@
         [
           "密度",
           "1.02~1.05"
-        ],
-        [
-          "溶解性",
-          "完全水溶"
-        ]
-      ],
-      "生产工艺": ""
-    },
-    {
-      "公司名称": "连云港慕亿泓科技有限公司",
-      "产品名称": "表面活性剂MTS 358",
-      "产品ID": "35800",
-      "产品类别": "表面活性剂",
-      "MYH产品编号": "MTS 358",
-      "版本号": "1.0",
-      "修订日期": "2025-03-11",
-      "成分列表": [
-        {
-          "chinese_name": "MARLOX FK 86醇烷氧基化物",
-          "english_name": "Alcohols, C<sub>10-12</sub>, ethoxylated propoxylated",
-          "cas_number": "68154-97-2",
-          "concentration": "10%",
-          "hazard_status": "非危化学品"
-        },
-        {
-          "chinese_name": "MJ-L150",
-          "english_name": "Amines, C<sub>12-14</sub>-tert-alkyl, ethoxylated",
-          "cas_number": "73138-27-9",
-          "concentration": "28.5%",
-          "hazard_status": "非危化学品"
-        },
-        {
-          "chinese_name": "禾大Croda Synperonic 91/6",
-          "english_name": "Alcohols, C<sub>9-11</sub>, ethoxylated",
-          "cas_number": "68439-46-3",
-          "concentration": "2%",
-          "hazard_status": "非危化学品"
-        },
-        {
-          "chinese_name": "纯水",
-          "english_name": "Water",
-          "cas_number": "7732-18-5",
-          "concentration": "59.5%",
-          "hazard_status": ""
-        }
-      ],
-      "理化性质": [
-        [
-          "外观",
-          "无色至淡黄色液体"
-        ],
-        [
-          "气味",
-          "无特征性气味"
-        ],
-        [
-          "pH值",
-          "7.0~7.5"
-        ],
-        [
-          "熔点",
-          "不适用"
-        ],
-        [
-          "沸点",
-          "不适用"
-        ],
-        [
-          "闪点",
-          "不适用"
-        ],
-        [
-          "密度",
-          "1.02~1.04"
         ],
         [
           "溶解性",
@@ -2696,6 +2403,341 @@
         [
           "溶解性",
           "完全水溶"
+        ]
+      ],
+      "生产工艺": ""
+    },
+    {
+      "公司名称": "连云港慕亿泓科技有限公司",
+      "产品名称": "添加剂MAE 603",
+      "产品ID": "60300",
+      "产品类别": "添加剂",
+      "MYH产品编号": "MAE 603",
+      "版本号": "1.0",
+      "修订日期": "",
+      "成分列表": [
+        {
+          "chinese_name": "乙醇胺",
+          "english_name": "Ethanolamine",
+          "cas_number": "141-43-5",
+          "concentration": "100%",
+          "hazard_status": "危险化学品"
+        }
+      ],
+      "理化性质": [
+        [
+          "外观",
+          "淡黄色透明液体"
+        ],
+        [
+          "气味",
+          "轻微刺激性气味"
+        ],
+        [
+          "pH值",
+          "12"
+        ],
+        [
+          "熔点",
+          "10.5"
+        ],
+        [
+          "沸点",
+          "170"
+        ],
+        [
+          "闪点",
+          "不适用"
+        ],
+        [
+          "密度",
+          "1.013~1.016 g/cm3"
+        ],
+        [
+          "溶解性",
+          "完全水溶"
+        ]
+      ],
+      "生产工艺": ""
+    },
+    {
+      "公司名称": "连云港慕亿泓科技有限公司",
+      "产品名称": "脱漆剂 MPS 840/1",
+      "产品ID": "84001",
+      "产品类别": "脱漆剂",
+      "MYH产品编号": "MPS 840/1",
+      "版本号": "1.0",
+      "修订日期": "2026-05-03",
+      "成分列表": [
+        {
+          "chinese_name": "三乙二醇单丁醚",
+          "english_name": "Triethylene glycol monobutyl ether",
+          "cas_number": "143-22-6",
+          "concentration": "20%",
+          "hazard_status": "非危化学品"
+        },
+        {
+          "chinese_name": "乙二醇苯醚",
+          "english_name": "Phenoxyethanol",
+          "cas_number": "122-99-6",
+          "concentration": "10%",
+          "hazard_status": ""
+        },
+        {
+          "chinese_name": "水",
+          "english_name": "Water",
+          "cas_number": "7732-18-5",
+          "concentration": "70%",
+          "hazard_status": "非危化学品"
+        }
+      ],
+      "理化性质": [
+        [
+          "外观",
+          "淡黄色至橙黄色"
+        ],
+        [
+          "气味",
+          "特征性的辛辣气味"
+        ],
+        [
+          "pH值",
+          "5-7"
+        ],
+        [
+          "熔点",
+          "不适用"
+        ],
+        [
+          "沸点",
+          "无数据"
+        ],
+        [
+          "闪点",
+          "> 124℃"
+        ],
+        [
+          "密度",
+          "1.010~1.025 g/cm3"
+        ],
+        [
+          "溶解性",
+          "不溶"
+        ]
+      ],
+      "生产工艺": ""
+    },
+    {
+      "公司名称": "连云港慕亿泓科技有限公司",
+      "产品名称": "表面活性剂MTS 302",
+      "产品ID": "30200",
+      "产品类别": "表面活性剂",
+      "MYH产品编号": "MTS 302",
+      "版本号": "1.0",
+      "修订日期": "2026-03-01",
+      "成分列表": [
+        {
+          "chinese_name": "脂肪醇聚氧乙烯聚氧丙烯醚",
+          "english_name": "Alcohols, C<sub>10-12</sub>, ethoxylated propoxylated",
+          "cas_number": "68154-97-2",
+          "concentration": "27%",
+          "hazard_status": "非危化学品"
+        },
+        {
+          "chinese_name": "十二烷基/十四烷基聚氧乙烯聚氧丙烯醚",
+          "english_name": "Alcohols, C<sub>12-14</sub>, ethoxylated propoxylated",
+          "cas_number": "68439-51-0",
+          "concentration": "13%",
+          "hazard_status": "非危化学品"
+        },
+        {
+          "chinese_name": "水",
+          "english_name": "Water",
+          "cas_number": "7732-18-5",
+          "concentration": "60%",
+          "hazard_status": "非危化学品"
+        }
+      ],
+      "理化性质": [
+        [
+          "外观",
+          "淡黄色黏稠液体"
+        ],
+        [
+          "气味",
+          "芳香气味"
+        ],
+        [
+          "pH值",
+          "6-7"
+        ],
+        [
+          "熔点",
+          "不适用"
+        ],
+        [
+          "沸点",
+          "不适用"
+        ],
+        [
+          "闪点",
+          "不适用"
+        ],
+        [
+          "密度",
+          "1.01~1.03"
+        ],
+        [
+          "溶解性",
+          "完全水溶"
+        ]
+      ],
+      "生产工艺": ""
+    },
+    {
+      "公司名称": "连云港慕亿泓科技有限公司",
+      "产品名称": "表面活性剂 MTS 301",
+      "产品ID": "30100",
+      "产品类别": "表面活性剂",
+      "MYH产品编号": "MTS 301",
+      "版本号": "1.0",
+      "修订日期": "2026-06-01",
+      "成分列表": [
+        {
+          "chinese_name": "浙江皇马HMC-12E",
+          "english_name": "HMC-12E",
+          "cas_number": "",
+          "concentration": "30%",
+          "hazard_status": "非危化学品"
+        },
+        {
+          "chinese_name": "HMF-5E4P",
+          "english_name": "HMF-5E4P",
+          "cas_number": "",
+          "concentration": "15%",
+          "hazard_status": "非危化学品"
+        },
+        {
+          "chinese_name": "LS36",
+          "english_name": "LS36",
+          "cas_number": "",
+          "concentration": "15%",
+          "hazard_status": "非危化学品"
+        }
+      ],
+      "理化性质": [
+        [
+          "外观",
+          ""
+        ],
+        [
+          "气味",
+          ""
+        ],
+        [
+          "pH值",
+          ""
+        ],
+        [
+          "熔点",
+          ""
+        ],
+        [
+          "沸点",
+          ""
+        ],
+        [
+          "闪点",
+          ""
+        ],
+        [
+          "密度",
+          ""
+        ],
+        [
+          "溶解性",
+          ""
+        ]
+      ],
+      "生产工艺": ""
+    },
+    {
+      "公司名称": "连云港慕亿泓科技有限公司",
+      "产品名称": "表面活性剂 MTS 308",
+      "产品ID": "30800",
+      "产品类别": "表面活性剂",
+      "MYH产品编号": "MTS 308",
+      "版本号": "1.0",
+      "修订日期": "2026-06-01",
+      "成分列表": [
+        {
+          "chinese_name": "FK86",
+          "english_name": "FK86",
+          "cas_number": "",
+          "concentration": "10%",
+          "hazard_status": "非危化学品"
+        },
+        {
+          "chinese_name": "Synperonic 91/6 表面活性剂",
+          "english_name": "Alcohols, C<sub>9-11</sub>, ethoxylated",
+          "cas_number": "68439-46-3",
+          "concentration": "2%",
+          "hazard_status": "非危化学品"
+        },
+        {
+          "chinese_name": "C10-12 脂肪醇聚氧乙烯聚氧丙烯醚（烷氧基化脂肪醇）",
+          "english_name": "Alcohols, C<sub>10-12</sub>, ethoxylated propoxylated",
+          "cas_number": "68154-97-2",
+          "concentration": "10%",
+          "hazard_status": "非危化学品"
+        },
+        {
+          "chinese_name": "上海铭杰MJ-L150",
+          "english_name": "",
+          "cas_number": "",
+          "concentration": "28.5%",
+          "hazard_status": "非危化学品"
+        },
+        {
+          "chinese_name": "水",
+          "english_name": "Water",
+          "cas_number": "7732-18-5",
+          "concentration": "59.5%",
+          "hazard_status": "非危化学品"
+        }
+      ],
+      "理化性质": [
+        [
+          "外观",
+          ""
+        ],
+        [
+          "气味",
+          ""
+        ],
+        [
+          "pH值",
+          ""
+        ],
+        [
+          "熔点",
+          ""
+        ],
+        [
+          "沸点",
+          ""
+        ],
+        [
+          "闪点",
+          ""
+        ],
+        [
+          "密度",
+          ""
+        ],
+        [
+          "溶解性",
+          ""
         ]
       ],
       "生产工艺": ""

@@ -57,7 +57,6 @@ class FormulaVersionSelectDialog(QDialog):
 
         self._list = QListWidget()
         self._list.setAlternatingRowColors(True)
-        self._refresh_list(self._versions)
         self._list.doubleClicked.connect(self._on_open)
         layout.addWidget(self._list)
 
@@ -73,6 +72,8 @@ class FormulaVersionSelectDialog(QDialog):
         btn_layout.addWidget(self._open_btn)
         btn_layout.addWidget(cancel_btn)
         layout.addLayout(btn_layout)
+
+        self._refresh_list(self._versions)
 
     def _refresh_list(self, versions: List[Dict[str, Any]]) -> None:
         self._versions = versions or []

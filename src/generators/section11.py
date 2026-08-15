@@ -38,8 +38,8 @@ H_REPRODUCTIVE = {"H360", "H360F", "H360D", "H360FD", "H360Fd", "H360Df", "H361"
 H_STOT_SE = {"H370", "H371"}
 # 特异性靶器官系统毒性反复接触 H372/H373
 H_STOT_RE = {"H372", "H373"}
-# 吸入危害 H304/H331
-H_ASPIRATION = {"H304", "H331"}
+# 吸入危害 H304
+H_ASPIRATION = {"H304"}
 
 
 def _format_acute_toxicity(

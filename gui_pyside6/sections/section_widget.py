@@ -191,11 +191,7 @@ class SectionWidget(QFrame):
         self._fields_layout.setSpacing(8)
         layout.addLayout(self._fields_layout)
 
-        # 添加默认字段
-        for label_text in get_default_fields(self.section_num):
-            self._add_field_row(label_text)
-
-        # 添加字段按钮（始终在最后）
+        # 添加字段按钮（始终在最后；先创建，保证默认字段按顺序插入到按钮之前）
         self._add_btn = QPushButton("添加字段")
         self._add_btn.setStyleSheet(
             "background: #5D5CDE; color: white; border: none; padding: 8px 20px; border-radius: 4px; font-size: 9pt;"
@@ -203,6 +199,10 @@ class SectionWidget(QFrame):
         self._add_btn.setCursor(Qt.PointingHandCursor)
         self._add_btn.clicked.connect(self._on_add_field)
         self._fields_layout.addWidget(self._add_btn)
+
+        # 添加默认字段
+        for label_text in get_default_fields(self.section_num):
+            self._add_field_row(label_text)
 
     def set_product_name(self, name: str):
         self._product_label.setText(name or "产品名称")

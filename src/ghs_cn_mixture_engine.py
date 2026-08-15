@@ -202,7 +202,7 @@ def _skin_eye_summation(components: List[Dict[str, Any]]) -> List[str]:
     elif (10.0 * skin_corr1_sum + skin_irrit2_sum) >= 10.0:
         out.append("H315")
 
-    if eye_dam1_sum >= 5.0:
+    if eye_dam1_sum >= 3.0:
         out.append("H318")
     elif eye_dam1_sum >= 1.0:
         out.append("H319")

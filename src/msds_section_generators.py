@@ -84,8 +84,10 @@ def generate_section2(
         ghs_zh_lines = [str(c).strip() for c in ghs_list if c]
         ghs_category_text = "\n".join(ghs_zh_lines) if ghs_zh_lines else "未分类"
 
-    # 信号词：若存在急性毒性 1/2、腐蚀等严重类别则为「危险」，否则「警告」
-    severe_keywords = ["1", "1A", "1B", "1C", "Acute Tox. 1", "Acute Tox. 2", "腐蚀", "皮肤腐蚀", "金属腐蚀"]
+    # 信号词：若存在急性毒性 1/2/3、腐蚀等严重类别则为「危险」，否则「警告」。
+    # 注意不能用裸 "1" 做子串匹配，否则 "Skin Sens. 1" / "Aquatic Chronic 1" 等「警告」级或无信号词类别会被误判为「危险」。
+    severe_keywords = ["1A", "1B", "1C", "Acute Tox. 1", "Acute Tox. 2", "Acute Tox. 3",
+                       "腐蚀", "皮肤腐蚀", "金属腐蚀"]
     signal_word = "危险" if any(
         any(k in str(c) for k in severe_keywords) for c in (ghs_list + ghs_zh_lines)
     ) else "警告"
