@@ -1,2 +1,43 @@
 # API 密钥（不提交版本库）
 .env
+
+# Python 构建产物
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+*.so
+
+# 日志
+*.log
+
+# 数据库/配置备份文件
+*.bak
+*.bak.*
+
+# Node.js 依赖
+node_modules/
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# IDE / 编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 系统文件
+Thumbs.db
+.DS_Store
+
+# 测试缓存
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
