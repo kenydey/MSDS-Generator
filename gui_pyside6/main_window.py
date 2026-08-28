@@ -98,6 +98,7 @@ class MSDSMainWindow(QMainWindow):
         self._generate_pdf_fn = None
         self._auto_retrieve_dialog_result = None  # 自动检索弹窗结果，供「执行自动填写」使用
         self._auto_retrieve_worker = None  # 弹窗关闭后仍在跑的 RetrieveWorker，防止被回收导致闪退
+        self._orphan_workers: list = []  # 通用：弹窗关闭后仍在跑的后台线程，由主窗口持有直至结束
         self._auto_retrieve_dialog = None  # 非模态自动检索窗口引用（show 模式）
         self._pending_formula_load = None  # 配方版本选择后待加载到成分表的数据
         self._last_saved_form_snapshot: Dict[str, Any] = {}
@@ -219,6 +220,21 @@ class MSDSMainWindow(QMainWindow):
     def _on_orphan_auto_retrieve_worker_finished(self, worker, success: bool, result: object, err_msg: str) -> None:
         if getattr(self, "_auto_retrieve_worker", None) is worker:
             self._auto_retrieve_worker = None
+        worker.deleteLater()
+
+    def _register_orphan_worker(self, worker) -> None:
+        """通用：弹窗关闭后仍在运行的 QThread 交由主窗口持有，避免被回收导致闪退。"""
+        workers = getattr(self, "_orphan_workers", None)
+        if workers is None:
+            workers = []
+            self._orphan_workers = workers
+        workers.append(worker)
+        worker.finished.connect(lambda *_: self._release_orphan_worker(worker))
+
+    def _release_orphan_worker(self, worker) -> None:
+        workers = getattr(self, "_orphan_workers", None)
+        if workers and worker in workers:
+            workers.remove(worker)
         worker.deleteLater()
 
     def _build_ui(self):

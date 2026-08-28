@@ -32,7 +32,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QTextEdit,
 )
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QFont
 
 if TYPE_CHECKING:
@@ -177,11 +177,17 @@ class IngredientDialog(QDialog):
         super().__init__(parent)
         self._main = main_window
         self._ingredient_manager = getattr(main_window, "_ingredient_manager", None)
-        self._hazard_worker: Optional[QThread] = None  # 保持引用，避免 QThread 被回收导致闪退
+        # 后台危险判定线程：可能同时有多个在跑（快速连续添加），用列表保持引用，
+        # 避免单个引用被覆盖后 QThread 被 GC 导致「QThread destroyed while running」闪退。
+        self._hazard_workers: List[HazardWorker] = []
         self._import_worker: Optional[ImportWorker] = None
         self._dialog_closed = False
         self._edit_product_id = ""
         self._identity_readonly = False
+        self._product_id_preview_timer = QTimer(self)  # 防抖：产品编号输入不每击键就重建 ProductArchive
+        self._product_id_preview_timer.setSingleShot(True)
+        self._product_id_preview_timer.setInterval(300)
+        self._product_id_preview_timer.timeout.connect(self._update_product_id_preview)
         self._physical_props_fields: List[Dict[str, Any]] = []  # {"label": QLineEdit, "value": QLineEdit, "row_widget": QWidget}
         if not self._ingredient_manager:
             QMessageBox.warning(self, "错误", "成分表管理器不可用。")
@@ -402,6 +408,10 @@ class IngredientDialog(QDialog):
     def _refresh_table(self):
         """刷新成分表格"""
         ingredients = self._ingredient_manager.get_all() if self._ingredient_manager else []
+        # 先结束活动单元格编辑器，避免正在编辑时销毁其引用的 QTableWidgetItem 导致
+        # 「Internal C++ object already deleted」闪退。
+        self._table.setCurrentItem(None)
+        self._table.clearSelection()
         # 清除已有行的 cell widget，避免从配方加载后残留「删除」等控件
         for row in range(self._table.rowCount()):
             for col in range(_INGREDIENT_TABLE_OPERATION_COL + 1):
@@ -465,7 +475,8 @@ class IngredientDialog(QDialog):
             QMessageBox.critical(self, "错误", str(e))
 
     def _on_product_identity_changed(self) -> None:
-        self._update_product_id_preview()
+        # 防抖：连续击键只触发一次预览计算，避免每键都做 ProductArchive 磁盘 I/O
+        self._product_id_preview_timer.start()
 
     def _on_suggest_product_name(self) -> None:
         category = (self._category_combo.currentText() or "").strip()
@@ -815,32 +826,45 @@ class IngredientDialog(QDialog):
         if not query:
             return (cas, english)
         try:
-            from src.api_keys import get_cas_api_key
+            from src.api_keys import get_cas_api_key, is_offline_mode
             from src.fetchers.cas_auth import CasAuthenticator
         except ImportError:
             return (cas, english)
-        if not get_cas_api_key or not get_cas_api_key():
+        # 离线模式直接跳过网络校验，避免 UI 线程被阻塞
+        try:
+            if is_offline_mode and is_offline_mode():
+                return (cas, english)
+        except Exception:
+            pass
+        try:
+            if not get_cas_api_key or not get_cas_api_key():
+                return (cas, english)
+        except Exception:
             return (cas, english)
-        auth = CasAuthenticator()
-        v = auth.validate_and_search(query)
-        if not v.get("available"):
-            return (cas, english)
-        if v.get("standard_cas"):
-            std_name = (v.get("standard_name") or "").strip() or english
-            return (v["standard_cas"], std_name)
-        suggestions = v.get("suggestions") or []
-        if suggestions:
-            msg = "未找到精确匹配，是否采用以下标准信息？\n\n" + "\n".join(
-                f"CAS: {s.get('cas', '')}，名称: {s.get('name', '')}" for s in suggestions[:5]
-            )
-            msg += "\n\n点击「是」将采用第一条并添加。"
-            if QMessageBox.question(
-                self, "CAS 校验", msg,
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No
-            ) == QMessageBox.StandardButton.Yes:
-                s0 = suggestions[0]
-                return (s0.get("cas") or cas, (s0.get("name") or "").strip() or english)
+        try:
+            auth = CasAuthenticator()
+            v = auth.validate_and_search(query)
+            if not v.get("available"):
+                return (cas, english)
+            if v.get("standard_cas"):
+                std_name = (v.get("standard_name") or "").strip() or english
+                return (v["standard_cas"], std_name)
+            suggestions = v.get("suggestions") or []
+            if suggestions:
+                msg = "未找到精确匹配，是否采用以下标准信息？\n\n" + "\n".join(
+                    f"CAS: {s.get('cas', '')}，名称: {s.get('name', '')}" for s in suggestions[:5]
+                )
+                msg += "\n\n点击「是」将采用第一条并添加。"
+                if QMessageBox.question(
+                    self, "CAS 校验", msg,
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No
+                ) == QMessageBox.StandardButton.Yes:
+                    s0 = suggestions[0]
+                    return (s0.get("cas") or cas, (s0.get("name") or "").strip() or english)
+        except Exception as e:
+            # 网络/HTTP 等异常不应中断添加流程，降级为不做校验
+            _log.warning("CAS 校验失败，跳过校验: %s", e)
         return (cas, english)
 
     def _on_add_ingredient(self):
@@ -874,13 +898,17 @@ class IngredientDialog(QDialog):
                 "name_cn": (last.get("chinese_name") or "").strip(),
                 "mass_percent": mass,
             }
-            self._hazard_worker = HazardWorker(len(ingredients) - 1, ing_for_check)
-            self._hazard_worker.finished.connect(self._on_hazard_finished)
-            self._hazard_worker.start()
+            worker = HazardWorker(len(ingredients) - 1, ing_for_check)
+            worker.finished.connect(self._on_hazard_finished)
+            self._hazard_workers.append(worker)
+            worker.start()
 
     def _on_hazard_finished(self, ing_idx: int, status: str, hazard_reason: str = ""):
-        self._hazard_worker = None  # 释放引用，允许回收
-        if not self.isVisible():
+        worker = self.sender()
+        if worker is not None and worker in self._hazard_workers:
+            self._hazard_workers.remove(worker)
+            worker.deleteLater()
+        if self._dialog_closed:
             return
         if ing_idx < len(self._ingredient_manager.ingredients):
             self._ingredient_manager.ingredients[ing_idx]["hazard_status"] = status
@@ -977,36 +1005,50 @@ class IngredientDialog(QDialog):
             process_text = (self._process_edit.toPlainText() or "").strip()
             main._last_production_process = process_text
 
-    def _on_close_clicked(self):
-        self._dialog_closed = True
-        self._save_dialog_state_to_main()
-        if self._import_worker:
+    def _hand_off_running_workers(self) -> None:
+        """关闭弹窗时，把仍在运行的后台线程交由主窗口持有，避免被回收导致闪退。"""
+        main = getattr(self, "_main", None)
+        # 危险判定线程
+        for worker in list(self._hazard_workers):
+            try:
+                worker.finished.disconnect(self._on_hazard_finished)
+            except Exception:
+                pass
+            if worker.isRunning() and main is not None:
+                main._register_orphan_worker(worker)
+            else:
+                worker.deleteLater()
+        self._hazard_workers.clear()
+        # 一键导入线程
+        if self._import_worker is not None:
             try:
                 self._import_worker.finished.disconnect(self._on_import_finished)
             except Exception:
                 pass
+            if self._import_worker.isRunning() and main is not None:
+                main._register_orphan_worker(self._import_worker)
+            else:
+                self._import_worker.deleteLater()
+            self._import_worker = None
+
+    def _on_close_clicked(self):
+        self._dialog_closed = True
+        self._save_dialog_state_to_main()
+        self._hand_off_running_workers()
         self.accept()
 
     def closeEvent(self, event):
         """关闭时断开 worker 回调并标记已关闭，避免导入完成后访问已销毁的控件。"""
         self._dialog_closed = True
         self._save_dialog_state_to_main()
-        if self._import_worker:
-            try:
-                self._import_worker.finished.disconnect(self._on_import_finished)
-            except Exception:
-                pass
+        self._hand_off_running_workers()
         super().closeEvent(event)
 
     def reject(self):
         """Escape 或取消时同样断开 worker，避免导入完成后访问已销毁的控件。"""
         self._dialog_closed = True
         self._save_dialog_state_to_main()
-        if self._import_worker:
-            try:
-                self._import_worker.finished.disconnect(self._on_import_finished)
-            except Exception:
-                pass
+        self._hand_off_running_workers()
         super().reject()
 
     def _on_import_to_section3(self):
