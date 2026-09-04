@@ -274,13 +274,19 @@ def _map_regulations(
     }
 
 
-def classify_mixture_msds(components: List[Dict[str, Any]]) -> Dict[str, Any]:
+def classify_mixture_msds(
+    components: List[Dict[str, Any]],
+    all_components: Optional[List[Dict[str, Any]]] = None,
+    mixture_flash_point: Optional[Any] = None,
+) -> Dict[str, Any]:
     """
     主函数：基于混合物成分表，执行一次危险性判定，然后映射到多个法规体系
     
     输入：
         components: 成分列表，每个元素包含 name_cn, name_en, cas, mass_percent, 
                     ghs_classification, h_statements
+        all_components: 完整配方（含水等非危组分），用于水溶液物理危害抑制判定
+        mixture_flash_point: 可选混合物实测闪点（°C）；<60 时保留易燃液体 H 码
     
     输出：
         {
@@ -314,11 +320,33 @@ def classify_mixture_msds(components: List[Dict[str, Any]]) -> Dict[str, Any]:
     
     # 3. 分类 → H 语句
     h_statements = _merge_h_statements(comp_list)
+
+    # 3b. 水溶液：抑制已溶解易燃/易爆溶质的物理危害 H/GHS（GB 30000）
+    context = all_components if all_components is not None else components
+    try:
+        from src.aqueous_mixture_rules import (
+            filter_physical_ghs_classes,
+            filter_physical_h_codes,
+            should_suppress_physical_h,
+        )
+        if should_suppress_physical_h(context, mixture_flash_point):
+            classification = filter_physical_ghs_classes(
+                classification,
+                components=context,
+                mixture_flash_point=mixture_flash_point,
+            )
+            h_statements = filter_physical_h_codes(
+                h_statements,
+                components=context,
+                mixture_flash_point=mixture_flash_point,
+            )
+    except ImportError:
+        pass
     
-    # 4. H 语句 → Signal Word
+    # 4. H 语句 → Signal Word（过滤后重算）
     signal_word = _determine_signal_word(classification, h_statements)
     
-    # 5. H → P（核心 P，非堆砌）
+    # 5. H → P（核心 P，非堆砌；基于过滤后的 H）
     p_statements = _select_core_p_statements(h_statements)
     
     # 6. 映射到多个法规体系

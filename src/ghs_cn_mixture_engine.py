@@ -229,11 +229,17 @@ def _cmr_threshold(components: List[Dict[str, Any]]) -> List[str]:
     return out
 
 
-def _other_h_inherit(components: List[Dict[str, Any]], exclude: Set[str]) -> List[str]:
+def _other_h_inherit(
+    components: List[Dict[str, Any]],
+    exclude: Set[str],
+    all_components: Optional[List[Dict[str, Any]]] = None,
+) -> List[str]:
     """
     非急性毒、非皮肤/眼、非 CMR 的 H（如环境 H4xx、易燃 H22x、致敏 H317 等），
     可按“含有且浓度超过 cut-off”继承。此处简化为：若某成分有此 H 且 percent>0，
     则混合物包含（或按 cut-off 再筛）。为与现有行为兼容，先做简单并集（仅对含量>0 的成分）。
+
+    水溶液环境（水为最大单一组分且无闪点<60°C 例外）下，跳过易燃/易爆物理 H 继承。
     """
     added: Set[str] = set()
     acute_skin_eye_cmr = (
@@ -241,6 +247,20 @@ def _other_h_inherit(components: List[Dict[str, Any]], exclude: Set[str]) -> Lis
         | SKIN_CORR_1_H | SKIN_IRRIT_2_H | EYE_DAM_1_H | EYE_IRRIT_2_H
         | CMR_CAT1_H | CMR_CAT2_H
     )
+    suppress_physical = False
+    physical_h_block: Set[str] = set()
+    try:
+        from src.aqueous_mixture_rules import (
+            PHYSICAL_H_TO_SUPPRESS,
+            should_suppress_physical_h,
+        )
+        ctx = all_components if all_components is not None else components
+        if should_suppress_physical_h(ctx):
+            suppress_physical = True
+            physical_h_block = set(PHYSICAL_H_TO_SUPPRESS)
+    except ImportError:
+        pass
+
     for comp in components:
         if _get_percent(comp) <= 0:
             continue
@@ -248,14 +268,21 @@ def _other_h_inherit(components: List[Dict[str, Any]], exclude: Set[str]) -> Lis
             hn = _normalize_h(h)
             if hn in exclude or hn in acute_skin_eye_cmr or not re.match(r"^H\d+", hn):
                 continue
+            if suppress_physical and hn in physical_h_block:
+                continue
             added.add(hn)
     return list(added)
 
 
-def calculate_mixture_h_codes(components: List[Dict[str, Any]]) -> List[str]:
+def calculate_mixture_h_codes(
+    components: List[Dict[str, Any]],
+    all_components: Optional[List[Dict[str, Any]]] = None,
+) -> List[str]:
     """
     根据成分列表（每项含 name_cn/percent 或 mass_percent、h_codes 或 h_statements、cas）
     按 GB/T 16483、GB 30000 的加合法与阈值法，计算混合物级 H 代码。
+
+    all_components: 完整配方（含水），用于水溶液物理危害抑制。
     """
     if not components:
         return []
@@ -280,8 +307,8 @@ def calculate_mixture_h_codes(components: List[Dict[str, Any]]) -> List[str]:
     for h in _cmr_threshold(components):
         out.add(h)
 
-    # 其它 H（环境、易燃、致敏等）简单继承
-    for h in _other_h_inherit(components, out):
+    # 其它 H（环境、易燃、致敏等）简单继承；水溶液下抑制易燃/易爆
+    for h in _other_h_inherit(components, out, all_components=all_components):
         out.add(h)
 
     # 稳定排序：按 H 后数字
@@ -326,15 +353,21 @@ class GHS_CN_MixtureEngine:
     """
 
     @staticmethod
-    def calculate_mixture(components: List[Dict[str, Any]]) -> Dict[str, List[str]]:
-        h = calculate_mixture_h_codes(components)
+    def calculate_mixture(
+        components: List[Dict[str, Any]],
+        all_components: Optional[List[Dict[str, Any]]] = None,
+    ) -> Dict[str, List[str]]:
+        h = calculate_mixture_h_codes(components, all_components=all_components)
         p = generate_mixture_p_codes(h)
         return {"h_codes": h, "p_codes": p}
 
 
 # 保持与既有调用方式的兼容：直接导出函数名
-def calculate_mixture(components: List[Dict[str, Any]]) -> Dict[str, List[str]]:
-    return GHS_CN_MixtureEngine.calculate_mixture(components)
+def calculate_mixture(
+    components: List[Dict[str, Any]],
+    all_components: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, List[str]]:
+    return GHS_CN_MixtureEngine.calculate_mixture(components, all_components=all_components)
 
 
 if __name__ == "__main__":
