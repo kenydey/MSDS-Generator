@@ -293,8 +293,8 @@ def _has_physical_hazard_from_raw(
     """
     GHS 物理危害：闪点<60°C 或 氧化剂/自反应物质。
 
-    水溶液环境（formula_context.is_aqueous）下，不因纯物质闪点 < 60°C
-    或 Flam. 分类单独触发物理危害判危；氧化剂/自反应仍保留。
+    水溶液环境（formula_context.is_aqueous）下，不因纯物质闪点 < 60°C、
+    Flam. 或 Oxid. 分类单独触发物理危害判危；自反应/有机过氧化物仍保留。
     """
     aqueous = bool(formula_context and formula_context.get("is_aqueous"))
 
@@ -308,13 +308,16 @@ def _has_physical_hazard_from_raw(
             except (TypeError, ValueError):
                 pass
 
-    oxid_self_react = ["OXID", "SELF-REACT", "SELFREACT", "有机过氧化物", "氧化"]
+    self_react = ["SELF-REACT", "SELFREACT", "有机过氧化物"]
+    oxid_patterns = ["OXID", "氧化"]
     flam_patterns = ["FLAM", "易燃"]
     for ghs_class in classification:
         c = _ghs_class_upper(ghs_class)
-        if any(k in c for k in oxid_self_react):
+        if any(k in c for k in self_react) or "有机过氧化物" in (ghs_class or ""):
             return True
-        if not aqueous and any(k in c for k in flam_patterns):
+        if not aqueous and any(k in c for k in oxid_patterns + flam_patterns):
+            return True
+        if not aqueous and any(k in (ghs_class or "") for k in ("氧化", "易燃")):
             return True
     return False
 

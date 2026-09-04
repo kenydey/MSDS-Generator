@@ -368,25 +368,39 @@ class RetrieveWorker(QThread):
                         "ghs_classification": ghs_classification,
                         "h_statements": h_merged,
                     })
-                    ghs_s2_ing = get_section2_ghs_data(ing_classifications, pictogram_folder=project_pictograms)
-                    for code in (ghs_s2_ing.get("pictogram_codes") or []):
-                        if code and code not in all_pictogram_codes:
-                            all_pictogram_codes.append(code)
+                    # 象形图仅按混合物级分类计算，禁止按成分并集（避免稀水溶液继承纯物质 Ox./Flam. 象形图）
                 if comps_for_regulation:
                     total_pct = sum((c.get("mass_percent") or 0) for c in comps_for_regulation)
                     if total_pct == 0:
                         n = len(comps_for_regulation)
                         for c in comps_for_regulation:
                             c["mass_percent"] = 100.0 / n
-                    reg_out = classify_mixture_msds(comps_for_regulation)
+                    reg_out = classify_mixture_msds(
+                        comps_for_regulation,
+                        all_components=comps_for_regulation,
+                    )
                     class_dict = reg_out.get("classification") or {}
                     classifications = list(dict.fromkeys(
                         (class_dict.get("health") or []) + (class_dict.get("physical") or []) + (class_dict.get("environment") or [])
                     ))
                     if not classifications:
                         classifications = list(dict.fromkeys(ghs_list))
+                    # 用水溶液过滤后的 H 码再映射一次象形图兜底（Ox./Flam. 已抑制时不应出 GHS02/GHS03）
+                    try:
+                        from src.aqueous_mixture_rules import (
+                            filter_physical_ghs_classes,
+                            should_suppress_physical_h,
+                        )
+                        if should_suppress_physical_h(comps_for_regulation):
+                            classifications = filter_physical_ghs_classes(
+                                classifications,
+                                components=comps_for_regulation,
+                            )
+                    except ImportError:
+                        pass
                     ghs_s2 = get_section2_ghs_data(classifications, pictogram_folder=project_pictograms)
                     ghs_classification_text = ghs_s2.get("ghs_classification_text") or ""
+                    all_pictogram_codes = list(ghs_s2.get("pictogram_codes") or [])
                     try:
                         # 只收集 PNG 路径，避免 SVG 导致 PDF/Word 导出错误
                         from src.ghs_pictogram_paths import get_pictogram_png_path
