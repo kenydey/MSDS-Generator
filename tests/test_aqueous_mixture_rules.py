@@ -102,8 +102,8 @@ class TestClassifyMixtureAqueous:
         physical = result["classification"].get("physical") or []
         assert not any("Flam" in c or "易燃" in c for c in physical)
 
-    def test_pickling_acid_keeps_h314_drops_h224(self):
-        """10% 硝酸(H314,H224,H272) + 90% 水 → 保留 H314/H272，移除 H224。"""
+    def test_pickling_acid_keeps_h314_drops_h224_and_h272(self):
+        """10% 硝酸(H314,H224,H272) + 90% 水 → 保留 H314；移除 H224 与 H272。"""
         hazardous = [
             {
                 "name_cn": "硝酸",
@@ -124,8 +124,10 @@ class TestClassifyMixtureAqueous:
         result = classify_mixture_msds(hazardous, all_components=all_comps)
         ghs_h = result["h_statements"]["GHS"]
         assert any("H314" in h for h in ghs_h)
-        assert any("H272" in h for h in ghs_h)
         assert not any("H224" in h for h in ghs_h)
+        assert not any("H272" in h for h in ghs_h)
+        physical = result["classification"].get("physical") or []
+        assert not any("Ox" in c or "Flam" in c or "氧化" in c for c in physical)
 
     def test_non_aqueous_keeps_h225(self):
         """60% 乙醇 + 40% 其他（无水）→ 仍保留 H225。"""
@@ -199,6 +201,69 @@ class TestClassifyMixtureAqueous:
             mixture_flash_point=25.0,
         )
         assert any("H225" in h for h in result["h_statements"]["GHS"])
+
+    def test_dilute_kno3_aqueous_no_oxidizer(self):
+        """0.5% 硝酸钾 + 0.01% 甲基橙 + 99.49% 水 → 无 H272 / Ox.Sol / GHS03。"""
+        from src.ghs_pictogram_mapper import resolve_pictograms
+
+        kno3 = {
+            "name_cn": "硝酸钾",
+            "cas": "7757-79-1",
+            "mass_percent": 0.5,
+            "ghs_classification": {"Ox. Sol. 3": True, "STOT SE 3": True},
+            "h_statements": ["H272", "H335"],
+        }
+        methyl = {
+            "name_cn": "甲基橙",
+            "cas": "547-58-0",
+            "mass_percent": 0.01,
+            "ghs_classification": {"Acute Tox. 3": True},
+            "h_statements": ["H301"],
+        }
+        water = {
+            "name_cn": "纯水",
+            "cas": "7732-18-5",
+            "mass_percent": 99.49,
+            "ghs_classification": {},
+            "h_statements": [],
+        }
+        all_comps = [kno3, methyl, water]
+        # 危险组分参与合并；完整配方含水用于抑制判定
+        hazardous = [kno3, methyl]
+        result = classify_mixture_msds(hazardous, all_components=all_comps)
+        ghs_h = result["h_statements"]["GHS"]
+        assert not any("H272" in h for h in ghs_h)
+        physical = result["classification"].get("physical") or []
+        assert not any("Ox" in c or "氧化" in c for c in physical)
+        classifications = list(
+            (result["classification"].get("health") or [])
+            + physical
+            + (result["classification"].get("environment") or [])
+        )
+        pics = resolve_pictograms(classifications)
+        assert "GHS03" not in pics
+        assert "GHS02" not in pics
+
+    def test_solid_kno3_non_aqueous_keeps_oxidizer(self):
+        """非水溶液：高含量硝酸钾固体仍保留氧化剂。"""
+        comps = [
+            {
+                "name_cn": "硝酸钾",
+                "cas": "7757-79-1",
+                "mass_percent": 80.0,
+                "ghs_classification": {"Ox. Sol. 3": True},
+                "h_statements": ["H272"],
+            },
+            {
+                "name_cn": "其他",
+                "cas": "000-00-0",
+                "mass_percent": 20.0,
+                "ghs_classification": {},
+                "h_statements": [],
+            },
+        ]
+        result = classify_mixture_msds(comps, all_components=comps)
+        assert any("H272" in h for h in result["h_statements"]["GHS"])
 
 
 class TestCnMixtureEngineAqueous:

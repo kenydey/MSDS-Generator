@@ -2,8 +2,10 @@
 """
 水溶液混合物物理危害规则（GB 30000 / GHS）
 
-当水（CAS 7732-18-5）为配方最大单一组分时，已溶解易燃/易爆溶质的纯物质
-物理危害 H 码（H200–H205、H220–H228）不应直接并集继承到混合物。
+当水（CAS 7732-18-5）为配方最大单一组分时，已溶解易燃/易爆/氧化性溶质的纯物质
+物理危害 H 码不应直接并集继承到混合物：
+- 易燃/易爆：H200–H205、H220–H228
+- 氧化剂：H270–H272
 若混合物有实测闪点 < 60°C，则保留易燃液体 H224/H225/H226（GB 30000.5）。
 并列最大组分时保守不抑制。
 """
@@ -19,20 +21,23 @@ EXPLOSIVE_H: Set[str] = {"H200", "H201", "H202", "H203", "H204", "H205"}
 FLAMMABLE_H: Set[str] = {
     "H220", "H221", "H222", "H223", "H224", "H225", "H226", "H228",
 }
-PHYSICAL_H_TO_SUPPRESS: Set[str] = EXPLOSIVE_H | FLAMMABLE_H
+OXIDIZER_H: Set[str] = {"H270", "H271", "H272"}
+PHYSICAL_H_TO_SUPPRESS: Set[str] = EXPLOSIVE_H | FLAMMABLE_H | OXIDIZER_H
 
-# 闪点例外仅保留易燃液体 H 码（气体/气溶胶/固体仍抑制）
+# 闪点例外仅保留易燃液体 H 码（气体/气溶胶/固体/氧化剂仍抑制）
 FLAMMABLE_LIQUID_H: Set[str] = {"H224", "H225", "H226"}
 
 PHYSICAL_GHS_PATTERNS = (
     "FLAM",
     "EXPLOS",
     "EXPLO",
+    "OXID",
     "易燃",
     "爆炸",
+    "氧化",
 )
 
-# 与易燃/易爆 H 强相关的防范说明（抑制后若无对应 H 则清除）
+# 易燃/易爆/氧化剂相关防范说明（抑制后若无对应 H 则清除）
 FLAMMABLE_P: Set[str] = {
     "P210",
     "P233",
@@ -44,6 +49,15 @@ FLAMMABLE_P: Set[str] = {
     "P370+P378",
     "P403+P235",
 }
+OXIDIZER_P: Set[str] = {
+    "P220",
+    "P221",
+    "P283",
+    "P306+P360",
+    "P371+P380+P375",
+    "P370+P378",
+}
+PHYSICAL_P_TO_SUPPRESS: Set[str] = FLAMMABLE_P | OXIDIZER_P
 
 FLASH_POINT_FLAMMABLE_THRESHOLD_C = 60.0
 
@@ -241,7 +255,7 @@ def filter_physical_ghs_classes(
     mixture_flash_point: Optional[Any] = None,
     force_suppress: Optional[bool] = None,
 ) -> Union[List[str], Dict[str, List[str]]]:
-    """移除 Flam./Explos. 等物理危害 GHS 分类。"""
+    """移除 Flam./Explos./Oxid. 等物理危害 GHS 分类。"""
     suppress = force_suppress
     if suppress is None and components is not None:
         suppress = bool(_h_codes_to_suppress(components, mixture_flash_point))
@@ -250,8 +264,11 @@ def filter_physical_ghs_classes(
 
     def _keep(label: str) -> bool:
         u = (label or "").upper()
-        # 氧化剂等不在本次抑制范围
-        if any(p in u for p in PHYSICAL_GHS_PATTERNS):
+        label_s = label or ""
+        # 英文：FLAM / EXPLOS / OXID；中文：易燃 / 爆炸 / 氧化（氧化剂）
+        if any(p in u for p in ("FLAM", "EXPLOS", "EXPLO", "OXID")):
+            return False
+        if any(p in label_s for p in ("易燃", "爆炸", "氧化")):
             return False
         return True
 
@@ -261,7 +278,8 @@ def filter_physical_ghs_classes(
             if key == "physical":
                 result[key] = [c for c in (vals or []) if _keep(c)]
             else:
-                result[key] = list(vals or [])
+                # 健康/环境列表中若误混入氧化剂分类字符串也过滤
+                result[key] = [c for c in (vals or []) if _keep(c)]
         return result
     return [c for c in (classifications or []) if _keep(c)]
 
@@ -270,23 +288,21 @@ def filter_flammable_p_codes(
     p_codes: List[str],
     remaining_h: Optional[List[str]] = None,
 ) -> List[str]:
-    """若剩余 H 中无易燃/易爆码，则清除易燃相关 P 码。"""
+    """若剩余 H 中无易燃/易爆/氧化剂码，则清除对应物理危害 P 码。"""
     if not p_codes:
         return []
     remaining = {_normalize_h(h) for h in (remaining_h or [])}
-    still_flammable = bool(remaining & PHYSICAL_H_TO_SUPPRESS)
-    if still_flammable:
+    still_physical = bool(remaining & PHYSICAL_H_TO_SUPPRESS)
+    if still_physical:
         return list(p_codes)
 
     out: List[str] = []
     for p in p_codes:
         pn = (p or "").strip().upper()
-        # 规范化 P370+P378 等
         pn_norm = re.sub(r"\s+", "", pn)
-        if pn_norm in FLAMMABLE_P or pn in FLAMMABLE_P:
+        if pn_norm in PHYSICAL_P_TO_SUPPRESS or pn in PHYSICAL_P_TO_SUPPRESS:
             continue
-        # 仅清除纯易燃专用 P；P280/P501 等通用码保留
-        if pn_norm in {"P210", "P233", "P240", "P241", "P242", "P243", "P235"}:
+        if pn_norm in {"P210", "P233", "P240", "P241", "P242", "P243", "P235", "P220", "P221"}:
             continue
         out.append(p)
     return out
