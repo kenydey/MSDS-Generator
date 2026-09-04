@@ -41,3 +41,27 @@ Thumbs.db
 .mypy_cache/
 .coverage
 htmlcov/
+
+# ---------------------------------------------------------------------------
+# 敏感业务数据（公司 / 配方 / 产品信息，仅本地保存，不同步 GitHub）
+# ---------------------------------------------------------------------------
+chemical_database/company_config.json
+chemical_database/formula_config.json
+chemical_database/label_config.json
+chemical_database/msds_config.json
+chemical_database/tds_config.json
+chemical_database/tds_default.json
+chemical_database/product_archive.json
+chemical_database/audit_log.jsonl
+chemical_database/import_audit_log.jsonl
+chemical_database/retrieval_cache.json
+chemical_database/migration_manual.csv
+chemical_database/label_assets/
+chemical_database/templates/
+
+# 本地会话与用户路径
+config/last_file_path.json
+last_session.json
+
+# 用户自定义 GHS 标签模板（可能含公司 Logo / 产品布局）
+ghs_templates/
