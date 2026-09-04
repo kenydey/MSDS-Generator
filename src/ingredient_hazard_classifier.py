@@ -285,9 +285,20 @@ def _parse_ld50_from_raw(v: Any) -> Optional[float]:
     return None
 
 
-def _has_physical_hazard_from_raw(raw_data: Optional[Dict[str, Any]], classification: List[str]) -> bool:
-    """GHS 物理危害：闪点<60°C 或 氧化剂/自反应物质"""
-    if raw_data:
+def _has_physical_hazard_from_raw(
+    raw_data: Optional[Dict[str, Any]],
+    classification: List[str],
+    formula_context: Optional[Dict[str, Any]] = None,
+) -> bool:
+    """
+    GHS 物理危害：闪点<60°C 或 氧化剂/自反应物质。
+
+    水溶液环境（formula_context.is_aqueous）下，不因纯物质闪点 < 60°C
+    或 Flam. 分类单独触发物理危害判危；氧化剂/自反应仍保留。
+    """
+    aqueous = bool(formula_context and formula_context.get("is_aqueous"))
+
+    if raw_data and not aqueous:
         fp = raw_data.get("flash_point")
         if fp is not None:
             try:
@@ -296,9 +307,14 @@ def _has_physical_hazard_from_raw(raw_data: Optional[Dict[str, Any]], classifica
                     return True
             except (TypeError, ValueError):
                 pass
+
+    oxid_self_react = ["OXID", "SELF-REACT", "SELFREACT", "有机过氧化物", "氧化"]
+    flam_patterns = ["FLAM", "易燃"]
     for ghs_class in classification:
         c = _ghs_class_upper(ghs_class)
-        if any(k in c for k in ["OXID", "SELF-REACT", "SELFREACT", "有机过氧化物", "氧化", "FLAM", "易燃"]):
+        if any(k in c for k in oxid_self_react):
+            return True
+        if not aqueous and any(k in c for k in flam_patterns):
             return True
     return False
 
@@ -360,6 +376,7 @@ def determine_ingredient_hazard_status(
     echa_clp_data: Optional[Dict[str, Any]] = None,
     raw_data: Optional[Dict[str, Any]] = None,
     offline_mode: bool = False,
+    formula_context: Optional[Dict[str, Any]] = None,
 ) -> IngredientHazardStatus:
     """
     判定成分是否为危险成分
@@ -369,6 +386,9 @@ def determine_ingredient_hazard_status(
     1. 显著危害 H 码或高危害 GHS 分类
     2. 仅低危害 STOT/刺激类 → 非危
     3. GHS cut-off / 强制披露 / 物化健康环境危害
+
+    formula_context: 可选配方上下文，如 {"is_aqueous": True}，
+    水溶液中溶质不因纯物质闪点单独判为物理危害。
     """
     status = IngredientHazardStatus(
         cas=cas,
@@ -454,7 +474,7 @@ def determine_ingredient_hazard_status(
         status.is_hazardous = True
         reasons.append("属于法规强制披露物质")
 
-    if _has_physical_hazard_from_raw(raw_data, status.classification):
+    if _has_physical_hazard_from_raw(raw_data, status.classification, formula_context=formula_context):
         status.is_hazardous = True
         reasons.append("GHS物理危害(闪点<60°C或氧化剂等)")
 

@@ -63,13 +63,14 @@ class RuleBasedEngine:
         return {"ghs_classification_list": ghs_list, "h_codes": h_codes, "p_codes": p_codes, "signal_word": signal_word}
 
     def _run_mixture(self, ingredients: List[Any], ghs_inputs: List[GHSHazardInput]) -> Dict[str, Any]:
-        """混合物：classify_mixture_msds(components)。"""
+        """混合物：classify_mixture_msds(components)，含水完整配方用于水溶液抑制。"""
         try:
             from src.ghs_regulation_engine import classify_mixture_msds
             from src.ghs_hp_mapper import map_ghs_to_h_p
         except ImportError:
             return _empty_result()
         components = []
+        all_components = []
         for i, g in enumerate(ghs_inputs):
             weight = _mass_percent_from_ingredient(ingredients[i] if i < len(ingredients or []) else None, g)
             ghs_list = g.to_ghs_classification_list()
@@ -82,12 +83,50 @@ class RuleBasedEngine:
                 "ghs_classification": {c: True for c in ghs_list} if ghs_list else {},
                 "h_statements": h_codes,
             }
-            components.append(comp)
-        result = classify_mixture_msds(components)
+            all_components.append(comp)
+            if ghs_list or h_codes:
+                components.append(comp)
+        # 若 ingredients 比 ghs_inputs 更长，补全水等仅存在于配方表的组分
+        if ingredients and len(ingredients) > len(ghs_inputs):
+            for i in range(len(ghs_inputs), len(ingredients)):
+                ing = ingredients[i]
+                if not isinstance(ing, dict):
+                    continue
+                weight = _mass_percent_from_ingredient(ing, None)  # type: ignore[arg-type]
+                all_components.append({
+                    "name_cn": str(ing.get("name_cn") or ing.get("chinese_name") or ""),
+                    "name_en": str(ing.get("name") or ing.get("name_en") or ""),
+                    "cas": str(ing.get("cas") or ing.get("cas_number") or "").strip(),
+                    "mass_percent": weight,
+                    "ghs_classification": {},
+                    "h_statements": [],
+                })
+        # 也从 ingredients 同步 CAS/浓度（含水量），保证水溶液检测准确
+        for i, g in enumerate(ghs_inputs):
+            if i >= len(ingredients or []):
+                break
+            ing = ingredients[i]
+            if not isinstance(ing, dict):
+                continue
+            cas = str(ing.get("cas") or ing.get("cas_number") or "").strip()
+            if cas and not all_components[i].get("cas"):
+                all_components[i]["cas"] = cas
+            pct = _mass_percent_from_ingredient(ing, g)
+            if pct > 0:
+                all_components[i]["mass_percent"] = pct
+            name_cn = ing.get("name_cn") or ing.get("chinese_name")
+            if name_cn:
+                all_components[i]["name_cn"] = str(name_cn)
+
+        result = classify_mixture_msds(
+            components or all_components,
+            all_components=all_components,
+        )
         classification = result.get("classification") or {}
         health = classification.get("health") or []
         env = classification.get("environment") or []
-        ghs_list = list(health) + list(env)
+        physical = classification.get("physical") or []
+        ghs_list = list(health) + list(physical) + list(env)
         h_by_reg = result.get("h_statements") or {}
         ghs_h = h_by_reg.get("GHS") or []
         p_statements = result.get("p_statements") or {}
@@ -113,15 +152,19 @@ def _ghs_input_to_merged_like(ghs_in: GHSHazardInput) -> Dict[str, Any]:
     return d
 
 
-def _mass_percent_from_ingredient(ing: Any, ghs_in: GHSHazardInput) -> float:
+def _mass_percent_from_ingredient(ing: Any, ghs_in: Any = None) -> float:
     """从成分 dict 或 GHSHazardInput 取质量分数。"""
     if ing is not None and isinstance(ing, dict):
-        s = str((ing.get("concentration") or "").replace("%", "")).strip()
-        if s:
-            try:
-                return float(s)
-            except ValueError:
-                pass
+        for key in ("mass_percent", "percent", "concentration"):
+            raw = ing.get(key)
+            if raw is None or raw == "":
+                continue
+            s = str(raw).replace("%", "").replace("％", "").strip()
+            if s:
+                try:
+                    return float(s)
+                except ValueError:
+                    pass
     return 0.0
 
 

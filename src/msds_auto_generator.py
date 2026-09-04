@@ -221,6 +221,13 @@ def process_ingredients_table(
     reason_by_index: Dict[int, str] = {}
     offline = is_offline_mode() if callable(is_offline_mode) else False
 
+    formula_context: Dict[str, Any] = {}
+    try:
+        from src.aqueous_mixture_rules import is_aqueous_mixture
+        formula_context["is_aqueous"] = is_aqueous_mixture(ingredients_for_classification)
+    except ImportError:
+        formula_context["is_aqueous"] = False
+
     for idx, ing in enumerate(ingredients_for_classification):
         cas = ing.get("cas")
         echa_data = echa_clp_data_map.get(cas) if cas else None
@@ -235,6 +242,7 @@ def process_ingredients_table(
             echa_clp_data=echa_data,
             raw_data=ing.get("raw_data"),
             offline_mode=offline,
+            formula_context=formula_context,
         )
         hazard_by_index[idx] = "危险化学品" if status.is_hazardous else "非危化学品"
         reason_by_index[idx] = status.reason or ""
@@ -257,9 +265,13 @@ def process_ingredients_table(
     
     # 步骤5：执行混合物分类
     # 5a. 使用法规级引擎（用于 H/P 语句、Signal Word 等）
+    # 传入完整配方（含水等非危组分）以便水溶液物理危害抑制判定
     mixture_classification_result = {}
     if mixture_components:
-        mixture_classification_result = classify_mixture_msds(mixture_components)
+        mixture_classification_result = classify_mixture_msds(
+            mixture_components,
+            all_components=ingredients_for_classification,
+        )
     
     # 5b. 使用 GB/T 16483 加合法引擎（用于急性毒性和水生环境危害计算）
     additivity_result = None
