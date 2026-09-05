@@ -11,21 +11,8 @@ from src.pdf_chinese_fonts import resolve_docx_font_name
 from src.tds_document_layout import TDS_LAYOUT, TDS_SECTION_TITLES, format_version_line
 from src.tds_word_exporter import export_tds_to_word
 from src.tds_table_parser import parse_preformatted_to_table
+from tests.fixture_helpers import load_usage_guidance_table_text
 
-
-def _mak101_usage_guidance_text() -> str:
-    """从 tds_config.json 读取 MAK 101 使用指导样例。"""
-    import json
-
-    config_path = Path(__file__).resolve().parent.parent / "chemical_database" / "tds_config.json"
-    with open(config_path, encoding="utf-8") as f:
-        data = json.load(f)
-    for product in data.get("tds_list", []):
-        if product.get("产品名称") == "脱脂剂 MAK 101":
-            for field in product.get("sections", {}).get("section4", []):
-                if field.get("label") == "使用指导":
-                    return field["value"]
-    pytest.skip("未找到 MAK 101 使用指导样例")
 
 _NS = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
 
@@ -156,7 +143,7 @@ def test_section_table_column_widths_match_pdf(tmp_path: Path):
 
 def test_word_structured_table_has_nested_tbl(tmp_path: Path):
     pytest.importorskip("docx")
-    usage = _mak101_usage_guidance_text()
+    usage = load_usage_guidance_table_text()
     table_data = parse_preformatted_to_table(usage)
     assert table_data is not None
     from src.tds_table_model import make_table_field
@@ -182,7 +169,7 @@ def test_word_structured_table_has_nested_tbl(tmp_path: Path):
 
 def test_word_usage_guidance_preserves_spaces(tmp_path: Path):
     pytest.importorskip("docx")
-    usage = _mak101_usage_guidance_text()
+    usage = load_usage_guidance_table_text()
     data = {
         "productName": "脱脂剂 MAK 101",
         "version": "1.0",

@@ -23,6 +23,7 @@ from src.delivery_package_builder import _active_type_columns, build_manifest_pd
 from src.msds_database import MSDSDatabase
 from src.msds_filename_helper import get_msds_filename, get_tds_filename
 from src.tds_database import TDSDatabase
+from tests.fixture_helpers import sample_msds_tds_pair
 
 
 def _fake_write(path: Path, content: bytes) -> Path:
@@ -30,11 +31,13 @@ def _fake_write(path: Path, content: bytes) -> Path:
     return path
 
 
-def _find_mak101_msds(db: MSDSDatabase):
-    for r in db.rows:
-        if "MAK 101" in (r.get("产品名称") or ""):
-            return r
-    return None
+def _export_key_from_record(rec: dict) -> dict:
+    return {
+        "company": rec.get("公司名称"),
+        "product": rec.get("产品名称"),
+        "version": rec.get("版本号"),
+        "revision": rec.get("修订日期"),
+    }
 
 
 def test_normalize_date_comparison():
@@ -43,15 +46,13 @@ def test_normalize_date_comparison():
     assert not _date_in_range("2025-01-01", "20260101", None)
 
 
-def test_resolve_tds_for_msds_mak101():
-    msds_db = MSDSDatabase()
-    tds_db = TDSDatabase()
-    msds_rec = _find_mak101_msds(msds_db)
-    if msds_rec is None:
-        pytest.skip("未找到 MAK 101 MSDS 记录")
-    tds_rec = resolve_tds_for_msds(msds_rec, tds_db)
-    assert tds_rec is not None
-    assert "MAK 101" in (tds_rec.get("产品名称") or "")
+def test_resolve_tds_for_msds_mak101(tmp_path):
+    msds_rec, tds_rec = sample_msds_tds_pair()
+    tds_db = TDSDatabase(db_folder=tmp_path)
+    tds_db.rows = [tds_rec]
+    matched = resolve_tds_for_msds(msds_rec, tds_db)
+    assert matched is not None
+    assert matched.get("产品名称") == msds_rec.get("产品名称")
 
 
 def test_resolve_msds_by_product_id(tmp_path):
@@ -121,21 +122,14 @@ def test_active_type_columns_dynamic():
     assert "tds" not in keys
 
 
+@patch("src.batch_document_export.resolve_msds_record")
 @patch("src.batch_document_export.export_tds_record")
 @patch("src.batch_document_export.export_msds_record")
 @patch("src.batch_document_export.export_ghs_for_msds")
-def test_delivery_only_msds_ghs(mock_ghs, mock_msds, mock_tds, tmp_path):
-    msds_db = MSDSDatabase()
-    rec = _find_mak101_msds(msds_db)
-    if rec is None:
-        pytest.skip("未找到 MAK 101 MSDS 记录")
-
-    key = {
-        "company": rec.get("公司名称"),
-        "product": rec.get("产品名称"),
-        "version": rec.get("版本号"),
-        "revision": rec.get("修订日期"),
-    }
+def test_delivery_only_msds_ghs(mock_ghs, mock_msds, mock_tds, mock_resolve_msds, tmp_path):
+    rec, _ = sample_msds_tds_pair()
+    mock_resolve_msds.return_value = rec
+    key = _export_key_from_record(rec)
     mock_msds.side_effect = lambda r, p, f: _fake_write(p, b"msds")
     mock_ghs.side_effect = lambda r, p, tid=None, **kw: (_fake_write(p, b"ghs"), "template")
 
@@ -157,20 +151,13 @@ def test_delivery_only_msds_ghs(mock_ghs, mock_msds, mock_tds, tmp_path):
     assert result.items[0].files.get("msds") is not None
 
 
+@patch("src.batch_document_export.resolve_msds_record")
 @patch("src.batch_document_export.export_tds_record")
 @patch("src.batch_document_export.export_msds_record")
-def test_delivery_tds_skipped_when_no_match(mock_msds, mock_tds, tmp_path):
-    msds_db = MSDSDatabase()
-    rec = _find_mak101_msds(msds_db)
-    if rec is None:
-        pytest.skip("未找到 MAK 101 MSDS 记录")
-
-    key = {
-        "company": rec.get("公司名称"),
-        "product": rec.get("产品名称"),
-        "version": rec.get("版本号"),
-        "revision": rec.get("修订日期"),
-    }
+def test_delivery_tds_skipped_when_no_match(mock_msds, mock_tds, mock_resolve_msds, tmp_path):
+    rec, _ = sample_msds_tds_pair()
+    mock_resolve_msds.return_value = rec
+    key = _export_key_from_record(rec)
     mock_msds.side_effect = lambda r, p, f: _fake_write(p, b"msds")
 
     with patch("src.batch_document_export.resolve_tds_for_msds", return_value=None):
@@ -187,25 +174,17 @@ def test_delivery_tds_skipped_when_no_match(mock_msds, mock_tds, tmp_path):
     assert result.items[0].skipped.get("tds") == "未找到匹配 TDS"
 
 
+@patch("src.batch_document_export.resolve_tds_for_msds")
+@patch("src.batch_document_export.resolve_msds_record")
 @patch("src.batch_document_export.export_ghs_for_msds")
 @patch("src.batch_document_export.export_tds_record")
 @patch("src.batch_document_export.export_msds_record")
-def test_delivery_all_three_types(mock_msds, mock_tds, mock_ghs, tmp_path):
-    msds_db = MSDSDatabase()
-    tds_db = TDSDatabase()
-    rec = _find_mak101_msds(msds_db)
-    if rec is None:
-        pytest.skip("未找到 MAK 101 MSDS 记录")
-    tds_rec = resolve_tds_for_msds(rec, tds_db)
-    if tds_rec is None:
-        pytest.skip("未找到 MAK 101 TDS 记录")
+def test_delivery_all_three_types(mock_msds, mock_tds, mock_ghs, mock_resolve_msds, mock_resolve_tds, tmp_path):
+    msds_rec, tds_rec = sample_msds_tds_pair()
+    mock_resolve_msds.return_value = msds_rec
+    mock_resolve_tds.return_value = tds_rec
 
-    key = {
-        "company": rec.get("公司名称"),
-        "product": rec.get("产品名称"),
-        "version": rec.get("版本号"),
-        "revision": rec.get("修订日期"),
-    }
+    key = _export_key_from_record(msds_rec)
     mock_msds.side_effect = lambda r, p, f: _fake_write(p, b"msds")
     mock_tds.side_effect = lambda r, p, f: _fake_write(p, b"tds")
     mock_ghs.side_effect = lambda r, p, tid=None, **kw: (_fake_write(p, b"ghs"), "template")

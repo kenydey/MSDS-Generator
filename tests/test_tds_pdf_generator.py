@@ -20,21 +20,7 @@ from src.tds_pdf_generator import (
     _make_paragraph_styles,
     generate_tds_pdf,
 )
-
-
-def _mak101_usage_guidance_text() -> str:
-    """从 tds_config.json 读取 MAK 101 使用指导样例。"""
-    import json
-
-    config_path = Path(__file__).resolve().parent.parent / "chemical_database" / "tds_config.json"
-    with open(config_path, encoding="utf-8") as f:
-        data = json.load(f)
-    for product in data.get("tds_list", []):
-        if product.get("产品名称") == "脱脂剂 MAK 101":
-            for field in product.get("sections", {}).get("section4", []):
-                if field.get("label") == "使用指导":
-                    return field["value"]
-    pytest.skip("未找到 MAK 101 使用指导样例")
+from tests.fixture_helpers import load_usage_guidance_table_text
 
 
 def test_register_chinese_fonts_finds_font():
@@ -122,7 +108,7 @@ def test_generate_tds_pdf_without_font_raises(tmp_path: Path):
 
 
 def test_is_preformatted_detects_usage_guidance():
-    usage = _mak101_usage_guidance_text()
+    usage = load_usage_guidance_table_text()
     assert is_preformatted_field_value(usage) is True
     assert is_preformatted_field_value("普通段落，无连续空格。") is False
 
@@ -130,7 +116,7 @@ def test_is_preformatted_detects_usage_guidance():
 def test_pdf_structured_table_uses_nested_table():
     from reportlab.platypus import Table as RLTable
 
-    usage = _mak101_usage_guidance_text()
+    usage = load_usage_guidance_table_text()
     table_data = parse_preformatted_to_table(usage)
     assert table_data is not None
     field = make_table_field("使用指导", table_data)
@@ -144,7 +130,7 @@ def test_pdf_structured_table_uses_nested_table():
 def test_pdf_usage_guidance_uses_preformatted():
     from reportlab.platypus import Preformatted
 
-    usage = _mak101_usage_guidance_text()
+    usage = load_usage_guidance_table_text()
     styles = _make_paragraph_styles("Helvetica")
     flowables = _build_section_table("使用指导", [{"label": "使用指导", "value": usage}], styles)
     tbl = flowables[0]
@@ -153,7 +139,7 @@ def test_pdf_usage_guidance_uses_preformatted():
 
 
 def test_pdf_usage_guidance_preserves_column_spacing(tmp_path: Path):
-    usage = _mak101_usage_guidance_text()
+    usage = load_usage_guidance_table_text()
     data = {
         "productName": "脱脂剂 MAK 101",
         "version": "1.0",

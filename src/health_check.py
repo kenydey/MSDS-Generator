@@ -223,7 +223,8 @@ def _check_database_files(db_folder: Optional[Path] = None) -> List[HealthCheckI
 def _check_templates(db_folder: Optional[Path] = None) -> List[HealthCheckItem]:
     folder = Path(db_folder) if db_folder else _DB_FOLDER
     items: List[HealthCheckItem] = []
-    ghs = folder / "ghs_templates"
+    # GHS 标签模板位于项目根目录，与 label_designer/template_manager 一致
+    ghs = _PROJECT_ROOT / "ghs_templates"
     if ghs.is_dir():
         index = ghs / "index.json"
         if index.exists():
