@@ -378,6 +378,12 @@ class LabelView(QGraphicsView):
             event.accept()
         else:
             super().mouseReleaseEvent(event)
+            if event.button() == Qt.MouseButton.LeftButton and self._pan_start is None:
+                try:
+                    from .border_layout import clamp_selected_items_to_border
+                    clamp_selected_items_to_border(self._scene)
+                except ImportError:
+                    pass
 
     def dragEnterEvent(self, event):
         mime = event.mimeData()

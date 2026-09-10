@@ -52,15 +52,8 @@ class GHSGraphicsItem:
 
 
 def _constrain_item_position_change(item, change, value):
-    # clamp_position_to_border 内部会 setPos 测量包围盒，需跳过防止递归
-    if getattr(item, "_ghs_clamping", False):
-        return value
-    if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange and isinstance(value, QPointF):
-        try:
-            from .border_layout import clamp_position_to_border
-            return clamp_position_to_border(item, value)
-        except ImportError:
-            pass
+    # 拖拽过程中不在 ItemPositionChange 钳制位置（全宽文本会被误判无法水平移动）；
+    # 松手后由 LabelView.mouseReleaseEvent 统一 clamp_selected_items_to_border。
     return value
 
 

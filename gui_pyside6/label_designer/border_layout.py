@@ -119,6 +119,44 @@ def compute_clamp_delta(
     return dx, dy
 
 
+def _compute_item_clamp_delta(item, inner: QRectF) -> Tuple[float, float]:
+    """
+    计算图元移入内边界所需的平移量。
+    文本图元若 setTextWidth 为内区全宽，sceneBoundingRect 宽度≈内区宽度，
+    按包围盒钳制会导致无法水平拖动；文本仅约束锚点 X，Y 仍按包围盒高度。
+    """
+    from .items import GHSTextItem
+
+    br = item.sceneBoundingRect()
+    if isinstance(item, GHSTextItem):
+        anchor_x = float(item.pos().x())
+        dx = 0.0
+        if anchor_x < inner.left():
+            dx = inner.left() - anchor_x
+        elif anchor_x > inner.right():
+            dx = inner.right() - anchor_x
+        _, dy = compute_clamp_delta(
+            br.left(), br.top(), br.right(), br.bottom(),
+            inner.left(), inner.top(), inner.right(), inner.bottom(),
+        )
+        return dx, dy
+
+    return compute_clamp_delta(
+        br.left(), br.top(), br.right(), br.bottom(),
+        inner.left(), inner.top(), inner.right(), inner.bottom(),
+    )
+
+
+def clamp_selected_items_to_border(scene, padding_mm: float = CONTENT_PADDING_MM) -> None:
+    """将当前选中的可移动图元约束在边框内（拖拽结束后调用）。"""
+    from .items import GHSBorderItem
+
+    for item in scene.selectedItems():
+        if isinstance(item, GHSBorderItem):
+            continue
+        clamp_item_to_border(item, padding_mm)
+
+
 def find_border_item(scene) -> Optional["GHSBorderItem"]:
     from .items import GHSBorderItem
 
@@ -183,11 +221,7 @@ def clamp_position_to_border(item, new_pos: QPointF, padding_mm: float = CONTENT
     try:
         old = item.pos()
         item.setPos(new_pos)
-        br = item.sceneBoundingRect()
-        dx, dy = compute_clamp_delta(
-            br.left(), br.top(), br.right(), br.bottom(),
-            inner.left(), inner.top(), inner.right(), inner.bottom(),
-        )
+        dx, dy = _compute_item_clamp_delta(item, inner)
         item.setPos(old)
     finally:
         item._ghs_clamping = False
@@ -204,11 +238,7 @@ def clamp_item_to_border(item, padding_mm: float = CONTENT_PADDING_MM) -> None:
     inner = inner_content_rect_scene(scene, padding_mm)
     if inner.width() <= 0 or inner.height() <= 0:
         return
-    br = item.sceneBoundingRect()
-    dx, dy = compute_clamp_delta(
-        br.left(), br.top(), br.right(), br.bottom(),
-        inner.left(), inner.top(), inner.right(), inner.bottom(),
-    )
+    dx, dy = _compute_item_clamp_delta(item, inner)
     if dx or dy:
         item.setPos(item.pos().x() + dx, item.pos().y() + dy)
 
@@ -297,11 +327,7 @@ def reflow_scene_after_border_change(
             if reflow_text_widths or not is_compact_text_item(item):
                 clamp_item_to_border(item)
             else:
-                br = item.sceneBoundingRect()
-                dx, dy = compute_clamp_delta(
-                    br.left(), br.top(), br.right(), br.bottom(),
-                    inner.left(), inner.top(), inner.right(), inner.bottom(),
-                )
+                dx, dy = _compute_item_clamp_delta(item, inner)
                 if dx or dy:
                     item.setPos(item.pos().x() + dx, item.pos().y() + dy)
         elif isinstance(item, (GHSLogoItem, GHSPictogramItem, GHSQRCodeItem, GHSImageItem, GHSDividerItem)):

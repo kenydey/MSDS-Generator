@@ -268,6 +268,53 @@ def test_production_batch_export_uses_left_align(qapp):
     assert _get_paragraph_alignment(batch) != TA_RIGHT
 
 
+def test_full_text_allows_horizontal_drag(qapp):
+    from gui_pyside6.label_designer.border_layout import (
+        inner_content_rect_scene,
+        reflow_border_only,
+        clamp_item_to_border,
+    )
+    from gui_pyside6.label_designer.canvas import LabelScene, LabelView
+    from gui_pyside6.label_designer.items import GHSTextItem, GHSBorderItem
+    from PySide6.QtCore import QPointF, QRectF, Qt, QPoint
+    from PySide6.QtTest import QTest
+
+    scene = LabelScene(label_width_mm=210, label_height_mm=148)
+    mm = scene.mm_to_px
+    border = GHSBorderItem(QRectF(0, 0, 180 * mm, 120 * mm), content_width_mm=180, content_height_mm=120)
+    scene.addItem(border)
+    reflow_border_only(scene)
+    inner = inner_content_rect_scene(scene)
+
+    item = GHSTextItem(role="h_statement")
+    item.setPlainText("H290 可能腐蚀金属\nH302 吞咽有害")
+    item.setTextWidth(inner.width())
+    scene.addItem(item)
+    item.setPos(inner.left(), inner.top() + 100)
+    start = item.pos()
+
+    view = LabelView(scene)
+    view.resize(900, 700)
+    view.show()
+    QTest.qWaitForWindowExposed(view)
+    scene.clearSelection()
+    item.setSelected(True)
+    vp = view.mapFromScene(item.sceneBoundingRect().center())
+    start_pt = QPoint(int(vp.x()), int(vp.y()))
+    end_pt = QPoint(int(vp.x() + 40), int(vp.y()))
+    QTest.mousePress(view.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start_pt)
+    QTest.mouseMove(view.viewport(), end_pt)
+    QTest.mouseRelease(view.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, end_pt)
+    qapp.processEvents()
+
+    assert item.pos().x() - start.x() > 30
+    assert abs(item.pos().y() - start.y()) < 0.01
+
+    item.setPos(start.x(), start.y() + 25)
+    clamp_item_to_border(item)
+    assert item.pos().y() - start.y() > 20
+
+
 def test_default_layout_pictograms_horizontal(qapp):
     from gui_pyside6.label_designer.canvas import LabelScene
     from gui_pyside6.label_designer.items import GHSPictogramItem
