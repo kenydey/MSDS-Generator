@@ -52,11 +52,37 @@ def main(check_dependencies: bool = False) -> int:
     print("MSDS 表单生成工具 - 启动中 (PySide6)...")
     print("=" * 70)
     try:
-        from PySide6.QtWidgets import QApplication
+        from PySide6.QtWidgets import QApplication, QMessageBox
         from gui_pyside6 import MSDSMainWindow
 
         app = QApplication(sys.argv)
         app.setApplicationName("MSDS 表单生成工具")
+        try:
+            from src.app_icon import apply_app_icon
+
+            apply_app_icon(app)
+        except Exception:
+            pass
+
+        # 单实例保护：防止重复双击、安装器重复拉起或依赖检查子进程
+        # 反复启动主窗口。
+        single_instance_lock = None
+        try:
+            from PySide6.QtCore import QDir, QLockFile
+
+            lock = QLockFile(str(Path(QDir.tempPath()) / "MSDSGenerator.lock"))
+            lock.setStaleLockTime(30000)
+            if not lock.tryLock(100):
+                QMessageBox.information(
+                    None,
+                    "MSDS Generator",
+                    "程序已经在运行，请切换到已打开的窗口。",
+                )
+                return 0
+            single_instance_lock = lock
+        except Exception:
+            single_instance_lock = None
+
         win = MSDSMainWindow()
         win.show()
         return app.exec()

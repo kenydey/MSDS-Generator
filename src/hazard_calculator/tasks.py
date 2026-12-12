@@ -10,9 +10,9 @@ import copy
 from decimal import Decimal
 from typing import Any, Callable, Dict, List, Union
 
-from hazard_calculator.models import GHSIngredient, HazardAccumulator
-from hazard_calculator.utils import acute_toxicity_list
-from hazard_calculator.hazards import hazard_class_list
+from .models import GHSIngredient, HazardAccumulator
+from .utils import acute_toxicity_list
+from .hazards import hazard_class_list
 
 
 def _normalize_fli(fli: Any) -> tuple:

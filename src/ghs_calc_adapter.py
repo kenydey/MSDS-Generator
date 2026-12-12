@@ -148,7 +148,7 @@ class GHSAdapter:
         formula_list: List[(cas, weight)]，weight 为质量分数（可总和 100 或 1.0）。
         ingredient_lookup: Dict[str, GHSIngredient]。
         """
-        from hazard_calculator.models import GHSIngredient
+        from src.hazard_calculator.models import GHSIngredient
 
         formula_list: List[tuple] = []
         lookup: Dict[str, Any] = {}
@@ -185,7 +185,7 @@ class GHSAdapter:
         - ghs_classification_list: List[str]
         - hazard_dict: 原始 hazard_calculator 输出（含 LD50 等）
         """
-        from hazard_calculator import calculate_flavor_hazards
+        from src.hazard_calculator import calculate_flavor_hazards
 
         formula_list, ingredient_lookup = self.build_formula_list_and_lookup(ingredients, per_ingredient_merged)
         if not formula_list or not ingredient_lookup:

@@ -3,7 +3,7 @@
 
 import re
 
-from hazard_calculator.models import GHSIngredient
+from .models import GHSIngredient
 
 # 各 hazard_field 对应的子分类键（不含 No），供 get_empty_subhazard_dict 使用
 STATIC_SUBHAZARD_KEYS = {

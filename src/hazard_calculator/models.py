@@ -89,7 +89,7 @@ def _ensure_decimal(x: Any) -> Decimal:
         return Decimal("0")
 
 
-from hazard_calculator.utils import acute_toxicity_list  # noqa: E402
+from .utils import acute_toxicity_list  # noqa: E402
 
 
 class HazardAccumulator:
@@ -365,7 +365,7 @@ class HazardAccumulator:
             self.subhazard_dict[ld50_property] = ld50
 
     def get_hazard_dict(self) -> Dict[str, Any]:
-        from hazard_calculator.hazards import hazard_class_list  # noqa: E402
+        from .hazards import hazard_class_list  # noqa: E402
 
         hazard_dict: Dict[str, Any] = {}
         for HazardClass in hazard_class_list:
@@ -377,7 +377,7 @@ class HazardAccumulator:
         return hazard_dict
 
     def get_hazard_list(self) -> List[tuple]:
-        from hazard_calculator.hazards import hazard_class_list  # noqa: E402
+        from .hazards import hazard_class_list  # noqa: E402
 
         out: List[tuple] = []
         for HazardClass in hazard_class_list:
@@ -397,7 +397,7 @@ class HazardAccumulator:
         formula_list: List[Any],
         ingredient_lookup: Union[Callable[[str], GHSIngredient], Dict[str, GHSIngredient]],
     ) -> None:
-        from hazard_calculator.tasks import create_subhazard_dict  # noqa: E402
+        from .tasks import create_subhazard_dict  # noqa: E402
 
         self.subhazard_dict = create_subhazard_dict(formula_list, ingredient_lookup)
         self.total_weight = _ensure_decimal(self.subhazard_dict.get("total_weight", 0))

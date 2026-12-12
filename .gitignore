@@ -69,3 +69,14 @@ backups/
 
 # 用户自定义 GHS 标签模板（可能含公司 Logo / 产品布局）
 ghs_templates/
+# 但打包用的空白种子模板需要进入版本库
+!packaging/seed/ghs_templates/
+!packaging/seed/ghs_templates/index.json
+
+# 打包产物与本机工具
+build/
+dist/
+packaging/tools/
+packaging/output/
+packaging/icon_*.png
+packaging/*_preview.png

@@ -79,6 +79,23 @@ def test_install_success_updates_cache():
         assert dm.check_package_installed("fake-pkg-install", use_cache=True) is True
 
 
+def test_frozen_pip_show_does_not_spawn(monkeypatch):
+    """打包环境不能通过 MSDSGenerator.exe -m pip show 递归启动 GUI。"""
+    monkeypatch.setattr(dm.sys, "frozen", True, raising=False)
+    with mock.patch("src.dependency_manager.subprocess.run") as run:
+        assert dm._is_installed_via_pip_show("camelot") is False
+        run.assert_not_called()
+
+
+def test_frozen_install_refused(monkeypatch):
+    monkeypatch.setattr(dm.sys, "frozen", True, raising=False)
+    with mock.patch("src.dependency_manager.subprocess.run") as run:
+        ok, msg = dm.install_package("camelot")
+        assert ok is False
+        assert "打包" in msg
+        run.assert_not_called()
+
+
 def test_normalize_dist_name():
     assert dm._normalize_dist_name("PyMuPDF") == "pymupdf"
     assert dm._normalize_dist_name("python_docx") == "python-docx"

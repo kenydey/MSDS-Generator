@@ -1,0 +1,17 @@
+﻿MSDS Generator 1.0.0
+
+安装说明
+--------
+- 默认安装到当前用户目录（%LOCALAPPDATA%\Programs\MSDS Generator），无需管理员权限。
+- 安装包只包含程序、参考化学数据库、GHS 象形图和 Ghostscript 组件。
+- 不包含 API 密钥（.env）、公司数据库、产品档案、配方、标签图片等业务数据。
+- 首次启动时程序会在安装目录下创建空的业务数据库和运行所需目录。
+- 更换电脑或重装前，请使用「工具 → 备份还原」备份数据库、配置和 API 设置。
+
+Installation notes
+------------------
+- Installs per-user by default; administrator rights are not required.
+- Includes the application, reference chemical databases, GHS pictograms, and Ghostscript.
+- Does not include API keys (.env), company databases, product archives, formulas, or label images.
+- Empty business databases and runtime folders are created on first launch.
+- Use Tools -> Backup and Restore before moving to another computer or reinstalling.

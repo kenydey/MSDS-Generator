@@ -46,6 +46,28 @@ python scripts/migrate_product_categories.py --apply     # 写入配置（自动
 备份为标准 ZIP，可选密码保护（需 `pip install pyzipper`）。密码保护使用 AES ZIP，部分系统资源管理器不能直接打开，但可在本工具内还原。还原前会自动生成安全备份，目录默认合并覆盖，可勾选清理多余文件。API Key 在备份文件中为明文，请妥善保管。
 
 
+## 安装与打包
+
+开发环境运行：
+
+```bash
+pip install -r requirements.txt
+python run_msds_pyside6.py
+```
+
+Windows 安装程序构建：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+```
+
+- 应用目录：`dist/MSDSGenerator/`
+- 安装程序：`packaging/output/MSDS_Generator_Setup_1.0.0.exe`
+- 图标源文件：`assets/icons/msds_icon.svg`
+- 打包细节见 [packaging/README.md](packaging/README.md)
+
+安装包不包含 `.env`、公司业务数据库、产品档案、配方、标签图片和用户模板；这些数据请通过「工具 → 备份还原」迁移。
+
 ## 支持格式
 
 | 格式 | 扩展名 | 说明 |

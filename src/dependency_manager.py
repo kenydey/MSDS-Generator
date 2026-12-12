@@ -117,6 +117,10 @@ def _is_installed_via_import(dist_name: str) -> bool:
 
 def _is_installed_via_pip_show(dist_name: str) -> bool:
     """末位 fallback：用当前解释器的 pip show 确认。"""
+    # 打包运行时 sys.executable 是 MSDSGenerator.exe，调用 pip 会重新启动
+    # 整个 GUI，造成无限多开；冻结环境只依赖 metadata/import 检测。
+    if getattr(sys, "frozen", False):
+        return False
     try:
         result = subprocess.run(
             [sys.executable, "-m", "pip", "show", dist_name],
@@ -171,6 +175,11 @@ def invalidate_package_cache(package_name: str) -> None:
 
 def install_package(package: str, progress_callback=None) -> Tuple[bool, str]:
     """安装单个包"""
+    if getattr(sys, "frozen", False):
+        msg = "当前为打包安装版，不支持运行时 pip 安装。请重新安装完整版本。"
+        if progress_callback:
+            progress_callback(msg)
+        return False, msg
     try:
         if progress_callback:
             progress_callback(f"正在安装 {package}...")
@@ -243,7 +252,12 @@ def check_and_install_dependencies(auto_install: bool = True, progress_callback=
     
     if not auto_install:
         return False, missing_packages
-    
+
+    if getattr(sys, "frozen", False):
+        log_msg("\n当前为打包安装版，不支持自动安装依赖。")
+        log_msg("请重新安装完整版本，或联系管理员补充运行库。")
+        return False, missing_packages
+
     # 自动安装缺失的依赖
     log_msg("\n开始自动安装缺失的依赖...")
     log_msg("=" * 60)

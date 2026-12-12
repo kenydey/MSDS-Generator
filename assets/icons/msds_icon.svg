@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="90" y1="70" x2="930" y2="950" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#081C33"/>
+      <stop offset="0.52" stop-color="#0B4A66"/>
+      <stop offset="1" stop-color="#0E7490"/>
+    </linearGradient>
+    <linearGradient id="sheet" x1="300" y1="160" x2="720" y2="850" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E6F7F8"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="620" y1="590" x2="850" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4ADE80"/>
+      <stop offset="1" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="flask" x1="360" y1="670" x2="610" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#67E8F9"/>
+      <stop offset="1" stop-color="#0E7490"/>
+    </linearGradient>
+    <linearGradient id="diamond" x1="160" y1="140" x2="300" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FBBF24"/>
+      <stop offset="1" stop-color="#EA580C"/>
+    </linearGradient>
+    <clipPath id="tileClip">
+      <rect x="34" y="34" width="956" height="956" rx="218"/>
+    </clipPath>
+  </defs>
+
+  <!-- App tile -->
+  <rect x="34" y="34" width="956" height="956" rx="218" fill="url(#bg)"/>
+  <rect x="34" y="34" width="956" height="956" rx="218" fill="none" stroke="#7DD3FC" stroke-opacity="0.16" stroke-width="6"/>
+
+  <!-- Ambient shapes -->
+  <g clip-path="url(#tileClip)">
+    <circle cx="780" cy="260" r="120" fill="#22D3EE" opacity="0.085"/>
+    <circle cx="220" cy="760" r="120" fill="#34D399" opacity="0.07"/>
+    <circle cx="836" cy="824" r="72" fill="#A7F3D0" opacity="0.10"/>
+    <circle cx="196" cy="196" r="10" fill="#A5F3FC" opacity="0.55"/>
+    <circle cx="880" cy="430" r="7" fill="#A5F3FC" opacity="0.40"/>
+  </g>
+
+  <!-- Back page -->
+  <rect x="306" y="174" width="476" height="676" rx="44" fill="#073B4C" opacity="0.72" transform="rotate(5 544 512)"/>
+  <rect x="292" y="168" width="490" height="688" rx="42" fill="#00111F" opacity="0.24"/>
+
+  <!-- Document with folded corner -->
+  <path d="M286 140 H618 L770 292 V808 Q770 850 728 850 H286 Q244 850 244 808 V182 Q244 140 286 140 Z" fill="url(#sheet)"/>
+  <path d="M618 140 V246 Q618 292 664 292 H770 Z" fill="#D3EDF2"/>
+  <path d="M618 140 L618 246 Q618 292 664 292 L770 292" fill="none" stroke="#A9D7E0" stroke-width="9" stroke-linejoin="round"/>
+
+  <!-- Header bars -->
+  <rect x="318" y="330" width="142" height="26" rx="13" fill="#0E7490"/>
+  <rect x="478" y="330" width="174" height="26" rx="13" fill="#99F6E4"/>
+  <rect x="318" y="378" width="250" height="18" rx="9" fill="#CBD5E1"/>
+  <rect x="318" y="416" width="196" height="18" rx="9" fill="#E2E8F0"/>
+
+  <!-- Flask -->
+  <path d="M432 470 H526 V526 L610 672 Q646 738 584 774 Q522 810 458 776 Q396 740 432 672 L516 526 V470"
+        fill="#F0FDFF" stroke="#0E7490" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M390 690 Q438 662 492 686 Q548 712 608 682 L620 704 Q648 748 598 772 Q526 800 458 772 Q402 746 414 704 Z"
+        fill="url(#flask)" opacity="0.92"/>
+  <rect x="418" y="456" width="122" height="22" rx="11" fill="#0E7490"/>
+  <circle cx="492" cy="618" r="16" fill="#A7F3D0" opacity="0.9"/>
+  <circle cx="548" cy="650" r="11" fill="#A7F3D0" opacity="0.75"/>
+  <circle cx="454" cy="666" r="8" fill="#A7F3D0" opacity="0.65"/>
+
+  <!-- Hazard diamond -->
+  <g transform="translate(196 232)">
+    <rect x="-94" y="-94" width="188" height="188" rx="24" fill="url(#diamond)" transform="rotate(45)"/>
+    <rect x="-68" y="-68" width="136" height="136" rx="14" fill="#FFF7ED" transform="rotate(45)"/>
+    <path d="M0 -42 C7 -42 12 -36 12 -28 L9 8 C9 15 5 20 0 20 C-5 20 -9 15 -9 8 L-12 -28 C-12 -36 -7 -42 0 -42 Z"
+          fill="#7C2D12"/>
+    <circle cx="0" cy="38" r="11" fill="#7C2D12"/>
+  </g>
+
+  <!-- Shield with check -->
+  <path d="M704 604 L840 654 V766 Q840 854 704 906 Q568 854 568 766 V654 Z"
+        fill="#00111F" opacity="0.22" transform="translate(0 12)"/>
+  <path d="M704 592 L840 642 V754 Q840 842 704 894 Q568 842 568 754 V642 Z" fill="url(#shield)"/>
+  <path d="M704 592 L840 642 V754 Q840 842 704 894 Q568 842 568 754 V642 Z"
+        fill="none" stroke="#ECFDF5" stroke-opacity="0.55" stroke-width="8"/>
+  <path d="M632 746 L684 798 L790 684" fill="none" stroke="#FFFFFF" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

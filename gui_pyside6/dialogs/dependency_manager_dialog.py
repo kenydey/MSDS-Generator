@@ -81,6 +81,10 @@ class InstallWorker(QThread):
             if self.upgrade:
                 base = package.split(">=")[0].strip()
                 self.log_message.emit(f"正在升级 {base}...")
+                if getattr(sys, "frozen", False):
+                    self.log_message.emit("  ✗ 打包安装版不支持运行时 pip 升级")
+                    self.package_done.emit(package, False)
+                    continue
                 try:
                     r = subprocess.run(
                         [sys.executable, "-m", "pip", "install", "--upgrade", base, "--quiet"],
