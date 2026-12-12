@@ -51,9 +51,9 @@ class ProductArchiveDialog(QDialog):
             return
 
         self._table = QTableWidget()
-        self._table.setColumnCount(8)
+        self._table.setColumnCount(10)
         self._table.setHorizontalHeaderLabels(
-            ["产品ID", "产品类别", "产品编号", "公司名称", "标准产品名称", "MSDS", "TDS", "配方"]
+            ["产品ID", "产品类别", "产品编号", "公司名称", "标准产品名称", "产品英文名称", "产品型号", "MSDS", "TDS", "配方"]
         )
         self._table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self._table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -85,13 +85,16 @@ class ProductArchiveDialog(QDialog):
         self._table.setRowCount(len(products))
         for i, p in enumerate(products):
             pid = (p.get("产品ID") or "").strip()
-            counts = self._arch.count_versions_by_id(pid)
+            company = (p.get("公司名称") or "").strip()
+            counts = self._arch.count_versions_by_id(pid, company=company)
             vals = [
                 pid,
                 p.get("产品类别") or "",
                 p.get("MYH产品编号") or "",
-                p.get("公司名称") or "",
+                company,
                 p.get("标准产品名称") or "",
+                p.get("产品英文名称") or "",
+                p.get("产品型号") or "",
                 str(counts.get("msds", 0)),
                 str(counts.get("tds", 0)),
                 str(counts.get("formula", 0)),
@@ -105,6 +108,7 @@ class ProductArchiveDialog(QDialog):
             if isinstance(aliases, list):
                 self._table.item(i, 0).setData(Qt.ItemDataRole.UserRole + 1, aliases)
             self._table.item(i, 0).setData(Qt.ItemDataRole.UserRole + 2, p.get("备注") or "")
+            self._table.item(i, 0).setData(Qt.ItemDataRole.UserRole + 3, company)
 
     def _on_selection_changed(self):
         rows = self._table.selectionModel().selectedRows()
@@ -130,13 +134,17 @@ class ProductArchiveDialog(QDialog):
         if not item:
             return
         pid = item.data(Qt.ItemDataRole.UserRole) or ""
+        company = item.data(Qt.ItemDataRole.UserRole + 3) or ""
         aliases = [a.strip() for a in (self._alias_edit.text() or "").split(",") if a.strip()]
         remark = (self._remark_edit.text() or "").strip()
         for p in self._arch.data["products"]:
-            if (p.get("产品ID") or "").strip() == pid:
-                p["别名"] = aliases
-                p["备注"] = remark
-                break
+            if (p.get("产品ID") or "").strip() != pid:
+                continue
+            if company and (p.get("公司名称") or "").strip() != company:
+                continue
+            p["别名"] = aliases
+            p["备注"] = remark
+            break
         self._arch.save()
         self._refresh()
         QMessageBox.information(self, "完成", "已保存。")

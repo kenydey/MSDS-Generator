@@ -55,6 +55,8 @@ REQUIRED_PACKAGES = [
 # 可选依赖（如果安装失败不影响程序运行）
 OPTIONAL_PACKAGES = [
     "ChemSpiPy>=2.0.0",
+    # 备份密码保护
+    "pyzipper>=0.3.6",
     # JSON MSDS 解析增强
     "jsonpath-ng>=1.6.0",
     "jmespath>=1.0.0",

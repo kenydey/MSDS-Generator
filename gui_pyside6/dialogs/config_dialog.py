@@ -129,6 +129,11 @@ class ConfigManagementDialog(QDialog):
         db_btn.setCursor(Qt.PointingHandCursor)
         db_btn.clicked.connect(self._on_company_config_database)
         tools_layout.addWidget(db_btn)
+        category_btn = QPushButton("产品类别设置")
+        category_btn.setStyleSheet("background: #0891b2; color: white; border: none; padding: 8px 14px;")
+        category_btn.setCursor(Qt.PointingHandCursor)
+        category_btn.clicked.connect(self._on_product_categories)
+        tools_layout.addWidget(category_btn)
         tools_layout.addStretch()
         layout.addWidget(tools_group)
 
@@ -252,3 +257,14 @@ class ConfigManagementDialog(QDialog):
         self.accept()
         if hasattr(self._main, "_show_company_config_database"):
             self._main._show_company_config_database()
+
+    def _on_product_categories(self):
+        company = (self._company_combo.currentText() or "").strip()
+        if not company:
+            QMessageBox.warning(self, "提示", "请先选择或输入公司名称。")
+            return
+        try:
+            from .product_category_config_dialog import show_product_category_config
+            show_product_category_config(company, self)
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"打开产品类别设置失败：{e}")

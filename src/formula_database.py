@@ -21,6 +21,10 @@ def _default_record() -> Dict[str, Any]:
         "产品ID": "",
         "产品类别": "",
         "MYH产品编号": "",
+        "产品编号前缀": "",
+        "产品型号": "",
+        "版本后缀": "",
+        "产品英文名称": "",
         "版本号": "",
         "修订日期": "",
         "成分列表": [],
@@ -36,6 +40,10 @@ def _normalize_record(rec: Dict[str, Any]) -> Dict[str, Any]:
     out["产品ID"] = str(rec.get("产品ID") or "").strip()
     out["产品类别"] = str(rec.get("产品类别") or "").strip()
     out["MYH产品编号"] = str(rec.get("MYH产品编号") or "").strip()
+    out["产品编号前缀"] = str(rec.get("产品编号前缀") or "").strip()
+    out["产品型号"] = str(rec.get("产品型号") or "").strip()
+    out["版本后缀"] = str(rec.get("版本后缀") or "").strip()
+    out["产品英文名称"] = str(rec.get("产品英文名称") or "").strip()
     out["版本号"] = str(rec.get("版本号") or "").strip()
     out["修订日期"] = str(rec.get("修订日期") or "").strip()
     ingredients = rec.get("成分列表")
@@ -152,15 +160,19 @@ class FormulaDatabase:
         )
         return matches
 
-    def get_by_product_id(self, product_id: str) -> List[Dict[str, Any]]:
-        """按产品 ID 返回所有版本，按修订日期倒序"""
+    def get_by_product_id(
+        self, product_id: str, company: str = ""
+    ) -> List[Dict[str, Any]]:
+        """按 (公司, 产品ID) 返回所有版本，按修订日期倒序"""
         pid = (product_id or "").strip()
+        company = (company or "").strip()
         if not pid:
             return []
         matches = [
             _normalize_record(r)
             for r in self.rows
             if (r.get("产品ID") or "").strip() == pid
+            and (not company or (r.get("公司名称") or "").strip() == company)
         ]
         matches.sort(
             key=lambda x: (x.get("修订日期") or "", x.get("版本号") or ""),
@@ -168,8 +180,10 @@ class FormulaDatabase:
         )
         return matches
 
-    def get_latest_by_product_id(self, product_id: str) -> Optional[Dict[str, Any]]:
-        matches = self.get_by_product_id(product_id)
+    def get_latest_by_product_id(
+        self, product_id: str, company: str = ""
+    ) -> Optional[Dict[str, Any]]:
+        matches = self.get_by_product_id(product_id, company=company)
         return matches[0] if matches else None
 
     def remove_by_company_product(self, company: str, product: str) -> None:
@@ -250,7 +264,17 @@ class FormulaDatabase:
             reader = csv.DictReader(f)
             for row in reader:
                 rec = _default_record().copy()
-                for k in ["公司名称", "产品名称", "版本号", "修订日期", "生产工艺"]:
+                for k in [
+                    "公司名称",
+                    "产品名称",
+                    "产品英文名称",
+                    "产品编号前缀",
+                    "产品型号",
+                    "版本后缀",
+                    "版本号",
+                    "修订日期",
+                    "生产工艺",
+                ]:
                     for col in row:
                         if col.strip() == k:
                             rec[k] = str(row[col]).strip()
@@ -281,7 +305,19 @@ class FormulaDatabase:
             df = pd.read_excel(filepath)
         except ImportError:
             raise Exception("需要安装 pandas 和 openpyxl 才能导入 Excel")
-        keys = ["公司名称", "产品名称", "版本号", "修订日期", "成分列表", "理化性质", "生产工艺"]
+        keys = [
+            "公司名称",
+            "产品名称",
+            "产品英文名称",
+            "产品编号前缀",
+            "产品型号",
+            "版本后缀",
+            "版本号",
+            "修订日期",
+            "成分列表",
+            "理化性质",
+            "生产工艺",
+        ]
         imported = 0
         for _, row in df.iterrows():
             rec = _default_record().copy()

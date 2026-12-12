@@ -22,7 +22,7 @@ def _sample_form_data() -> dict:
         "revisionDate": "2026-01-01",
         "sections": {
             "section1": [
-                {"label": "公司", "value": "连云港慕亿泓科技有限公司"},
+                {"label": "公司", "value": "测试公司"},
                 {"label": "产品名称", "value": "脱脂剂 MAK 101"},
             ],
             "section2": [
@@ -41,7 +41,7 @@ def test_form_data_to_pdf_msds_data():
     assert msds_data["product_name"] == "脱脂剂 MAK 101"
     assert msds_data["version"] == "1.0"
     assert msds_data["revision_date"] == "2026-01-01"
-    assert msds_data["section1"]["公司"] == "连云港慕亿泓科技有限公司"
+    assert msds_data["section1"]["公司"] == "测试公司"
     assert msds_data["section2"]["GHS危险性类别"] == "测试类别"
     assert "section3" in msds_data["sections_list"]
     assert msds_data["sections_list"]["section1"][0]["label"] == "公司"
@@ -63,7 +63,7 @@ def test_export_msds_record_pdf_has_content(tmp_path):
         pytest.skip("PDF 导出引擎不可用")
 
     rec = {
-        "公司名称": "连云港慕亿泓科技有限公司",
+        "公司名称": "测试公司",
         "产品名称": "脱脂剂 MAK 101",
         "产品ID": "10100",
         "版本号": "1.0",
@@ -84,7 +84,7 @@ def test_export_msds_record_pdf_has_content(tmp_path):
 
     reader = PdfReader(str(out))
     text = "\n".join(page.extract_text() or "" for page in reader.pages)
-    assert "连云港慕亿泓科技有限公司" in text or "脱脂剂 MAK 101" in text
+    assert "测试公司" in text or "脱脂剂 MAK 101" in text
     assert text.count("无数据可用") < 16
 
 

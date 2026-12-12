@@ -64,6 +64,9 @@ NodeGraphQt-PySide6>=0.1.0
 # API 密钥与 .env 加载
 python-dotenv>=1.0.0
 
+# 备份密码保护（可选；未安装时仅支持无密码 ZIP）
+pyzipper>=0.3.6
+
 # EPA 毒理/生态数据（ctx-python）
 ctx-python>=0.1.0
 

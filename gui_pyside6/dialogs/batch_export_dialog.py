@@ -322,9 +322,9 @@ class BatchExportDialog(QDialog):
         lines: List[str] = []
         for key in self._selected_keys[:20]:
             pid = (key.get("product_id") or key.get("产品ID") or "").strip()
-            rows = db.get_by_product_id(pid) if pid else []
+            company = (key.get("company") or key.get("公司名称") or "").strip()
+            rows = db.get_by_product_id(pid, company=company) if pid else []
             if not rows:
-                company = (key.get("company") or key.get("公司名称") or "").strip()
                 product = (key.get("product") or key.get("产品名称") or "").strip()
                 rows = db.get_by_company_product(company, product)
             if not rows:

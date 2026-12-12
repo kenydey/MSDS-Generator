@@ -888,10 +888,14 @@ class LabelDesignerWindow(QMainWindow):
             try:
                 from src.product_archive import ProductArchive
 
-                info = ProductArchive().get_by_id(product_id)
+                info = ProductArchive().get_by_id(product_id, company=company)
                 if info:
                     fd["产品类别"] = info.get("产品类别") or ""
                     fd["MYH产品编号"] = info.get("MYH产品编号") or ""
+                    fd["产品编号前缀"] = info.get("产品编号前缀") or ""
+                    fd["产品型号"] = info.get("产品型号") or ""
+                    fd["版本后缀"] = info.get("版本后缀") or ""
+                    fd["产品英文名称"] = info.get("产品英文名称") or ""
             except ImportError:
                 pass
 

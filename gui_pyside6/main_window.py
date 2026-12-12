@@ -144,6 +144,7 @@ class MSDSMainWindow(QMainWindow):
         tools_menu.addAction("文件管理", self._show_file_management)
         tools_menu.addAction("数据库", self._show_database)
         tools_menu.addAction("API管理", self._show_api_management)
+        tools_menu.addAction("备份还原", self._show_backup_restore)
         tools_menu.addAction("依赖管理", self._show_dependency_manager)
         tools_menu.addAction("文件模板管理", self._show_file_template_management)
 
@@ -828,10 +829,14 @@ class MSDSMainWindow(QMainWindow):
                 try:
                     from src.product_archive import ProductArchive
                     arch = ProductArchive()
-                    info = arch.get_by_id(product_id)
+                    info = arch.get_by_id(product_id, company=company_name)
                     if info:
                         rec["产品类别"] = info.get("产品类别") or ""
                         rec["MYH产品编号"] = info.get("MYH产品编号") or ""
+                        rec["产品编号前缀"] = info.get("产品编号前缀") or ""
+                        rec["产品型号"] = info.get("产品型号") or ""
+                        rec["版本后缀"] = info.get("版本后缀") or ""
+                        rec["产品英文名称"] = info.get("产品英文名称") or ""
                 except ImportError:
                     pass
             rec["status"] = self._doc_status
@@ -1218,6 +1223,14 @@ class MSDSMainWindow(QMainWindow):
             dlg.exec()
         except Exception as e:
             QMessageBox.critical(self, "错误", f"打开 API 管理失败：{e}")
+
+    def _show_backup_restore(self):
+        try:
+            from .dialogs.backup_restore_dialog import BackupRestoreDialog
+            dlg = BackupRestoreDialog(self)
+            dlg.exec()
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"打开备份还原失败：{e}")
 
     def _show_dependency_manager(self):
         try:

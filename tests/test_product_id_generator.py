@@ -1,120 +1,110 @@
 # -*- coding: utf-8 -*-
-"""产品 ID 生成器测试"""
+"""产品编号解析与产品 ID 生成测试（配置驱动、无业务硬编码）。"""
 
 import pytest
 
 from src.product_id_generator import (
     extract_myh_from_product_name,
     generate_product_id,
-    infer_category_from_product_name,
     parse_myh_code,
-    suggest_display_name,
-    validate_category_match,
+    suffix_to_version,
 )
+
+CFG3 = {"产品编号": "MAK", "识别码": "1", "型号位数": 3}
+CFG4 = {"产品编号": "MTS", "识别码": "1", "型号位数": 4}
+CFG5 = {"产品编号": "MAP", "识别码": "1", "型号位数": 5}
 
 
 @pytest.mark.parametrize(
-    "myh,number_core,suffix",
+    "code,prefix,core,suffix",
     [
-        ("MAK 101", "101", ""),
-        ("MAK 102", "102", ""),
-        ("AD 1004", "1004", ""),
-        ("MTS 359/1", "359", "/1"),
-        ("MAO 501/3", "501", "/3"),
-        ("MPV 904A", "904", "A"),
-        ("MPV 904E", "904", "E"),
-        ("MAE 692 E1", "692", "E1"),
-        ("MAE 692 E2", "692", "E2"),
-        ("MAP 401", "401", ""),
+        ("MAK 101", "MAK", "101", ""),
+        ("MAK 102/1", "MAK", "102", "/1"),
+        ("mak 102/1", "mak", "102", "/1"),
+        ("M-1 1004", "M-1", "1004", ""),
+        ("产品A 10001", "产品A", "10001", ""),
+        ("MAE 692 E1", "MAE", "692", "E1"),
+        ("MPV 904E", "MPV", "904", "E"),
     ],
 )
-def test_parse_myh_code(myh, number_core, suffix):
-    p = parse_myh_code(myh)
-    assert p is not None
-    assert p.number_core == number_core
-    assert p.suffix == suffix
+def test_parse_arbitrary_prefix(code, prefix, core, suffix):
+    parsed = parse_myh_code(code)
+    assert parsed is not None
+    assert parsed.prefix == prefix
+    assert parsed.core == core
+    assert parsed.suffix == suffix
+
+
+def test_parse_with_known_prefix_case_insensitive():
+    parsed = parse_myh_code("mak 102/1", ["MAK"])
+    assert parsed is not None
+    assert parsed.prefix_key == "mak"
+    assert parsed.code_key == ("mak", "102", "/1")
 
 
 @pytest.mark.parametrize(
-    "myh,category,expected_id",
+    "code,cfg,expected_id",
     [
-        ("MAK 101", "碱性脱脂剂", "10100"),
-        ("MAK 102", "碱性脱脂剂", "10200"),
-        ("MAK 106", "碱性脱脂剂", "10600"),
-        ("AD 1004", "碱性脱脂剂", "100400"),
-        ("MTS 354", "表面活性剂", "35400"),
-        ("MTS 359/1", "表面活性剂", "35901"),
-        ("MAA 559", "表调", "55900"),
-        ("MAP 401", "磷化", "40100"),
-        ("MAP 403", "磷化", "40300"),
-        ("MAE 607", "磷化添加剂", "60700"),
-        ("MAE 692 E1", "磷化添加剂", "69201"),
-        ("MAE 692 E2", "磷化添加剂", "69202"),
-        ("MAE 692", "磷化添加剂", "69200"),
-        ("MAO 501", "硅烷及含聚合物转化膜", "50100"),
-        ("MAO 501/3", "硅烷及含聚合物转化膜", "50103"),
-        ("MAO 502", "硅烷及含聚合物转化膜", "50200"),
-        ("MAO 502/3", "硅烷及含聚合物转化膜", "50203"),
-        ("MPV 901A", "钝化", "90101"),
-        ("MPV 901E", "钝化", "90105"),
-        ("MPV 904A", "钝化", "90401"),
-        ("MPV 904E", "钝化", "90405"),
-        ("MPS 868", "脱漆剂", "86800"),
-        ("MAC 801", "酸洗", "80100"),
+        ("MAK 101", CFG3, "10100"),
+        ("MAK 102/1", CFG3, "10201"),
+        ("MAK 102/9", CFG3, "10209"),
+        ("MTS 1004", CFG4, "100400"),
+        ("MAP 10001", CFG5, "1000100"),
     ],
 )
-def test_generate_product_id_examples(myh, category, expected_id):
-    r = generate_product_id(myh, category)
-    assert r.ok, r.error
-    assert r.product_id == expected_id
+def test_generate_product_id(code, cfg, expected_id):
+    result = generate_product_id(code, cfg)
+    assert result.ok, result.error
+    assert result.product_id == expected_id
 
 
-def test_mae_692_e1_e2_distinct_ids():
-    r1 = generate_product_id("MAE 692 E1", "磷化添加剂")
-    r2 = generate_product_id("MAE 692 E2", "磷化添加剂")
-    assert r1.ok and r2.ok
-    assert r1.product_id != r2.product_id
-    assert r1.product_id == "69201"
-    assert r2.product_id == "69202"
+def test_config_mismatch_blocks_prefix():
+    result = generate_product_id("MTS 101", CFG3)
+    assert not result.ok
+    assert "前缀" in result.error
+
+
+def test_config_mismatch_blocks_width():
+    result = generate_product_id("MAK 1004", CFG3)
+    assert not result.ok
+    assert "位数" in result.error
+
+
+def test_config_mismatch_blocks_identification():
+    result = generate_product_id("MAK 201", CFG3)
+    assert not result.ok
+    assert "识别码" in result.error
+
+
+def test_suffix_variants_share_core_but_distinct_ids():
+    r1 = generate_product_id("MAK 102", CFG3)
+    r2 = generate_product_id("MAK 102/1", CFG3)
+    r3 = generate_product_id("MAK 102/2", CFG3)
+    assert r1.ok and r2.ok and r3.ok
+    assert {r1.product_id, r2.product_id, r3.product_id} == {"10200", "10201", "10202"}
+
+
+def test_five_digit_model_still_uses_core_width():
+    parsed = parse_myh_code("MAP 10001/1")
+    assert parsed is not None
+    assert parsed.core == "10001"
+    assert len(parsed.core) == 5
+    assert parsed.suffix == "/1"
 
 
 def test_extract_myh_from_product_name():
     assert extract_myh_from_product_name("脱脂剂 MAK 101") == "MAK 101"
     assert extract_myh_from_product_name("表面活性剂 MTS 359/1") == "MTS 359/1"
     assert extract_myh_from_product_name("硅烷添加剂 MAE 692 E1") == "MAE 692 E1"
-    assert extract_myh_from_product_name("脱脂剂 AD 1004") == "AD 1004"
+    assert extract_myh_from_product_name("任意名称 M-1 1004") == "M-1 1004"
 
 
-def test_category_mismatch_blocks():
-    r = generate_product_id("MAO 501", "表调")
-    assert not r.ok
-    assert "55x" in r.error or "501" in r.error
-
-
-def test_category_first_digit_mismatch():
-    r = generate_product_id("MAK 101", "表面活性剂")
-    assert not r.ok
-
-
-def test_four_digit_skips_sub_range():
-    ok, _ = validate_category_match("碱性脱脂剂", "1004")
-    assert ok
-
-
-def test_suggest_display_name():
-    assert suggest_display_name("碱性脱脂剂", "MAK 101") == "脱脂剂 MAK 101"
-    assert suggest_display_name("磷化添加剂", "MAE 692 E1") == "磷化添加剂 MAE 692 E1"
-
-
-def test_infer_category():
-    assert infer_category_from_product_name("脱脂剂 MAK 101") == "碱性脱脂剂"
-    assert infer_category_from_product_name("硅烷 MAO 502") == "硅烷及含聚合物转化膜"
-    assert infer_category_from_product_name("脱脂剂 AD 1004") == "碱性脱脂剂"
-    assert infer_category_from_product_name("硅烷添加剂 MAE 692 E1") == "磷化添加剂"
-
-
-def test_validate_category_sub_range():
-    ok, _ = validate_category_match("表调", "559")
-    assert ok
-    ok, err = validate_category_match("表调", "501")
-    assert not ok
+def test_suffix_to_version_uses_registry():
+    registry = {}
+    v, err = suffix_to_version("101", "/1", registry, mutate_registry=True)
+    assert err is None
+    assert v == "01"
+    assert registry["101"]["/1"] == "01"
+    v2, err2 = suffix_to_version("101", "/2", registry, mutate_registry=True)
+    assert err2 is None
+    assert v2 == "02"

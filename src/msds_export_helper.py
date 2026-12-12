@@ -23,6 +23,7 @@ def form_data_to_pdf_msds_data(form_data: Dict[str, Any]) -> Dict[str, Any]:
     """load_form_data / record_to_form_data → MSDSPDFExporter 所需结构。"""
     msds_data: Dict[str, Any] = {
         "product_name": form_data.get("productName") or "产品名称",
+        "product_name_en": form_data.get("productNameEn") or "",
         "version": form_data.get("version") or "1.0",
         "revision_date": form_data.get("revisionDate") or datetime.now().strftime("%Y-%m-%d"),
         "sds_number": _sds_number_from_form(form_data),

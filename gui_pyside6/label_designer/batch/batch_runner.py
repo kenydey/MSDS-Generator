@@ -83,17 +83,19 @@ def _collect_graph_config(graph) -> Optional[Tuple[List[Dict], Dict, str, str]]:
 
             if selected_keys:
                 key_set = set()
-                pid_set = set()
+                pid_key_set = set()
                 for k in selected_keys:
                     if not isinstance(k, dict):
                         continue
                     pid = (k.get("product_id") or "").strip()
+                    company = (k.get("company") or "").strip()
                     if pid:
-                        pid_set.add(pid)
+                        # 产品 ID 按公司隔离，必须用 (公司, 产品ID) 组合键
+                        pid_key_set.add((company, pid))
                     else:
                         key_set.add(
                             (
-                                (k.get("company") or "").strip(),
+                                company,
                                 (k.get("product") or "").strip(),
                                 (k.get("version") or "").strip(),
                                 (k.get("revision") or "").strip(),
@@ -101,7 +103,8 @@ def _collect_graph_config(graph) -> Optional[Tuple[List[Dict], Dict, str, str]]:
                         )
                 for r in db.rows:
                     pid = (r.get("产品ID") or "").strip()
-                    if pid and pid in pid_set:
+                    company = (r.get("公司名称") or "").strip()
+                    if pid and (company, pid) in pid_key_set:
                         records.append(r)
                         continue
                     tup = (

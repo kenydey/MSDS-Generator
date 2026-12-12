@@ -137,13 +137,16 @@ def resolve_msds_record(
     pid = (key.product_id or "").strip()
     if pid:
         for r in db.rows:
-            if (r.get("产品ID") or "").strip() == pid:
-                if key.version and (r.get("版本号") or "").strip() != key.version:
-                    continue
-                if key.revision and (r.get("修订日期") or "").strip() != key.revision:
-                    continue
-                return r
-        latest = db.get_latest_by_product_id(pid)
+            if (r.get("产品ID") or "").strip() != pid:
+                continue
+            if key.company and (r.get("公司名称") or "").strip() != key.company:
+                continue
+            if key.version and (r.get("版本号") or "").strip() != key.version:
+                continue
+            if key.revision and (r.get("修订日期") or "").strip() != key.revision:
+                continue
+            return r
+        latest = db.get_latest_by_product_id(pid, company=key.company)
         if latest:
             return latest
     for r in db.rows:
@@ -165,13 +168,16 @@ def resolve_tds_record(
     pid = (key.product_id or "").strip()
     if pid:
         for r in db.rows:
-            if (r.get("产品ID") or "").strip() == pid:
-                if key.version and (r.get("版本号") or "").strip() != key.version:
-                    continue
-                if key.revision and (r.get("修订日期") or "").strip() != key.revision:
-                    continue
-                return r
-        latest = db.get_latest_by_product_id(pid)
+            if (r.get("产品ID") or "").strip() != pid:
+                continue
+            if key.company and (r.get("公司名称") or "").strip() != key.company:
+                continue
+            if key.version and (r.get("版本号") or "").strip() != key.version:
+                continue
+            if key.revision and (r.get("修订日期") or "").strip() != key.revision:
+                continue
+            return r
+        latest = db.get_latest_by_product_id(pid, company=key.company)
         if latest:
             return latest
     for r in db.rows:
@@ -199,9 +205,9 @@ def resolve_tds_for_msds(
         except ImportError:
             pass
     if pid:
-        matches = db.get_by_product_id(pid)
+        company = (msds_rec.get("公司名称") or "").strip()
+        matches = db.get_by_product_id(pid, company=company)
         if matches:
-            company = (msds_rec.get("公司名称") or "").strip()
             product = (msds_rec.get("产品名称") or "").strip()
             version = (msds_rec.get("版本号") or "").strip()
             revision = (msds_rec.get("修订日期") or "").strip()

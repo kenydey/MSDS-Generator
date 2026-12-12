@@ -10,22 +10,28 @@ from typing import Any, Dict, Optional, Tuple
 from src.product_archive import ProductArchive
 
 
-def get_latest_msds(product_id: str) -> Optional[Dict[str, Any]]:
+def get_latest_msds(
+    product_id: str, company: str = ""
+) -> Optional[Dict[str, Any]]:
     from src.msds_database import MSDSDatabase
     db = MSDSDatabase()
-    return db.get_latest_by_product_id(product_id)
+    return db.get_latest_by_product_id(product_id, company=company)
 
 
-def get_latest_tds(product_id: str) -> Optional[Dict[str, Any]]:
+def get_latest_tds(
+    product_id: str, company: str = ""
+) -> Optional[Dict[str, Any]]:
     from src.tds_database import TDSDatabase
     db = TDSDatabase()
-    return db.get_latest_by_product_id(product_id)
+    return db.get_latest_by_product_id(product_id, company=company)
 
 
-def get_latest_formula(product_id: str) -> Optional[Dict[str, Any]]:
+def get_latest_formula(
+    product_id: str, company: str = ""
+) -> Optional[Dict[str, Any]]:
     from src.formula_database import FormulaDatabase
     db = FormulaDatabase()
-    return db.get_latest_by_product_id(product_id)
+    return db.get_latest_by_product_id(product_id, company=company)
 
 
 def check_version_alignment(

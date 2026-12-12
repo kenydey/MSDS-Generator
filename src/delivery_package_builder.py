@@ -77,12 +77,13 @@ def build_manifest_pdf(
     )
 
     type_cols = _active_type_columns(options)
-    headers = ["序号", "产品ID", "产品名称", "版本", "修订日期"] + [label for _, label in type_cols]
+    headers = ["序号", "公司名称", "产品ID", "产品名称", "版本", "修订日期"] + [label for _, label in type_cols]
 
     data: List[List] = [[Paragraph(h, normal) for h in headers]]
     for idx, item in enumerate(items, start=1):
         row = [
             Paragraph(str(idx), normal),
+            Paragraph(item.company or "—", normal),
             Paragraph(item.product_id or "—", normal),
             Paragraph(item.product or "—", normal),
             Paragraph(item.version or "—", normal),

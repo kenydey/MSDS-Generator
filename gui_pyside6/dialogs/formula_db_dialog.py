@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, TYPE_CHECKING
+from typing import Optional, TYPE_CHECKING
 
 from PySide6.QtWidgets import (
     QDialog,
@@ -88,9 +88,9 @@ class FormulaDbDialog(QDialog):
         layout.addLayout(toolbar)
 
         self._table = QTableWidget()
-        self._table.setColumnCount(7)
+        self._table.setColumnCount(9)
         self._table.setHorizontalHeaderLabels(
-            ["公司名称", "产品名称", "产品ID", "产品类别", "产品编号", "删除", "打开"]
+            ["公司名称", "产品名称", "产品英文名称", "产品型号", "产品ID", "产品类别", "产品编号", "删除", "打开"]
         )
         self._table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self._table.setAlternatingRowColors(True)
@@ -125,15 +125,17 @@ class FormulaDbDialog(QDialog):
             product = row.get("产品名称") or ""
             self._table.setItem(row_idx, 0, QTableWidgetItem(company))
             self._table.setItem(row_idx, 1, QTableWidgetItem(product))
+            self._table.setItem(row_idx, 2, QTableWidgetItem(row.get("产品英文名称") or ""))
+            self._table.setItem(row_idx, 3, QTableWidgetItem(row.get("产品型号") or ""))
             id_item = QTableWidgetItem(row.get("产品ID") or "")
             id_item.setFlags(id_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
-            self._table.setItem(row_idx, 2, id_item)
+            self._table.setItem(row_idx, 4, id_item)
             cat_item = QTableWidgetItem(row.get("产品类别") or "")
             cat_item.setFlags(cat_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
-            self._table.setItem(row_idx, 3, cat_item)
+            self._table.setItem(row_idx, 5, cat_item)
             myh_item = QTableWidgetItem(row.get("MYH产品编号") or "")
             myh_item.setFlags(myh_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
-            self._table.setItem(row_idx, 4, myh_item)
+            self._table.setItem(row_idx, 6, myh_item)
             del_btn = QPushButton("删除")
             del_btn.setStyleSheet("background: #dc2626; color: white; border: none; padding: 4px 10px; font-size: 8pt;")
             del_btn.setCursor(Qt.PointingHandCursor)
@@ -146,8 +148,8 @@ class FormulaDbDialog(QDialog):
             open_btn.setProperty("company", company)
             open_btn.setProperty("product", product)
             open_btn.clicked.connect(self._on_open_clicked)
-            self._table.setCellWidget(row_idx, 5, del_btn)
-            self._table.setCellWidget(row_idx, 6, open_btn)
+            self._table.setCellWidget(row_idx, 7, del_btn)
+            self._table.setCellWidget(row_idx, 8, open_btn)
         self._table.resizeRowsToContents()
 
     def _on_delete_clicked(self):
@@ -202,7 +204,7 @@ class FormulaDbDialog(QDialog):
             reply = QMessageBox.question(
                 self,
                 "新建产品",
-                "新建产品请在「成分表」中选择产品类别、填写产品编号并保存。\n是否现在打开成分表？",
+                "新建产品请在「成分表」中选择公司、产品类别并自动编号后保存。\n是否现在打开成分表？",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.Yes,
             )
@@ -213,24 +215,15 @@ class FormulaDbDialog(QDialog):
             QMessageBox.information(
                 self,
                 "提示",
-                "请从主窗口打开成分表，选择产品类别并填写产品编号后保存。",
+                "请从主窗口打开成分表，选择公司、产品类别并自动编号后保存。",
             )
-
-    def _on_delete_added_row(self):
-        sender = self.sender()
-        if not sender:
-            return
-        for row in range(self._table.rowCount()):
-            if self._table.cellWidget(row, 5) is sender:
-                self._table.removeRow(row)
-                break
 
     def _on_save_all(self):
         QMessageBox.information(
             self,
             "提示",
-            "新产品请通过「成分表」录入：选择产品类别、填写产品编号并保存产品成分表。\n"
-            "列表中的产品 ID 将根据产品编号规则自动生成。",
+            "新产品请通过「成分表」录入：选择公司、产品类别并自动编号后保存。\n"
+            "产品 ID 按 (公司, 产品编号) 隔离，同一公司内不会重复。",
         )
 
     def _on_clear_all(self):

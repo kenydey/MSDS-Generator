@@ -99,11 +99,15 @@ def _form_data_from_label_record(label_record: Dict[str, Any]) -> Dict[str, Any]
     manual = dict(data.get("manual_fields") or {})
     fd: Dict[str, Any] = {
         "productName": rec.get("产品名称") or "",
+        "productNameEn": rec.get("产品英文名称") or "",
         "version": rec.get("版本号") or "1.0",
         "revisionDate": rec.get("修订日期") or "",
         "产品ID": rec.get("产品ID") or "",
         "产品类别": rec.get("产品类别") or "",
         "MYH产品编号": rec.get("MYH产品编号") or "",
+        "产品编号前缀": rec.get("产品编号前缀") or "",
+        "产品型号": rec.get("产品型号") or "",
+        "版本后缀": rec.get("版本后缀") or "",
     }
     fd.update(manual)
     company = str(rec.get("公司名称") or "").strip()

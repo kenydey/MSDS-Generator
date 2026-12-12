@@ -59,8 +59,8 @@ class ProductHubDialog(QDialog):
         layout.addLayout(search_row)
 
         splitter = QSplitter(Qt.Horizontal)
-        self._prod_table = QTableWidget(0, 4)
-        self._prod_table.setHorizontalHeaderLabels(["产品ID", "标准名称", "类别", "MYH编号"])
+        self._prod_table = QTableWidget(0, 5)
+        self._prod_table.setHorizontalHeaderLabels(["公司名称", "产品ID", "标准名称", "类别", "MYH编号"])
         self._prod_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self._prod_table.setSelectionBehavior(QTableWidget.SelectRows)
         self._prod_table.itemSelectionChanged.connect(self._on_product_selected)
@@ -108,16 +108,21 @@ class ProductHubDialog(QDialog):
                 self._products.append(p)
                 continue
             blob = " ".join([
+                str(p.get("公司名称") or ""),
                 str(p.get("产品ID") or ""),
                 str(p.get("标准产品名称") or ""),
+                str(p.get("产品英文名称") or ""),
                 str(p.get("MYH产品编号") or ""),
+                str(p.get("产品型号") or ""),
                 str(p.get("产品类别") or ""),
             ]).lower()
             if q in blob:
                 self._products.append(p)
         self._prod_table.setRowCount(len(self._products))
         for i, p in enumerate(self._products):
-            for col, key in enumerate(["产品ID", "标准产品名称", "产品类别", "MYH产品编号"]):
+            for col, key in enumerate(
+                ["公司名称", "产品ID", "标准产品名称", "产品类别", "MYH产品编号"]
+            ):
                 self._prod_table.setItem(i, col, QTableWidgetItem(str(p.get(key) or "")))
 
     def _current_product(self) -> Optional[Dict[str, Any]]:
@@ -131,9 +136,10 @@ class ProductHubDialog(QDialog):
         if not p or not self._msds_db:
             return
         pid = (p.get("产品ID") or "").strip()
-        msds_rows = self._msds_db.get_by_product_id(pid) if pid else []
-        tds_rows = self._tds_db.get_by_product_id(pid) if self._tds_db and pid else []
-        formula_rows = self._formula_db.get_by_product_id(pid) if self._formula_db and pid else []
+        company = (p.get("公司名称") or "").strip()
+        msds_rows = self._msds_db.get_by_product_id(pid, company=company) if pid else []
+        tds_rows = self._tds_db.get_by_product_id(pid, company=company) if self._tds_db and pid else []
+        formula_rows = self._formula_db.get_by_product_id(pid, company=company) if self._formula_db and pid else []
         self._fill_version_tab(0, msds_rows)
         self._fill_version_tab(1, tds_rows)
         self._fill_version_tab(2, formula_rows)
@@ -168,10 +174,11 @@ class ProductHubDialog(QDialog):
         if not p:
             return
         pid = (p.get("产品ID") or "").strip()
+        company = (p.get("公司名称") or "").strip()
         if not pid or not self._msds_db:
             QMessageBox.information(self, "提示", "无 MSDS 记录或未选择产品。")
             return
-        rows = self._msds_db.get_by_product_id(pid)
+        rows = self._msds_db.get_by_product_id(pid, company=company)
         if not rows:
             QMessageBox.information(self, "提示", "该产品尚无 MSDS 版本。")
             return

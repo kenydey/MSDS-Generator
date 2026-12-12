@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import copy
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Set, Tuple
@@ -26,7 +25,6 @@ from src.product_archive import ProductArchive
 from src.product_id_generator import (
     extract_myh_from_product_name,
     generate_product_id,
-    infer_category_from_product_name,
     parse_myh_code,
 )
 from src.msds_database import MSDSDatabase
@@ -74,7 +72,7 @@ def migrate(dry_run: bool = True) -> int:
         company = item["公司名称"]
         product_name = item["产品名称"]
         myh = item["MYH产品编号"] or extract_myh_from_product_name(product_name) or ""
-        category = item["产品类别"] or infer_category_from_product_name(product_name, myh)
+        category = item["产品类别"]
         if not myh:
             manual.append({
                 "公司名称": company,
@@ -87,10 +85,10 @@ def migrate(dry_run: bool = True) -> int:
                 "公司名称": company,
                 "产品名称": product_name,
                 "MYH产品编号": myh,
-                "原因": "无法推断产品类别",
+                "原因": "缺少产品类别，请在产品类别设置中补充",
             })
             continue
-        result = generate_product_id(myh, category, arch.suffix_registry, mutate_registry=False)
+        result = generate_product_id(myh, None, arch.suffix_registry, mutate_registry=False)
         if not result.ok:
             errors.append(f"{company} / {product_name}: {result.error}")
             continue
@@ -98,8 +96,8 @@ def migrate(dry_run: bool = True) -> int:
         existing = arch._find_by_myh(company, myh)
         if existing and (existing.get("产品ID") or "").strip() == pid:
             pass
-        elif arch.is_id_taken_by_other_code(pid, result.parsed.normalized)[0]:
-            occupier = arch.is_id_taken_by_other_code(pid, result.parsed.normalized)[1]
+        elif arch.is_id_taken_by_other_code(pid, result.parsed.normalized, company=company)[0]:
+            occupier = arch.is_id_taken_by_other_code(pid, result.parsed.normalized, company=company)[1]
             errors.append(f"ID 冲突 {pid}: {myh} vs {occupier}")
             continue
 
@@ -186,16 +184,20 @@ def reassign(dry_run: bool = True) -> int:
         entry = entries[key]
         company, norm = key
         myh = entry["MYH产品编号"] or norm
-        category = entry["产品类别"] or infer_category_from_product_name(entry["产品名称"], myh)
+        category = entry["产品类别"]
         if not category:
-            errors.append(f"无法推断类别: {entry['产品名称']}")
+            errors.append(f"缺少类别: {entry['产品名称']}")
             continue
-        result = generate_product_id(myh, category, registry, mutate_registry=True)
+        result = generate_product_id(myh, None, registry, mutate_registry=True)
         if not result.ok:
             errors.append(f"{entry['产品名称']}: {result.error}")
             continue
         new_id = result.product_id
-        if new_id in {v for k, v in id_by_key.items() if k != key}:
+        if new_id in {
+            v
+            for k, v in id_by_key.items()
+            if k[0] == company and k != key
+        }:
             errors.append(f"ID {new_id} 重复分配: {norm}")
             continue
         id_by_key[key] = new_id

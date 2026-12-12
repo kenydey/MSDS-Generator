@@ -572,10 +572,14 @@ class TDSGeneratorWindow(QMainWindow):
                 try:
                     from src.product_archive import ProductArchive
                     arch = ProductArchive()
-                    info = arch.get_by_id(product_id)
+                    info = arch.get_by_id(product_id, company=company)
                     if info:
                         rec["产品类别"] = info.get("产品类别") or ""
                         rec["MYH产品编号"] = info.get("MYH产品编号") or ""
+                        rec["产品编号前缀"] = info.get("产品编号前缀") or ""
+                        rec["产品型号"] = info.get("产品型号") or ""
+                        rec["版本后缀"] = info.get("版本后缀") or ""
+                        rec["产品英文名称"] = info.get("产品英文名称") or ""
                 except ImportError:
                     pass
             db = TDSDatabase()
@@ -721,7 +725,7 @@ class TDSGeneratorWindow(QMainWindow):
                 )
                 return TDSGeneratorWindow.build_initial_data_from_msds(main_window)
 
-            latest = TDSDatabase().get_latest_by_product_id(product_id)
+            latest = TDSDatabase().get_latest_by_product_id(product_id, company=company_name)
         except ImportError:
             try:
                 from src.tds_database import TDSDatabase, record_to_form_data

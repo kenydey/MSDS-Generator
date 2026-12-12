@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Dict, List, Optional
 
 from PySide6.QtWidgets import (
     QDialog,
@@ -68,6 +68,11 @@ class CompanyConfigDbDialog(QDialog):
         add_btn.setCursor(Qt.PointingHandCursor)
         add_btn.clicked.connect(self._on_add_row)
         toolbar.addWidget(add_btn)
+        category_btn = QPushButton("产品类别设置")
+        category_btn.setStyleSheet("background: #0891b2; color: white; border: none; padding: 8px 16px;")
+        category_btn.setCursor(Qt.PointingHandCursor)
+        category_btn.clicked.connect(self._on_product_categories)
+        toolbar.addWidget(category_btn)
         save_btn = QPushButton("保存所有更改")
         save_btn.setStyleSheet("background: #f59e0b; color: white; border: none; padding: 8px 16px;")
         save_btn.setCursor(Qt.PointingHandCursor)
@@ -86,6 +91,7 @@ class CompanyConfigDbDialog(QDialog):
         self._table.setHorizontalHeaderLabels(self.COLUMNS + ["操作"])
         self._table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self._table.setAlternatingRowColors(True)
+        self._table.doubleClicked.connect(self._on_product_categories)
         layout.addWidget(self._table)
 
         close_btn = QPushButton("关闭")
@@ -118,6 +124,24 @@ class CompanyConfigDbDialog(QDialog):
             if self._table.cellWidget(row, len(self.COLUMNS)) is sender:
                 self._table.removeRow(row)
                 break
+
+    def _selected_company(self) -> str:
+        row = self._table.currentRow()
+        if row < 0:
+            return ""
+        item = self._table.item(row, 0)
+        return (item.text() or "").strip() if item else ""
+
+    def _on_product_categories(self, *_args) -> None:
+        company = self._selected_company()
+        if not company:
+            QMessageBox.information(self, "提示", "请先选中一家公司。")
+            return
+        try:
+            from .product_category_config_dialog import show_product_category_config
+            show_product_category_config(company, self)
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"打开产品类别设置失败：{e}")
 
     def _on_add_row(self):
         row_idx = self._table.rowCount()

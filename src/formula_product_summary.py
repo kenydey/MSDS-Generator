@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List
 
 from src.formula_database import FormulaDatabase
 
@@ -24,7 +24,7 @@ def get_formula_product_summaries(db: FormulaDatabase) -> List[Dict[str, Any]]:
                 arch = ProductArchive(db.db_folder)
                 pid = arch.resolve_id(company, product, myh) or ""
                 if pid and not category:
-                    rec = arch.get_by_id(pid)
+                    rec = arch.get_by_id(pid, company=company)
                     if rec:
                         category = (rec.get("产品类别") or "").strip()
                         myh = myh or (rec.get("MYH产品编号") or "").strip()
@@ -36,5 +36,9 @@ def get_formula_product_summaries(db: FormulaDatabase) -> List[Dict[str, Any]]:
             "产品ID": pid,
             "产品类别": category,
             "MYH产品编号": myh,
+            "产品编号前缀": (latest.get("产品编号前缀") or "").strip(),
+            "产品型号": (latest.get("产品型号") or "").strip(),
+            "版本后缀": (latest.get("版本后缀") or "").strip(),
+            "产品英文名称": (latest.get("产品英文名称") or "").strip(),
         })
     return summaries

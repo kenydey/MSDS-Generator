@@ -60,7 +60,7 @@ def test_get_latest_by_product_name_fuzzy(tmp_path: Path):
     db = TDSDatabase(db_folder=tmp_path)
     db.rows = [
         {
-            "公司名称": "连云港慕亿泓科技有限公司",
+            "公司名称": "测试公司",
             "产品名称": "硅烷 MAO 502",
             "版本号": "1.0",
             "修订日期": "2025-12-01",

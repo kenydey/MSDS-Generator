@@ -58,7 +58,7 @@ def test_resolve_latest_label_for_msds_by_product_id(qapp, tmp_path):
     })
 
     msds_rec = {
-        "公司名称": "其他公司",
+        "公司名称": "测试公司",
         "产品名称": "MSDS产品名",
         "产品ID": "60400",
         "版本号": "9.9",
@@ -67,6 +67,10 @@ def test_resolve_latest_label_for_msds_by_product_id(qapp, tmp_path):
     picked = resolve_latest_label_for_msds(msds_rec, db)
     assert picked is not None
     assert picked["scene"]["items"][0]["custom_content"] == "最新版本"
+
+    # 产品 ID 按公司隔离：其他公司即使 ID 相同也不应匹配
+    other = dict(msds_rec, 公司名称="其他公司")
+    assert resolve_latest_label_for_msds(other, db) is None
 
 
 def test_resolve_latest_label_for_msds_by_company_product(qapp, tmp_path):

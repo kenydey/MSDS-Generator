@@ -18,7 +18,7 @@ from src.tds_template_utils import margins_cm_from_template
 
 def _sample_tds_form_data() -> dict:
     return {
-        "companyName": "连云港慕亿泓科技有限公司",
+        "companyName": "测试公司",
         "productName": "脱脂剂 MAK 101",
         "version": "1.0",
         "revisionDate": "2026-01-01",
@@ -67,7 +67,7 @@ def test_export_tds_record_pdf_has_content(tmp_path):
         pytest.skip("reportlab 不可用")
 
     rec = {
-        "公司名称": "连云港慕亿泓科技有限公司",
+        "公司名称": "测试公司",
         "产品名称": "脱脂剂 MAK 101",
         "产品ID": "10100",
         "版本号": "1.0",

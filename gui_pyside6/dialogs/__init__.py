@@ -7,11 +7,13 @@ __all__ = [
     "AutoRetrieveDialog",
     "ConfigManagementDialog",
     "CompanyConfigDbDialog",
+    "ProductCategoryConfigDialog",
     "DatabaseManagementDialog",
     "MsdsDbDialog",
     "TdsDbDialog",
     "TdsVersionSelectDialog",
     "ApiManagementDialog",
+    "BackupRestoreDialog",
     "DependencyManagerDialog",
     "FileTemplateDialog",
     "FormulaDbDialog",
@@ -40,6 +42,10 @@ try:
 except Exception:
     CompanyConfigDbDialog = None
 try:
+    from .product_category_config_dialog import ProductCategoryConfigDialog
+except Exception:
+    ProductCategoryConfigDialog = None
+try:
     from .database_management_dialog import DatabaseManagementDialog
 except Exception:
     DatabaseManagementDialog = None
@@ -59,6 +65,10 @@ try:
     from .api_management_dialog import ApiManagementDialog
 except Exception:
     ApiManagementDialog = None
+try:
+    from .backup_restore_dialog import BackupRestoreDialog
+except Exception:
+    BackupRestoreDialog = None
 try:
     from .dependency_manager_dialog import DependencyManagerDialog
 except Exception:

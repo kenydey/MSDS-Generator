@@ -33,7 +33,6 @@ from PySide6.QtWidgets import (
     QTextEdit,
 )
 from PySide6.QtCore import Qt, QThread, QTimer, Signal
-from PySide6.QtGui import QFont
 
 if TYPE_CHECKING:
     from ..main_window import MSDSMainWindow
@@ -184,6 +183,13 @@ class IngredientDialog(QDialog):
         self._dialog_closed = False
         self._edit_product_id = ""
         self._identity_readonly = False
+        self._loading_record = False
+        self._configs: List[Dict[str, Any]] = []
+        self._current_config: Optional[Dict[str, Any]] = None
+        self._name_auto_filled = True
+        self._name_en_auto_filled = True
+        self._last_auto_cn = ""
+        self._last_auto_en = ""
         self._product_id_preview_timer = QTimer(self)  # 防抖：产品编号输入不每击键就重建 ProductArchive
         self._product_id_preview_timer.setSingleShot(True)
         self._product_id_preview_timer.setInterval(300)
@@ -196,6 +202,8 @@ class IngredientDialog(QDialog):
         self.setMinimumSize(1000, 750)
         self.resize(1150, 850)
         self._build_ui()
+        self._reload_categories_for_company()
+        self._product_edit.setText(getattr(self._main, "_product_name", "") or "")
         self._refresh_table()
 
     def _build_ui(self):
@@ -218,6 +226,7 @@ class IngredientDialog(QDialog):
         except Exception:
             pass
         company_layout.addWidget(self._company_combo, 1)
+        self._company_combo.currentTextChanged.connect(self._on_company_changed)
         load_company_btn = QPushButton("加载公司信息")
         load_company_btn.setStyleSheet("background: #3b82f6; color: white; border: none; padding: 8px 16px;")
         load_company_btn.setCursor(Qt.PointingHandCursor)
@@ -225,41 +234,71 @@ class IngredientDialog(QDialog):
         company_layout.addWidget(load_company_btn)
         layout.addWidget(company_group)
 
-        # 产品标识（产品编号 → 5~6 位产品 ID）
+        # 产品标识（公司 → 类别 → 自动匹配前缀/中英文名 → 自动型号）
         product_id_group = QGroupBox("产品标识")
         pid_layout = QVBoxLayout(product_id_group)
+
         pid_row1 = QHBoxLayout()
         pid_row1.addWidget(QLabel("产品类别："))
         self._category_combo = QComboBox()
-        self._category_combo.setMinimumWidth(180)
-        try:
-            from src.product_id_generator import CATEGORY_NAMES
-            self._category_combo.addItem("")
-            self._category_combo.addItems(CATEGORY_NAMES)
-        except ImportError:
-            pass
-        self._category_combo.currentIndexChanged.connect(self._on_product_identity_changed)
+        self._category_combo.setMinimumWidth(220)
+        self._category_combo.currentIndexChanged.connect(self._on_category_changed)
         pid_row1.addWidget(self._category_combo)
         pid_row1.addWidget(QLabel("产品编号："))
-        self._myh_edit = QLineEdit()
-        self._myh_edit.setPlaceholderText("如 MAK 102、AD 1004、MAE 692 E1")
-        self._myh_edit.setMinimumWidth(140)
-        self._myh_edit.textChanged.connect(self._on_product_identity_changed)
-        pid_row1.addWidget(self._myh_edit)
+        self._prefix_edit = QLineEdit()
+        self._prefix_edit.setReadOnly(True)
+        self._prefix_edit.setMaximumWidth(110)
+        self._prefix_edit.setPlaceholderText("如 MAK")
+        pid_row1.addWidget(self._prefix_edit)
+        pid_row1.addWidget(QLabel("产品型号："))
+        self._model_edit = QLineEdit()
+        self._model_edit.setPlaceholderText("如 102")
+        self._model_edit.setMaximumWidth(90)
+        self._model_edit.textChanged.connect(self._on_product_identity_changed)
+        pid_row1.addWidget(self._model_edit)
+        pid_row1.addWidget(QLabel("版本后缀："))
+        self._suffix_edit = QLineEdit()
+        self._suffix_edit.setPlaceholderText("/1、A、E1")
+        self._suffix_edit.setMaximumWidth(80)
+        self._suffix_edit.textChanged.connect(self._on_product_identity_changed)
+        pid_row1.addWidget(self._suffix_edit)
+        auto_btn = QPushButton("自动编号")
+        auto_btn.setStyleSheet("background: #0ea5e9; color: white; border: none; padding: 6px 12px;")
+        auto_btn.setCursor(Qt.PointingHandCursor)
+        auto_btn.clicked.connect(self._on_auto_code_clicked)
+        self._auto_btn = auto_btn
+        pid_row1.addWidget(auto_btn)
         pid_row1.addWidget(QLabel("产品ID："))
         self._product_id_label = QLabel("—")
         self._product_id_label.setStyleSheet("font-weight: bold; color: #2563eb; min-width: 72px;")
         pid_row1.addWidget(self._product_id_label)
-        self._id_hint_label = QLabel("保存后写入产品档案（3 位编号→5 位 ID，4 位→6 位）")
-        self._id_hint_label.setStyleSheet("color: #6b7280; font-size: 8pt;")
-        pid_row1.addWidget(self._id_hint_label)
-        suggest_btn = QPushButton("建议产品名称")
-        suggest_btn.setStyleSheet("background: #64748b; color: white; border: none; padding: 6px 12px;")
-        suggest_btn.setCursor(Qt.PointingHandCursor)
-        suggest_btn.clicked.connect(self._on_suggest_product_name)
-        pid_row1.addWidget(suggest_btn)
         pid_row1.addStretch()
         pid_layout.addLayout(pid_row1)
+
+        pid_row2 = QHBoxLayout()
+        pid_row2.addWidget(QLabel("已有型号："))
+        self._variant_combo = QComboBox()
+        self._variant_combo.setMinimumWidth(240)
+        self._variant_combo.currentIndexChanged.connect(self._on_variant_changed)
+        pid_row2.addWidget(self._variant_combo)
+        self._id_hint_label = QLabel("选择产品类别后自动匹配编号并分配型号")
+        self._id_hint_label.setStyleSheet("color: #6b7280; font-size: 8pt;")
+        pid_row2.addWidget(self._id_hint_label, 1)
+        pid_layout.addLayout(pid_row2)
+
+        pid_row3 = QHBoxLayout()
+        pid_row3.addWidget(QLabel("中文名称："))
+        self._product_edit = QLineEdit()
+        self._product_edit.setPlaceholderText("产品中文名称")
+        self._product_edit.textEdited.connect(lambda: setattr(self, "_name_auto_filled", False))
+        pid_row3.addWidget(self._product_edit, 1)
+        pid_row3.addWidget(QLabel("英文名称："))
+        self._product_en_edit = QLineEdit()
+        self._product_en_edit.setPlaceholderText("Product English name")
+        self._product_en_edit.textEdited.connect(lambda: setattr(self, "_name_en_auto_filled", False))
+        pid_row3.addWidget(self._product_en_edit, 1)
+        pid_layout.addLayout(pid_row3)
+
         self._id_error_label = QLabel("")
         self._id_error_label.setStyleSheet("color: #dc2626; font-size: 8pt;")
         self._id_error_label.setWordWrap(True)
@@ -279,11 +318,7 @@ class IngredientDialog(QDialog):
         self._revision_edit.setPlaceholderText("YYYY-MM-DD")
         self._revision_edit.setText(getattr(self._main, "_revision_date", "") or "")
         version_layout.addWidget(self._revision_edit)
-        version_layout.addWidget(QLabel("产品名称："))
-        self._product_edit = QLineEdit()
-        self._product_edit.setPlaceholderText("产品名称")
-        self._product_edit.setText(getattr(self._main, "_product_name", "") or "")
-        version_layout.addWidget(self._product_edit, 1)
+        version_layout.addStretch()
         save_formula_btn = QPushButton("保存产品成分表")
         save_formula_btn.setStyleSheet("background: #8b5cf6; color: white; border: none; padding: 8px 16px;")
         save_formula_btn.setCursor(Qt.PointingHandCursor)
@@ -474,62 +509,233 @@ class IngredientDialog(QDialog):
         except Exception as e:
             QMessageBox.critical(self, "错误", str(e))
 
+    def _on_company_changed(self, _text: str = "") -> None:
+        if self._loading_record or not hasattr(self, "_category_combo"):
+            return
+        self._edit_product_id = ""
+        self._identity_readonly = False
+        self._set_identity_fields_readonly(False)
+        self._reload_categories_for_company()
+
+    def _reload_categories_for_company(self) -> None:
+        if not hasattr(self, "_category_combo"):
+            return
+        company = (self._company_combo.currentText() or "").strip()
+        try:
+            from src.product_code_service import (
+                format_config_label,
+                get_company_configs,
+            )
+
+            self._configs = get_company_configs(company)
+        except Exception as _e:
+            _log.warning("加载公司产品类别失败: %s", _e)
+            self._configs = []
+
+        self._category_combo.blockSignals(True)
+        self._category_combo.clear()
+        self._category_combo.addItem("", None)
+        for cfg in self._configs:
+            self._category_combo.addItem(
+                format_config_label(cfg, self._configs), cfg
+            )
+        if not self._configs:
+            hint_idx = self._category_combo.count()
+            self._category_combo.addItem("（该公司尚未配置产品类别）", None)
+            item = self._category_combo.model().item(hint_idx)
+            if item is not None:
+                item.setEnabled(False)
+            self._id_hint_label.setText(
+                "请先到「公司配置 → 产品类别设置」中维护类别、编号和型号位数"
+            )
+        else:
+            self._id_hint_label.setText("选择产品类别后自动匹配编号并分配型号")
+        self._category_combo.blockSignals(False)
+        self._category_combo.setCurrentIndex(0)
+        self._on_category_changed()
+
+    def _reload_variant_combo(self) -> None:
+        cfg = self._current_config
+        self._variant_combo.blockSignals(True)
+        self._variant_combo.clear()
+        self._variant_combo.addItem("（新编号 / 自动分配）", None)
+        if cfg:
+            try:
+                from src.product_code_service import collect_models
+
+                models = collect_models(
+                    (self._company_combo.currentText() or "").strip(), cfg
+                )
+                for model in models:
+                    label = model.get("example_code") or model.get("core") or ""
+                    name = model.get("name") or ""
+                    self._variant_combo.addItem(
+                        f"{label}  {name}".strip(), model.get("core")
+                    )
+            except Exception as _e:
+                _log.warning("加载已有型号失败: %s", _e)
+        self._variant_combo.blockSignals(False)
+        self._variant_combo.setCurrentIndex(0)
+
+    def _on_category_changed(self, _index: int = -1) -> None:
+        if self._loading_record or not hasattr(self, "_suffix_edit"):
+            return
+        cfg = self._category_combo.currentData()
+        self._current_config = cfg if isinstance(cfg, dict) else None
+        self._set_line(self._suffix_edit, "")
+        self._set_line(self._model_edit, "")
+        self._variant_combo.blockSignals(True)
+        self._variant_combo.clear()
+        self._variant_combo.blockSignals(False)
+        if not self._current_config:
+            self._prefix_edit.clear()
+            self._product_id_label.setText("—")
+            self._id_error_label.clear()
+            return
+        self._prefix_edit.setText(str(self._current_config.get("产品编号") or ""))
+        self._name_auto_filled = True
+        self._name_en_auto_filled = True
+        if not self._identity_readonly:
+            self._reload_variant_combo()
+            self._on_auto_code_clicked()
+
+    def _set_line(self, widget: QLineEdit, text: str) -> None:
+        widget.blockSignals(True)
+        widget.setText(text or "")
+        widget.blockSignals(False)
+
+    def _on_variant_changed(self, _index: int = -1) -> None:
+        if self._loading_record:
+            return
+        if not self._current_config:
+            return
+        core = self._variant_combo.currentData()
+        if not core:
+            self._on_auto_code_clicked()
+            return
+        self._set_line(self._model_edit, str(core))
+        try:
+            from src.product_code_service import suggest_variant_suffix
+
+            suffix, err = suggest_variant_suffix(
+                (self._company_combo.currentText() or "").strip(),
+                self._current_config,
+                str(core),
+            )
+            self._set_line(self._suffix_edit, "" if err else suffix)
+        except Exception:
+            self._set_line(self._suffix_edit, "")
+        self._on_product_identity_changed()
+
+    def _on_auto_code_clicked(self) -> None:
+        if self._identity_readonly or not self._current_config:
+            return
+        try:
+            from src.product_code_service import assign_new_code
+
+            result = assign_new_code(
+                (self._company_combo.currentText() or "").strip(),
+                self._current_config,
+            )
+        except Exception as e:
+            self._id_error_label.setText(str(e))
+            return
+        if not result.get("ok"):
+            self._id_error_label.setText(result.get("error") or "自动编号失败")
+            return
+        self._set_line(self._model_edit, result.get("core") or "")
+        self._set_line(self._suffix_edit, "")
+        self._variant_combo.blockSignals(True)
+        self._variant_combo.setCurrentIndex(0)
+        self._variant_combo.blockSignals(False)
+        self._on_product_identity_changed()
+
     def _on_product_identity_changed(self) -> None:
         # 防抖：连续击键只触发一次预览计算，避免每键都做 ProductArchive 磁盘 I/O
         self._product_id_preview_timer.start()
 
-    def _on_suggest_product_name(self) -> None:
-        category = (self._category_combo.currentText() or "").strip()
-        myh = (self._myh_edit.text() or "").strip()
-        if not myh:
-            QMessageBox.information(self, "提示", "请先填写产品编号。")
-            return
-        try:
-            from src.product_id_generator import suggest_display_name
-            name = suggest_display_name(category, myh)
-            if name:
-                self._product_edit.setText(name)
-        except ImportError:
-            pass
+    def _build_current_code(self) -> str:
+        if not self._current_config:
+            return ""
+        prefix = (self._prefix_edit.text() or "").strip()
+        core = (self._model_edit.text() or "").strip()
+        suffix = (self._suffix_edit.text() or "").strip()
+        if not prefix or not core:
+            return ""
+        if not suffix:
+            return f"{prefix} {core}"
+        if suffix.startswith("/"):
+            return f"{prefix} {core}{suffix}"
+        return f"{prefix} {core} {suffix}"
+
+    def _auto_fill_names(self, cn_name: str, en_name: str) -> None:
+        if self._name_auto_filled or not (self._product_edit.text() or "").strip() or (
+            self._product_edit.text().strip() == self._last_auto_cn
+        ):
+            if (self._product_edit.text() or "").strip() != (cn_name or ""):
+                self._product_edit.setText(cn_name or "")
+        if self._name_en_auto_filled or not (self._product_en_edit.text() or "").strip() or (
+            self._product_en_edit.text().strip() == self._last_auto_en
+        ):
+            if (self._product_en_edit.text() or "").strip() != (en_name or ""):
+                self._product_en_edit.setText(en_name or "")
+        self._last_auto_cn = cn_name or ""
+        self._last_auto_en = en_name or ""
 
     def _set_identity_fields_readonly(self, readonly: bool) -> None:
         self._identity_readonly = readonly
-        self._category_combo.setEnabled(not readonly)
-        self._myh_edit.setReadOnly(readonly)
+        for widget in (
+            self._category_combo,
+            self._prefix_edit,
+            self._model_edit,
+            self._suffix_edit,
+            self._variant_combo,
+            self._auto_btn,
+        ):
+            widget.setEnabled(not readonly)
         if readonly:
-            self._id_hint_label.setText("已建档，类别与编号不可修改")
+            self._id_hint_label.setText("已建档，类别、编号、型号与后缀不可修改")
         else:
-            self._id_hint_label.setText("保存后写入产品档案（3 位编号→5 位 ID，4 位→6 位）")
+            self._id_hint_label.setText("选择产品类别后自动匹配编号并分配型号")
 
     def _update_product_id_preview(self) -> None:
         if self._identity_readonly and self._edit_product_id:
             self._product_id_label.setText(self._edit_product_id)
             self._id_error_label.setText("")
             return
-        category = (self._category_combo.currentText() or "").strip()
-        myh = (self._myh_edit.text() or "").strip()
-        if not myh:
+        if not self._current_config:
             self._product_id_label.setText("—")
-            self._id_error_label.setText("")
+            self._id_error_label.clear()
+            return
+        code = self._build_current_code()
+        if not code:
+            self._product_id_label.setText("—")
+            self._id_error_label.clear()
             return
         try:
-            from src.product_archive import ProductArchive
-            from src.product_id_generator import generate_product_id
+            from src.product_code_service import validate_manual_code
 
-            arch = ProductArchive()
-            result = generate_product_id(myh, category, arch.suffix_registry)
-            if not result.ok:
+            company = (self._company_combo.currentText() or "").strip()
+            result = validate_manual_code(
+                company,
+                self._current_config,
+                code,
+                owner_product_id=self._edit_product_id,
+            )
+            if not result.get("ok"):
                 self._product_id_label.setText("—")
-                self._id_error_label.setText(result.error)
+                self._id_error_label.setText(result.get("error") or "")
                 return
-            pid = result.product_id
-            self._product_id_label.setText(pid)
-            if arch.is_id_taken(pid, owner_product_id=self._edit_product_id):
-                self._id_error_label.setText(f"产品 ID {pid} 已被占用，请检查产品编号或后缀")
-            else:
-                self._id_error_label.setText("")
-        except ImportError:
+            self._product_id_label.setText(result.get("product_id") or "—")
+            self._id_error_label.setText("")
+            if not self._identity_readonly:
+                self._auto_fill_names(
+                    result.get("chinese_name") or "",
+                    result.get("english_name") or "",
+                )
+        except Exception as e:
             self._product_id_label.setText("—")
+            self._id_error_label.setText(str(e))
 
     def _on_save_formula(self) -> None:
         """保存当前产品成分表到配方管理数据库"""
@@ -540,29 +746,51 @@ class IngredientDialog(QDialog):
         version = (self._version_edit.text() or "").strip()
         revision_date = (self._revision_edit.text() or "").strip()
         product_name = (self._product_edit.text() or "").strip()
-        if not product_name:
-            QMessageBox.warning(self, "提示", "请填写产品名称。")
-            return
-        category = (self._category_combo.currentText() or "").strip()
-        myh_code = (self._myh_edit.text() or "").strip()
+        product_name_en = (self._product_en_edit.text() or "").strip()
         product_id = (self._edit_product_id or "").strip()
 
+        cfg = self._current_config if isinstance(self._current_config, dict) else None
+        category = str(cfg.get("产品类别") or "").strip() if cfg else ""
+        myh_code = self._build_current_code()
+        parsed = None
+
         if not self._identity_readonly:
-            if not category:
-                QMessageBox.warning(self, "提示", "请选择产品类别。")
+            if not cfg:
+                QMessageBox.warning(self, "提示", "请选择产品类别（请先在公司配置中维护）。")
                 return
             if not myh_code:
-                QMessageBox.warning(self, "提示", "请填写产品编号。")
-                return
-            err_text = (self._id_error_label.text() or "").strip()
-            if err_text:
-                QMessageBox.warning(self, "提示", err_text)
+                QMessageBox.warning(self, "提示", "请填写产品型号。")
                 return
             try:
+                from src.product_code_service import validate_manual_code
+
+                checked = validate_manual_code(
+                    company, cfg, myh_code, owner_product_id=self._edit_product_id
+                )
+            except Exception as e:
+                QMessageBox.critical(self, "错误", f"编号校验失败：{e}")
+                return
+            if not checked.get("ok"):
+                QMessageBox.warning(self, "提示", checked.get("error") or "编号校验失败")
+                return
+            parsed = checked.get("parsed")
+            if not product_name:
+                product_name = checked.get("chinese_name") or ""
+                self._product_edit.setText(product_name)
+            if not product_name_en:
+                product_name_en = checked.get("english_name") or ""
+                self._product_en_edit.setText(product_name_en)
+            try:
                 from src.product_archive import ProductArchive
+
                 arch = ProductArchive()
                 ok, pid_or_err, _rec = arch.register_product(
-                    company, category, myh_code, product_name
+                    company,
+                    category,
+                    myh_code,
+                    product_name,
+                    english_name=product_name_en,
+                    config=cfg,
                 )
                 if not ok:
                     QMessageBox.warning(self, "提示", pid_or_err)
@@ -578,6 +806,10 @@ class IngredientDialog(QDialog):
             QMessageBox.warning(self, "提示", "当前产品缺少产品 ID，请重新建档。")
             return
 
+        if not product_name:
+            QMessageBox.warning(self, "提示", "请填写产品名称。")
+            return
+
         ingredients = self._ingredient_manager.get_all() if self._ingredient_manager else []
         physical_props = [[lbl, val] for (lbl, val) in self._collect_physical_props()]
         process_text = ""
@@ -585,10 +817,12 @@ class IngredientDialog(QDialog):
             process_text = (self._process_edit.toPlainText() or "").strip()
         try:
             from src.formula_database import FormulaDatabase
+
             db = FormulaDatabase()
-            db.add_record({
+            record = {
                 "公司名称": company,
                 "产品名称": product_name,
+                "产品英文名称": product_name_en,
                 "产品ID": product_id,
                 "产品类别": category,
                 "MYH产品编号": myh_code,
@@ -597,7 +831,24 @@ class IngredientDialog(QDialog):
                 "成分列表": ingredients,
                 "理化性质": physical_props,
                 "生产工艺": process_text,
-            })
+            }
+            if parsed is None and myh_code:
+                try:
+                    from src.product_id_generator import parse_myh_code
+
+                    parsed = parse_myh_code(
+                        myh_code,
+                        [str(cfg.get("产品编号") or "")] if cfg else None,
+                    )
+                except Exception:
+                    parsed = None
+            if parsed is not None:
+                record["产品编号前缀"] = parsed.prefix
+                record["产品型号"] = parsed.core
+                record["版本后缀"] = parsed.suffix
+            elif cfg:
+                record["产品编号前缀"] = str(cfg.get("产品编号") or "").strip()
+            db.add_record(record)
             # 同步更新主窗口缓存
             if hasattr(self._main, "_last_physical_props"):
                 self._main._last_physical_props = self._collect_physical_props()
@@ -703,32 +954,93 @@ class IngredientDialog(QDialog):
         version = (record.get("版本号") or "").strip()
         revision_date = (record.get("修订日期") or "").strip()
         product_name = (record.get("产品名称") or "").strip()
+        product_name_en = (record.get("产品英文名称") or "").strip()
         company = (record.get("公司名称") or "").strip()
         self._edit_product_id = (record.get("产品ID") or "").strip()
         cat = (record.get("产品类别") or "").strip()
         myh = (record.get("MYH产品编号") or "").strip()
-        if cat:
-            idx = self._category_combo.findText(cat)
-            if idx >= 0:
-                self._category_combo.setCurrentIndex(idx)
+
+        self._loading_record = True
+        try:
+            # 必须先设公司，再重建类别下拉，最后回填类别/型号
+            if company:
+                idx = self._company_combo.findText(company)
+                if idx < 0:
+                    self._company_combo.addItem(company)
+                    idx = self._company_combo.count() - 1
+                self._company_combo.blockSignals(True)
+                self._company_combo.setCurrentIndex(idx)
+                self._company_combo.blockSignals(False)
+            self._reload_categories_for_company()
+
+            from src.product_id_generator import parse_myh_code
+
+            prefix = (record.get("产品编号前缀") or "").strip()
+            core = (record.get("产品型号") or "").strip()
+            suffix = (record.get("版本后缀") or "").strip()
+            parsed = parse_myh_code(myh, [prefix] if prefix else None) if myh else None
+            if parsed:
+                prefix = prefix or parsed.prefix
+                cur_core = parsed.core
+                suf = parsed.suffix
             else:
-                self._category_combo.addItem(cat)
-                self._category_combo.setCurrentIndex(self._category_combo.count() - 1)
-        else:
-            self._category_combo.setCurrentIndex(0)
-        self._myh_edit.setText(myh)
-        self._set_identity_fields_readonly(bool(self._edit_product_id))
-        self._update_product_id_preview()
+                cur_core = core
+                suf = suffix
+            cur_core = cur_core or core
+            if not prefix and parsed:
+                prefix = parsed.prefix
+
+            config = None
+            index = -1
+            for i in range(self._category_combo.count()):
+                data = self._category_combo.itemData(i)
+                if not isinstance(data, dict):
+                    continue
+                if cat and str(data.get("产品类别") or "").strip() != cat:
+                    continue
+                if prefix and str(data.get("产品编号") or "").strip().casefold() != prefix.casefold():
+                    continue
+                if cur_core and int(data.get("型号位数") or 0) != len(cur_core):
+                    continue
+                config = data
+                index = i
+                break
+            if config is None and cat:
+                # 历史记录不在当前配置中：现场补一个只读展示项
+                config = {
+                    "公司名称": company,
+                    "产品类别": cat,
+                    "中文名称": product_name,
+                    "英文名称": "",
+                    "产品编号": prefix,
+                    "识别码": cur_core[:1] if cur_core else "",
+                    "型号位数": len(cur_core) if cur_core else 3,
+                    "起始序号": 1,
+                }
+                self._category_combo.addItem(cat, config)
+                index = self._category_combo.count() - 1
+            if index < 0:
+                index = 0
+            self._category_combo.blockSignals(True)
+            self._category_combo.setCurrentIndex(index)
+            self._category_combo.blockSignals(False)
+            self._current_config = config if isinstance(config, dict) else None
+
+            self._prefix_edit.setText(prefix or "")
+            self._set_line(self._model_edit, cur_core or "")
+            self._set_line(self._suffix_edit, suf or "")
+            self._reload_variant_combo()
+            self._set_identity_fields_readonly(bool(self._edit_product_id))
+            self._update_product_id_preview()
+        finally:
+            self._loading_record = False
+
         self._version_edit.setText(version)
         self._revision_edit.setText(revision_date)
         self._product_edit.setText(product_name)
-        if company:
-            idx = self._company_combo.findText(company)
-            if idx >= 0:
-                self._company_combo.setCurrentIndex(idx)
-            else:
-                self._company_combo.addItem(company)
-                self._company_combo.setCurrentIndex(self._company_combo.count() - 1)
+        self._product_en_edit.setText(product_name_en)
+        self._name_auto_filled = False
+        self._name_en_auto_filled = False
         if self._main:
             self._main._version = version
             self._main._revision_date = revision_date
