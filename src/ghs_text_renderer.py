@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-"""GHS 文本渲染引擎：基于 mhchem/hpstatements 的 H/P 语句中英文渲染。
+"""GHS 文本渲染引擎：优先使用本地 GB H/P 中文文本，英文回退 hpstatements。
 
 本模块负责：
-- 从本地 hpstatements-en/zh.json 加载 CLP 官方 H/P 语句；
+- 从本地 hazard_statements/precaution_statements 加载 GB 30000/GB 15258 中文 H/P；
+- 从 hpstatements-en/zh.json 加载英文/补充文本；
 - 提供按代码列表渲染为中文或英文标准文本的接口；
 - 作为全局单例供自动检索/自动填写和导出模块调用。
 """
@@ -11,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -21,6 +23,9 @@ _BASE_DIR = os.path.dirname(_THIS_DIR)
 HPSTATEMENTS_DIR = os.path.join(_BASE_DIR, "hpstatements")
 HP_EN_PATH = os.path.join(HPSTATEMENTS_DIR, "hpstatements-en.json")
 HP_ZH_PATH = os.path.join(HPSTATEMENTS_DIR, "hpstatements-zh.json")
+# 中国 GB 30000/GB 15258 中文文本（本地数据库）优先于 EU CLP 中文文本。
+GB_H_PATH = os.path.join(_BASE_DIR, "chemical_database", "hazard_statements.json")
+GB_P_PATH = os.path.join(_BASE_DIR, "chemical_database", "precaution_statements.json")
 
 
 @dataclass(frozen=True)
@@ -58,6 +63,8 @@ class GHSTextRenderer:
         self._db: Dict[str, Dict[str, str]] = {}
         # 扁平表 latest/zh/H302 → 文本（与 hp_text_resolver 一致）
         self._flat_zh: Dict[str, str] = {}
+        self._gb_zh: Dict[str, str] = {}
+        self.zh_source = "mhchem/hpstatements (EU CLP 中文)"
         self.load_database()
 
     # =============================
@@ -80,18 +87,51 @@ class GHSTextRenderer:
         self._flat_zh.clear()
         self._ingest_language_tree(en_data, Language.EN)
         self._ingest_language_tree(zh_data, Language.ZH)
-        stmts = zh_data.get("statements") if isinstance(zh_data, dict) else {}
-        if isinstance(stmts, dict):
-            for full_key, value in stmts.items():
-                if not isinstance(full_key, str) or "/" not in full_key:
+        # 最后用本地 GB H/P 中文文本覆盖 zh；若 GB 数据缺失仍保留 CLP 文本。
+        self._load_gb_chinese()
+        for code, text in self._gb_zh.items():
+            self._db.setdefault(code, {})[Language.ZH] = text
+            self._flat_zh[code] = text
+        if self._gb_zh:
+            self.zh_source = "GB 30000/GB 15258 中文文本（本地 hazard_statements/precaution_statements）"
+
+    def _load_gb_chinese(self) -> None:
+        """加载本地 GB H/P 中文文本；覆盖 EU CLP 的 zh 文本。"""
+        self._gb_zh.clear()
+        pairs = [(GB_H_PATH, "code", "statement"), (GB_P_PATH, "code", "statement")]
+        for path, code_key, text_key in pairs:
+            if not os.path.exists(path):
+                continue
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+            except Exception:
+                continue
+            rows = data.get("statements") if isinstance(data, dict) else data
+            if not isinstance(rows, list):
+                continue
+            for row in rows:
+                if not isinstance(row, dict):
                     continue
-                code = full_key.split("/")[-1].strip()
-                text_str = self._normalize_statement_text(value)
-                if code and text_str:
-                    self._flat_zh[code] = text_str
-                    if code not in self._db:
-                        self._db[code] = {}
-                    self._db[code][Language.ZH] = text_str
+                code = self._normalize_code(str(row.get(code_key) or ""))
+                text = self._normalize_statement_text(row.get(text_key))
+                if not code:
+                    continue
+                if text:
+                    text = re.sub(r"\s*\n\s*", "", text)
+                    # 本地库来自既有中文录入，修正明显的录入错字；不改变化学/法规含义。
+                    text = text.replace("啧雾", "喷雾").replace("…….", "……").replace("…… 。", "……")
+                    # 本地数据库中同一 P 代码会按危险种类重复出现；文本通常
+                    # 相同，取第一条完整文本即可。
+                    self._gb_zh.setdefault(code, text)
+        # 少数 H 代码（H350i/H360Fd/H361fd 等）本地库没有，用 GB/GHS
+        # 常用中文表述补齐，避免导出“未收录”。
+        try:
+            from src.classification.rules import H_FALLBACK_ZH
+            for code, text in H_FALLBACK_ZH.items():
+                self._gb_zh.setdefault(self._normalize_code(code), text)
+        except Exception:
+            pass
 
     def _ingest_language_tree(self, tree: Any, lang: str) -> None:
         """遍历 JSON 树，收集所有 statements 条目写入内部索引。"""
@@ -225,8 +265,8 @@ class GHSTextRenderer:
         if not s:
             return ""
         
-        # 去除 + 两侧空格：P301 + P310 → P301+P310
-        parts = [p.strip() for p in s.split("+") if p.strip()]
+        # 去除代码中的空白（包括本地库中“P403+P23 3”这类录入空格）。
+        parts = [re.sub(r"\s+", "", p) for p in s.split("+") if p.strip()]
         
         # 检查是否为需要保留大小写的特殊代码（包含小写字母的 H360/H361 变体）
         normalized_parts = []

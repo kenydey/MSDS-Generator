@@ -236,6 +236,8 @@ def build_catalog(
               label="职业接触限值 GBZ2.1-2019", relative_path="chemical_database/oel_gbz2_2019.json")
     _add_file(items, item_id="database.gb12268", category="database",
               label="GB12268-2025", relative_path="chemical_database/gb12268_2025.json")
+    _add_file(items, item_id="database.gb6944", category="database",
+              label="GB6944-2025", relative_path="chemical_database/gb6944_2025.json")
 
     # ---------------- 配置文件 ----------------
     _add_file(items, item_id="config.keyword_map", category="config",

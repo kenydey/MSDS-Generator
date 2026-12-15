@@ -341,11 +341,16 @@ def fetch_local_chemical_db(identifier: str) -> DataSourceResult:
             # 将危险性类别转换为GHS分类列表格式
             ghs_list = []
             if hazard_cat:
-                # 如果危险性类别包含分号或逗号分隔的多个分类，拆分它们
-                for cat in re.split(r"[;,]", hazard_cat.replace("；", ";").replace("，", ",")):
-                    cat = cat.strip()
-                    if cat:
-                        ghs_list.append(cat)
+                # 按换行/分号/星号拆分；不能按逗号拆“易燃液体,类别 3”这种
+                # 类别内部的逗号。
+                try:
+                    from src.classification.rules import split_classification_text
+                    ghs_list = split_classification_text(hazard_cat)
+                except Exception:
+                    for cat in re.split(r"[;\n；*]", hazard_cat):
+                        cat = cat.strip()
+                        if cat:
+                            ghs_list.append(cat)
             # H/P：优先用化学信息表内已有字段，否则经 GHS_Standard_Map 映射
             h_codes = list(chem.get("h_codes") or []) if isinstance(chem.get("h_codes"), (list, tuple)) else []
             p_codes = list(chem.get("p_codes") or []) if isinstance(chem.get("p_codes"), (list, tuple)) else []

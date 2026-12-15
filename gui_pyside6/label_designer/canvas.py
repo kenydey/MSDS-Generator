@@ -133,7 +133,7 @@ class LabelView(QGraphicsView):
             elif role == "signal_word":
                 sections = self._scene._form_data.get("sections") or {}
                 from .ghs_layout import _get_section_value
-                v = _get_section_value(sections, "section2", ["信号词"]) or "警告"
+                v = _get_section_value(sections, "section2", ["信号词"]) or "无"
                 refresh_labeled_item_html(item, v, self._scene)
             elif role == "supplier_info":
                 parts = []

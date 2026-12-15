@@ -78,6 +78,8 @@ def load_gb12268() -> Dict[str, Any]:
             raw = json.loads(_GB12268_PATH.read_text(encoding="utf-8"))
             if isinstance(raw.get("entries"), dict):
                 data["entries"] = {**_GB12268_FALLBACK, **raw["entries"]}
+            if isinstance(raw.get("rows"), list):
+                data["rows"] = raw["rows"]
             if raw.get("meta"):
                 data["meta"] = raw["meta"]
     except Exception:
@@ -117,20 +119,35 @@ def validate_transport_fields(section14_items: List[Dict[str, Any]]) -> List[str
     un_raw = resolve_section_field(section14_items, "联合国危险货物编号(UN号)", "UN编号", "UN号")
     if not un_raw:
         return issues
-    rec = lookup_un(un_raw)
-    if not rec:
-        issues.append(f"UN { _normalize_un_key(un_raw) } 未在 GB 12268-2025 子集中找到")
+    key = _normalize_un_key(un_raw)
+    data = load_gb12268()
+    candidates = [
+        r for r in (data.get("rows") or [])
+        if isinstance(r, dict) and _normalize_un_key(str(r.get("un") or "")) == key
+    ]
+    if not candidates:
+        rec = lookup_un(un_raw)
+        if rec:
+            candidates = [rec]
+    if not candidates:
+        issues.append(f"UN {key} 未在 GB 12268-2025 品名表中找到")
         return issues
     declared_class = resolve_section_field(
         section14_items, "联合国危险性分类", "运输危险类别", "运输分类",
     )
     declared_pg = resolve_section_field(section14_items, "包装类别", "包装组")
-    ref_class = str(rec.get("class") or "").strip()
-    ref_pg = str(rec.get("pg") or "").strip()
-    if ref_class and declared_class and ref_class not in declared_class.replace("类", ""):
-        issues.append(f"危险性分类与 GB 12268 参考值不一致（表:{ref_class}，填:{declared_class}）")
-    if ref_pg and declared_pg and ref_pg.upper() not in declared_pg.upper():
-        issues.append(f"包装类别与 GB 12268 参考值不一致（表:{ref_pg}，填:{declared_pg}）")
+    ref_classes = [str(r.get("class") or "").strip() for r in candidates]
+    ref_pgs = [str(r.get("pg") or "").strip() for r in candidates]
+    if declared_class and not any(
+        rc and rc in declared_class.replace("类", "")
+        for rc in ref_classes
+    ):
+        issues.append(f"危险性分类与 GB 12268 参考值不一致（表:{', '.join(sorted(set(ref_classes)))}，填:{declared_class}）")
+    if declared_pg and not any(
+        rp and rp.upper() in declared_pg.upper()
+        for rp in ref_pgs
+    ):
+        issues.append(f"包装类别与 GB 12268 参考值不一致（表:{', '.join(sorted(set(ref_pgs)))}，填:{declared_pg}）")
     return issues
 
 
@@ -145,23 +162,56 @@ IMDG_TABLE: Dict[str, Dict[str, str]] = {
 }
 
 
+def _label_for_class(value: str) -> str:
+    s = str(value or "").strip()
+    if not s:
+        return ""
+    if s.startswith("1"):
+        return "Explosive"
+    if s == "2":
+        return "Gas"
+    if s.startswith("2.1"):
+        return "Flammable Gas"
+    if s.startswith("2.2"):
+        return "Non-flammable Gas"
+    if s.startswith("2.3"):
+        return "Toxic Gas"
+    if s.startswith("3"):
+        return "Flammable Liquid"
+    if s.startswith("4.1"):
+        return "Flammable Solid"
+    if s.startswith("4.2"):
+        return "Spontaneously Combustible"
+    if s.startswith("4.3"):
+        return "Dangerous When Wet"
+    if s.startswith("5.1"):
+        return "Oxidizer"
+    if s.startswith("5.2"):
+        return "Organic Peroxide"
+    if s.startswith("6.1"):
+        return "Toxic"
+    if s.startswith("6.2"):
+        return "Infectious Substance"
+    if s.startswith("7"):
+        return "Radioactive"
+    if s.startswith("8"):
+        return "Corrosive"
+    if s.startswith("9"):
+        return "Miscellaneous"
+    return ""
+
+
 def labels_from_classes(main_class: str, sub_risk: Optional[str] = None) -> List[str]:
     """根据主类/副危险给出标签名称（简化）。"""
-    labels = []
-    if main_class == "3" or (main_class or "").startswith("3"):
-        labels.append("Flammable Liquid")
-    if main_class == "8" or (main_class or "").startswith("8"):
-        labels.append("Corrosive")
-    if main_class == "6.1" or (main_class or "").startswith("6.1") or "6.1" in (main_class or ""):
-        labels.append("Toxic")
-    if sub_risk:
-        sr = str(sub_risk)
-        if "3" in sr and "Flammable Liquid" not in labels:
-            labels.append("Flammable Liquid")
-        if "8" in sr and "Corrosive" not in labels:
-            labels.append("Corrosive")
-        if "6.1" in sr and "Toxic" not in labels:
-            labels.append("Toxic")
+    labels: List[str] = []
+    for value in (main_class,):
+        label = _label_for_class(str(value or ""))
+        if label and label not in labels:
+            labels.append(label)
+    for token in re.split(r"[,，;；\s]+", str(sub_risk or "")):
+        label = _label_for_class(token)
+        if label and label not in labels:
+            labels.append(label)
     return labels
 
 

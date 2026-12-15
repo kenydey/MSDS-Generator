@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from datetime import datetime
@@ -131,18 +132,34 @@ class OelEh40Database:
         """按 CAS 查表，返回标准化 OEL 行列表（8h TWA / 15min STEL 各占一行）。"""
         out: List[Dict[str, str]] = []
         cas_norm = (cas or "").strip().lower().replace(" ", "")
-        if not cas_norm:
+        name_norm = (component_name or "").strip().lower().replace(" ", "")
+        looks_like_cas = bool(re.match(r"^\d{2,7}-\d{2}-\d$", cas_norm)) if cas_norm else False
+        if not cas_norm and not name_norm:
             return out
         for rec in self.records:
             rec_cas = (rec.get("cas_number") or "").strip().lower().replace(" ", "")
-            if rec_cas != cas_norm:
+            rec_names = {
+                (rec.get("name_cn") or "").strip().lower().replace(" ", ""),
+                (rec.get("name_en") or "").strip().lower().replace(" ", ""),
+            }
+            matched = bool(cas_norm and rec_cas == cas_norm)
+            if not matched and (not looks_like_cas):
+                matched = bool(name_norm and name_norm in rec_names)
+            if not matched:
                 continue
             name = (
-                (rec.get("name_cn") or "").strip()
+                (component_name or "").strip()
+                or (rec.get("name_cn") or "").strip()
                 or (rec.get("name_en") or "").strip()
-                or (component_name or "").strip()
             )
-            base = {"组分名称": name or component_name or "", "CAS No.": (cas or "").strip(), "备注": "GB EH40"}
+            display_cas = (rec.get("cas_number") or cas or "").strip() if not looks_like_cas else (cas or "").strip()
+            base = {
+                "组分名称": name or component_name or "",
+                "CAS No.": display_cas,
+                "标准来源": "EH40 (UK)",
+                "临界效应": "",
+                "备注": "",
+            }
             v8p = (rec.get("oel_8h_ppm") or "").strip()
             if v8p:
                 out.append({**base, "限值": f"{v8p} ppm", "类型": "TWA"})

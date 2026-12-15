@@ -1,0 +1,149 @@
+# -*- coding: utf-8 -*-
+"""GB 12268-2025 危险货物品名表查询。
+
+完整表由 `scripts/extract_gb12268_ocr.py` 从标准 PDF 的表格页提取并整理为
+`chemical_database/gb12268_2025.json`。运行时不依赖 PDF 或 OCR 环境。
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+GB12268_PATH = BASE_DIR / "chemical_database" / "gb12268_2025.json"
+GB6944_PATH = BASE_DIR / "chemical_database" / "gb6944_2025.json"
+
+
+def normalize_un(value: Any) -> str:
+    s = str(value or "").upper().replace("UN", "").replace(" ", "").strip()
+    s = s.translate(str.maketrans({"O": "0", "I": "1", "L": "1"}))
+    if re.fullmatch(r"\d{1,4}", s):
+        return s.zfill(4)
+    return ""
+
+
+@lru_cache(maxsize=1)
+def _load_rows() -> List[Dict[str, Any]]:
+    if not GB12268_PATH.exists():
+        return []
+    try:
+        data = json.loads(GB12268_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    rows = data.get("rows") if isinstance(data, dict) else None
+    if isinstance(rows, list):
+        out = []
+        for r in rows:
+            if isinstance(r, dict):
+                rec = dict(r)
+                un = normalize_un(rec.get("un"))
+                if un:
+                    rec["un"] = un
+                    out.append(rec)
+        if out:
+            return out
+    entries = data.get("entries") if isinstance(data, dict) else None
+    if isinstance(entries, dict):
+        out = []
+        for key, value in entries.items():
+            if isinstance(value, dict):
+                rec = dict(value)
+                rec["un"] = normalize_un(rec.get("un") or key)
+                if rec["un"]:
+                    out.append(rec)
+        return out
+    return []
+
+
+@lru_cache(maxsize=1)
+def _load_entries() -> Dict[str, List[Dict[str, Any]]]:
+    by_un: Dict[str, List[Dict[str, Any]]] = {}
+    for rec in _load_rows():
+        by_un.setdefault(rec["un"], []).append(rec)
+    return by_un
+
+
+def get_entries(un_number: Any) -> List[Dict[str, Any]]:
+    return list(_load_entries().get(normalize_un(un_number), []))
+
+
+def get_entry(un_number: Any, pg: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    rows = _load_entries().get(normalize_un(un_number), [])
+    if not rows:
+        return None
+    pg_norm = str(pg or "").strip().upper()
+    if pg_norm:
+        for rec in rows:
+            if str(rec.get("pg") or "").strip().upper() == pg_norm:
+                return dict(rec)
+    return dict(rows[0])
+
+
+def _norm_name(s: Any) -> str:
+    return re.sub(r"[\s，,。．.；;、()（）/\\\-]+", "", str(s or "").upper())
+
+
+@lru_cache(maxsize=1)
+def _name_index() -> Dict[str, str]:
+    index: Dict[str, str] = {}
+
+    def add(name: Any, un: str) -> None:
+        n = _norm_name(name)
+        if n and n not in index:
+            index[n] = un
+
+    for un, rows in _load_entries().items():
+        for e in rows:
+            for key in ("name_cn", "name_en"):
+                raw = str(e.get(key) or "")
+                add(raw, un)
+                # 正式运输名称常见形式：“乙醇(酒精)或乙醇溶液(酒精溶液)”
+                # 和 “ETHANOL (ETHYL ALCOHOL) or ETHANOL SOLUTION ...”。
+                parts = re.split(r"\s+or\s+|或", raw)
+                for part in parts:
+                    add(part, un)
+                    base = re.sub(r"\([^)]*\)|（[^）]*）", "", part)
+                    add(base, un)
+                    for inside in re.findall(r"\(([^)]*)\)|（([^）]*)）", part):
+                        for token in re.split(r"[,，;；/]+", " ".join(x for x in inside if x)):
+                            add(token, un)
+    return index
+
+
+def find_entry_by_name(name: str, pg: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    un = _name_index().get(_norm_name(name))
+    return get_entry(un, pg=pg) if un else None
+
+
+@lru_cache(maxsize=1)
+def load_gb6944() -> Dict[str, Any]:
+    if not GB6944_PATH.exists():
+        return {}
+    try:
+        data = json.loads(GB6944_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def class_name(class_code: str) -> str:
+    data = load_gb6944()
+    classes = data.get("classes") if isinstance(data, dict) else []
+    if not isinstance(classes, list):
+        return ""
+    for item in classes:
+        if not isinstance(item, dict):
+            continue
+        if str(item.get("class") or "") == str(class_code):
+            return str(item.get("name") or "")
+    return ""
+
+
+__all__ = [
+    "normalize_un", "get_entry", "get_entries", "find_entry_by_name",
+    "load_gb6944", "class_name",
+]

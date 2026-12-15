@@ -73,6 +73,9 @@ ghs_templates/
 !packaging/seed/ghs_templates/
 !packaging/seed/ghs_templates/index.json
 
+# 本地解析产物（MinerU 等；标准数据已整理到 chemical_database）
+.dsh-mineru/
+
 # 打包产物与本机工具
 build/
 dist/

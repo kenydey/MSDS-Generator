@@ -31,15 +31,29 @@ class GHSClassification:
         }
 
 
-# H 代码 → GHS 象形图（简化映射）
+# H 代码 → GHS 象形图（简化映射；与 ghs_pictogram_mapper 的类别映射保持一致）
 H_TO_PICTOGRAM: Dict[str, str] = {
-    "H224": "GHS02", "H225": "GHS02", "H226": "GHS02",
+    "H200": "GHS01", "H201": "GHS01", "H202": "GHS01", "H203": "GHS01", "H204": "GHS01", "H205": "GHS01",
+    "H220": "GHS02", "H221": "GHS02", "H222": "GHS02", "H223": "GHS02",
+    "H224": "GHS02", "H225": "GHS02", "H226": "GHS02", "H227": "GHS02",
+    "H228": "GHS02", "H229": "GHS02", "H230": "GHS02", "H231": "GHS02",
+    "H240": "GHS02", "H241": "GHS02", "H242": "GHS02",
+    "H250": "GHS02", "H251": "GHS02", "H252": "GHS02",
+    "H260": "GHS02", "H261": "GHS02",
+    "H270": "GHS03", "H271": "GHS03", "H272": "GHS03",
+    "H280": "GHS04", "H281": "GHS04",
+    "H290": "GHS05", "H314": "GHS05", "H318": "GHS05",
     "H300": "GHS06", "H301": "GHS06", "H310": "GHS06", "H311": "GHS06",
-    "H314": "GHS05", "H315": "GHS07", "H318": "GHS05", "H319": "GHS07",
-    "H330": "GHS06", "H331": "GHS06", "H335": "GHS07", "H336": "GHS07",
+    "H330": "GHS06", "H331": "GHS06",
+    "H302": "GHS07", "H312": "GHS07", "H332": "GHS07",
+    "H315": "GHS07", "H319": "GHS07", "H317": "GHS07",
+    "H335": "GHS07", "H336": "GHS07",
+    "H304": "GHS08", "H334": "GHS08",
     "H340": "GHS08", "H341": "GHS08", "H350": "GHS08", "H351": "GHS08",
-    "H360": "GHS08", "H361": "GHS08", "H370": "GHS08", "H371": "GHS08", "H372": "GHS08",
-    "H400": "GHS09", "H410": "GHS09", "H411": "GHS09", "H412": "GHS09",
+    "H360": "GHS08", "H361": "GHS08", "H370": "GHS08", "H371": "GHS08",
+    "H372": "GHS08", "H373": "GHS08",
+    "H400": "GHS09", "H401": "GHS09", "H402": "GHS09",
+    "H410": "GHS09", "H411": "GHS09", "H412": "GHS09",
 }
 
 
@@ -47,15 +61,15 @@ def _ld50_to_category_oral(ld50_mg_kg: Optional[float]) -> Optional[int]:
     """LD50 口服 (mg/kg) → 急性毒性类别 (1–5)。"""
     if ld50_mg_kg is None or ld50_mg_kg <= 0:
         return None
-    if ld50_mg_kg < 5:
+    if ld50_mg_kg <= 5:
         return 1
-    if ld50_mg_kg < 50:
+    if ld50_mg_kg <= 50:
         return 2
-    if ld50_mg_kg < 300:
+    if ld50_mg_kg <= 300:
         return 3
-    if ld50_mg_kg < 2000:
+    if ld50_mg_kg <= 2000:
         return 4
-    if ld50_mg_kg < 5000:
+    if ld50_mg_kg <= 5000:
         return 5
     return None
 
@@ -188,64 +202,75 @@ class GHSAutoClassifier:
         if ld50_oral is not None:
             cat = _ld50_to_category_oral(ld50_oral)
             if cat == 1:
-                out.h_statements.extend(["H300", "H310", "H330"])
-                out.p_statements.extend(
-                    ["P264", "P270", "P280", "P301+P310", "P302+P352", "P304+P340", "P310"]
-                )
+                out.h_statements.append("H300")
+                out.p_statements.extend(["P264", "P270", "P301+P310"])
                 out.hazard_categories.append("急性毒性 - 类别 1（经口）")
                 out.signal_word = "危险"
-                out.rationale.append(f"经口 LD50 {ld50_oral} mg/kg < 5 → 急性毒性类别 1。")
+                out.rationale.append(f"经口 LD50 {ld50_oral} mg/kg ≤ 5 → 急性毒性类别 1（经口）。")
             elif cat == 2:
-                out.h_statements.extend(["H300", "H310", "H330"])
-                out.p_statements.extend(
-                    ["P264", "P270", "P280", "P301+P310", "P302+P352", "P304+P340", "P310"]
-                )
+                out.h_statements.append("H300")
+                out.p_statements.extend(["P264", "P270", "P301+P310"])
                 out.hazard_categories.append("急性毒性 - 类别 2（经口）")
                 out.signal_word = "危险"
-                out.rationale.append(f"经口 LD50 {ld50_oral} mg/kg 在 5–50 之间 → 急性毒性类别 2。")
+                out.rationale.append(f"经口 LD50 {ld50_oral} mg/kg 在 5–50 之间 → 急性毒性类别 2（经口）。")
             elif cat == 3:
-                out.h_statements.extend(["H301", "H311", "H331"])
-                out.p_statements.extend(
-                    ["P264", "P270", "P280", "P301+P312", "P302+P352", "P304+P340", "P312"]
-                )
+                out.h_statements.append("H301")
+                out.p_statements.extend(["P264", "P270", "P301+P312", "P330"])
                 out.hazard_categories.append("急性毒性 - 类别 3（经口）")
                 out.signal_word = "危险"
-                out.rationale.append(f"经口 LD50 {ld50_oral} mg/kg 在 50–300 之间 → 急性毒性类别 3。")
+                out.rationale.append(f"经口 LD50 {ld50_oral} mg/kg 在 50–300 之间 → 急性毒性类别 3（经口）。")
             elif cat == 4:
-                out.h_statements.extend(["H302", "H312", "H332"])
-                out.p_statements.extend(["P264", "P270", "P280", "P301+P312", "P302+P352", "P312"])
+                out.h_statements.append("H302")
+                out.p_statements.extend(["P264", "P270", "P301+P312", "P330"])
                 out.hazard_categories.append("急性毒性 - 类别 4（经口）")
-                out.rationale.append(f"经口 LD50 {ld50_oral} mg/kg 在 300–2000 之间 → 急性毒性类别 4。")
+                out.rationale.append(f"经口 LD50 {ld50_oral} mg/kg 在 300–2000 之间 → 急性毒性类别 4（经口）。")
+            elif cat == 5:
+                out.h_statements.append("H303")
+                out.p_statements.extend(["P264", "P270", "P301+P312"])
+                out.hazard_categories.append("急性毒性 - 类别 5（经口）")
+                out.rationale.append(f"经口 LD50 {ld50_oral} mg/kg 在 2000–5000 之间 → 急性毒性类别 5（经口）。")
 
         if cat is None:
             for g in ghs_raw:
-                gs = str(g).upper()
-                if "ACUTE TOX" in gs or "ACUTETOX" in gs:
-                    if "CATEGORY 1" in gs or "CAT 1" in gs:
-                        out.h_statements.extend(["H300", "H310", "H330"])
-                        out.p_statements.extend(
-                            ["P264", "P270", "P280", "P301+P310", "P302+P352", "P304+P340", "P310"]
-                        )
-                        out.hazard_categories.append("急性毒性 - 类别 1")
-                        out.signal_word = "危险"
-                        out.rationale.append("从 GHS 分类解析：急性毒性类别 1。")
-                    elif "CATEGORY 2" in gs or "CAT 2" in gs:
-                        out.h_statements.extend(["H300", "H310", "H330"])
-                        out.p_statements.extend(
-                            ["P264", "P270", "P280", "P301+P310", "P302+P352", "P304+P340", "P310"]
-                        )
-                        out.hazard_categories.append("急性毒性 - 类别 2")
-                        out.signal_word = "危险"
-                        out.rationale.append("从 GHS 分类解析：急性毒性类别 2。")
-                    elif "CATEGORY 3" in gs or "CAT 3" in gs:
-                        out.h_statements.extend(["H301", "H311", "H331"])
-                        out.p_statements.extend(
-                            ["P264", "P270", "P280", "P301+P312", "P302+P352", "P304+P340", "P312"]
-                        )
-                        out.hazard_categories.append("急性毒性 - 类别 3")
-                        out.signal_word = "危险"
-                        out.rationale.append("从 GHS 分类解析：急性毒性类别 3。")
-                    break
+                gs = str(g)
+                gl = gs.lower()
+                if "acute tox" not in gl and "acutetox" not in gl:
+                    continue
+                if "oral" in gl or "经口" in gs or "吞咽" in gs:
+                    route = "oral"
+                elif "dermal" in gl or "经皮" in gs:
+                    route = "dermal"
+                elif "inhal" in gl or "吸入" in gs:
+                    route = "inhalation"
+                else:
+                    # 没有途径时不能把同一类别同时推导为经口/经皮/吸入。
+                    out.rationale.append("源分类缺少急性毒性接触途径，未生成 H 代码。")
+                    continue
+                # 仅推导该途径对应的 H；未知类别不猜测。
+                import re as _re
+                m = _re.search(r"(?:category|cat\.?)\s*(\d)", gl)
+                if not m:
+                    m = _re.search(r"类别\s*(\d)", gs)
+                if not m:
+                    m = _re.search(r"acute\s*tox\.?\s*(\d)", gl)
+                if not m:
+                    continue
+                c = m.group(1)
+                hmap = {
+                    "oral": {"1": "H300", "2": "H300", "3": "H301", "4": "H302", "5": "H303"},
+                    "dermal": {"1": "H310", "2": "H310", "3": "H311", "4": "H312", "5": "H313"},
+                    "inhalation": {"1": "H330", "2": "H330", "3": "H331", "4": "H332", "5": "H333"},
+                }
+                h = hmap[route].get(c)
+                if not h:
+                    continue
+                out.h_statements.append(h)
+                out.p_statements.extend(["P264", "P270", "P301+P310" if c in ("1", "2") else "P301+P312"])
+                route_label = {"oral": "经口", "dermal": "经皮", "inhalation": "吸入"}[route]
+                out.hazard_categories.append(f"急性毒性 - 类别 {c}（{route_label}）")
+                out.signal_word = "危险" if c in ("1", "2", "3") else out.signal_word
+                out.rationale.append(f"从 GHS 分类解析：急性毒性类别 {c}（{route_label}）。")
+                break
 
     def _classify_skin(
         self,
@@ -273,15 +298,22 @@ class GHSAutoClassifier:
                 out.hazard_categories.append("皮肤腐蚀/刺激 - 类别 2")
                 out.rationale.append("从 GHS 分类解析：皮肤刺激类别 2 (H315)。")
                 return
-        if skin_irritation and ("腐蚀" in skin_irritation or "刺激" in skin_irritation):
-            out.h_statements.append("H314")
-            out.p_statements.extend(
-                ["P260", "P264", "P280", "P301+P330+P331", "P303+P361+P353",
-                 "P304+P340", "P305+P351+P338", "P310"]
-            )
-            out.hazard_categories.append("皮肤腐蚀/刺激 - 类别 1")
-            out.signal_word = "危险"
-            out.rationale.append("依据皮肤刺激性描述：皮肤腐蚀 (H314)。")
+        if skin_irritation:
+            text = str(skin_irritation)
+            if "腐蚀" in text:
+                out.h_statements.append("H314")
+                out.p_statements.extend(
+                    ["P260", "P264", "P280", "P301+P330+P331", "P303+P361+P353",
+                     "P304+P340", "P305+P351+P338", "P310"]
+                )
+                out.hazard_categories.append("皮肤腐蚀/刺激 - 类别 1")
+                out.signal_word = "危险"
+                out.rationale.append("依据皮肤刺激性描述：皮肤腐蚀 (H314)。")
+            elif "刺激" in text:
+                out.h_statements.append("H315")
+                out.p_statements.extend(["P264", "P280", "P302+P352", "P332+P313"])
+                out.hazard_categories.append("皮肤腐蚀/刺激 - 类别 2")
+                out.rationale.append("依据皮肤刺激性描述：皮肤刺激 (H315)。")
 
     def _classify_eye(
         self,
@@ -305,12 +337,19 @@ class GHSAutoClassifier:
                 out.hazard_categories.append("严重眼损伤/眼刺激 - 类别 2")
                 out.rationale.append("从 GHS 分类解析：眼刺激类别 2 (H319)。")
                 return
-        if eye_irritation and ("严重" in eye_irritation or "损伤" in eye_irritation):
-            out.h_statements.append("H318")
-            out.p_statements.extend(["P280", "P305+P351+P338", "P310"])
-            out.hazard_categories.append("严重眼损伤/眼刺激 - 类别 1")
-            out.signal_word = "危险"
-            out.rationale.append("依据眼刺激性描述：严重眼损伤 (H318)。")
+        if eye_irritation:
+            text = str(eye_irritation)
+            if "严重" in text or "损伤" in text:
+                out.h_statements.append("H318")
+                out.p_statements.extend(["P280", "P305+P351+P338", "P310"])
+                out.hazard_categories.append("严重眼损伤/眼刺激 - 类别 1")
+                out.signal_word = "危险"
+                out.rationale.append("依据眼刺激性描述：严重眼损伤 (H318)。")
+            elif "刺激" in text:
+                out.h_statements.append("H319")
+                out.p_statements.extend(["P264", "P280", "P305+P351+P338", "P337+P313"])
+                out.hazard_categories.append("严重眼损伤/眼刺激 - 类别 2")
+                out.rationale.append("依据眼刺激性描述：眼刺激 (H319)。")
 
     def _classify_from_ghs_raw(self, ghs_raw: List[Any], out: GHSClassification) -> None:
         """从 GHS 原始分类补充致癌、致敏等。"""

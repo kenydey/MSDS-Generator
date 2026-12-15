@@ -56,8 +56,10 @@ def build_msds_summary_text(form_data: Dict[str, Any]) -> str:
     product_name = (product_name or "").strip()
 
     # 信号词
-    signal_word = _get_section_value(sections, "section2", ["信号词"]) or "警告"
-    signal_word = (signal_word or "").strip() or "警告"
+    signal_word = _get_section_value(sections, "section2", ["信号词"]) or "无"
+    signal_word = (signal_word or "").strip() or "无"
+    if signal_word not in ("危险", "警告"):
+        signal_word = "无"
     if signal_word not in ("危险", "警告"):
         signal_word = "警告"
 
@@ -157,7 +159,7 @@ def build_msds_summary_data_url(form_data: Dict[str, Any]) -> str:
     sections = form_data.get("sections") or {}
     product_name = _escape_html(form_data.get("productName") or _get_section_value(sections, "section1", ["产品名称"]) or "产品名称")
     cas = _escape_html(_get_cas(sections))
-    signal_word = _escape_html(_get_section_value(sections, "section2", ["信号词"]) or "警告")
+    signal_word = _escape_html(_get_section_value(sections, "section2", ["信号词"]) or "无")
     emergency_phone = _escape_html(_get_section_value(sections, "section1", ["电话", "紧急联络信息"]) or "")
 
     h_text = _get_section_value(sections, "section2", ["危险性说明"])

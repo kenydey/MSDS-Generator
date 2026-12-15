@@ -78,6 +78,15 @@ def _format_acute_toxicity(
         blocks.append("急性吸入毒性：\n" + "\n".join(inh_lines))
 
     if blocks:
+        if tox_detail:
+            mixture_lines = []
+            for route, label in [("oral", "经口"), ("dermal", "经皮"), ("inhalation", "吸入")]:
+                d = tox_detail.get(route)
+                if not d:
+                    continue
+                mixture_lines.append(f"{label}：{d.get('summary_text') or d.get('classification') or ''}")
+            if mixture_lines:
+                blocks.append("混合物加合结果：\n" + "\n".join(mixture_lines))
         return "\n\n".join(blocks)
 
     # 回退：混合物加合法

@@ -201,14 +201,15 @@ def generate_section12_text(
             raw = (per_ingredient_data[i] or {}).get("raw")
         enriched.append(Ingredient.from_ingredient_dict(ing_dict, raw))
 
-    # 填充 Mock 数据（正磷酸、磷酸二氢锌）
-    populate_mock_eco_data(enriched)
-
-    # 是否有任意成分的生态详细数据
+    # 不再在正式 SDS 生成路径注入演示/示例生态数据。
+    # 缺少实测数据时由 GHS/加合结论或“无资料”明确显示，不能用 Mock 数据
+    # 伪装成试验结果。
     has_any_eco = any(ing.eco_detail and ing.eco_detail.has_any_data() for ing in enriched)
 
     if has_any_eco:
         ecotoxicity = _format_ecotoxicity_block(enriched)
+        if aquatic_chronic_summary:
+            ecotoxicity += "\n\n混合物评估：\n" + aquatic_chronic_summary
         persistence = _format_persistence(enriched)
         bioaccum = _format_bioaccum(enriched)
         mobility = _format_mobility(enriched)

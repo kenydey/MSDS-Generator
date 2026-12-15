@@ -23,11 +23,13 @@ REFERENCE_DATABASES = [
     "oel_eh40.json",
     "oel_gbz2_2019.json",
     "gb12268_2025.json",
+    "gb6944_2025.json",
 ]
 
 datas = [
     (str(ROOT / "assets" / "icons"), "assets/icons"),
     (str(ROOT / "pictograms"), "pictograms"),
+    (str(ROOT / "hpstatements"), "hpstatements"),
     (str(ROOT / "ghostscript"), "ghostscript"),
     (str(ROOT / "config" / "ghs_standard_map.json"), "config"),
     (str(ROOT / "keyword_map.json"), "."),

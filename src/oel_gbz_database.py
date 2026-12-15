@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from datetime import datetime
@@ -136,18 +137,34 @@ class OelGbzDatabase:
         """按 CAS 查表，返回标准化 OEL 行列表（MAC/PC-TWA/PC-STEL 各占一行）。"""
         out: List[Dict[str, str]] = []
         cas_norm = (cas or "").strip().lower().replace(" ", "")
-        if not cas_norm:
+        name_norm = (component_name or "").strip().lower().replace(" ", "")
+        looks_like_cas = bool(re.match(r"^\d{2,7}-\d{2}-\d$", cas_norm)) if cas_norm else False
+        if not cas_norm and not name_norm:
             return out
         for rec in self.records:
             rec_cas = (rec.get("cas_number") or "").strip().lower().replace(" ", "")
-            if rec_cas != cas_norm:
+            rec_names = {
+                (rec.get("name_cn") or "").strip().lower().replace(" ", ""),
+                (rec.get("name_en") or "").strip().lower().replace(" ", ""),
+            }
+            matched = bool(cas_norm and rec_cas == cas_norm)
+            if not matched and (not looks_like_cas):
+                matched = bool(name_norm and name_norm in rec_names)
+            if not matched:
                 continue
             name = (
-                (rec.get("name_cn") or "").strip()
+                (component_name or "").strip()
+                or (rec.get("name_cn") or "").strip()
                 or (rec.get("name_en") or "").strip()
-                or (component_name or "").strip()
             )
-            base = {"组分名称": name or component_name or "", "CAS No.": (cas or "").strip(), "备注": "GBZ 2.1"}
+            display_cas = (rec.get("cas_number") or cas or "").strip() if not looks_like_cas else (cas or "").strip()
+            base = {
+                "组分名称": name or component_name or "",
+                "CAS No.": display_cas,
+                "标准来源": "GBZ 2.1-2019",
+                "临界效应": (rec.get("critical_effect") or "").strip(),
+                "备注": (rec.get("remark") or "").strip(),
+            }
             if (rec.get("mac_mg_m3") or "").strip():
                 out.append({**base, "限值": f"{rec['mac_mg_m3'].strip()} mg/m³", "类型": "MAC"})
             if (rec.get("pc_twa_mg_m3") or "").strip():

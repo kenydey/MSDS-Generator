@@ -92,12 +92,8 @@ def generate_transport_info(
             }
         )
 
-    # 若未提供浓度，则等权分配（与混合物 H/P 的等权兜底一致）
-    total_pct = sum((c.get("mass_percent") or 0) for c in comps)
-    if comps and total_pct == 0:
-        n = len(comps)
-        for c in comps:
-            c["mass_percent"] = 100.0 / n
+    # 不自动等权：缺失浓度时不能伪造运输混合物组成，交由统一运输服务判定
+    # 为数据不足/暂定，而不是把各成分按 100/n 计算。
 
     classifier = TransportClassifier()
     core = classifier.classify(comps)

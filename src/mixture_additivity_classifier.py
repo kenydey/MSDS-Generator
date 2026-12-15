@@ -50,11 +50,11 @@ GB_CUTOFF_LIMITS = {
     "Carc. 1": 0.1,
     "Carc. 1A": 0.1,
     "Carc. 1B": 0.1,
-    "Carc. 2": 0.1,
+    "Carc. 2": 1.0,
     "Muta. 1": 0.1,
     "Muta. 1A": 0.1,
     "Muta. 1B": 0.1,
-    "Muta. 2": 0.1,
+    "Muta. 2": 1.0,
     "Repr. 1": 0.1,
     "Repr. 1A": 0.1,
     "Repr. 1B": 0.1,
@@ -66,9 +66,11 @@ GB_CUTOFF_LIMITS = {
     "Skin Sens. 1B": 0.1,
     
     # STOT
+    "STOT SE 1": 1.0,
+    "STOT SE 2": 1.0,
+    "STOT SE 3": 20.0,
     "STOT RE 1": 1.0,
     "STOT RE 2": 1.0,
-    "STOT SE 3": 1.0,
     
     # 水生环境危害
     "Aquatic Acute 1": 0.1,
@@ -206,30 +208,15 @@ def _parse_acute_toxicity_classification(ghs_class: str) -> Optional[Tuple[str, 
 
 
 def _ld50_to_ate(ld50: float, route: str) -> Optional[float]:
-    """
-    将 LD50/LC50 转换为 ATE（Acute Toxicity Estimate）
-    
-    ATE 计算公式：
-    - 口服/经皮：ATE = LD50 / 1000
-    - 吸入：ATE = LC50 / 10
-    """
+    """LD50/LC50 与 ATE 使用同一单位；不再做 /1000 或 /10 的内部缩放。"""
     if ld50 is None or ld50 <= 0:
         return None
-    
-    if route == "inhalation":
-        return ld50 / 10.0
-    else:
-        return ld50 / 1000.0
+    return float(ld50)
 
 
 def _ate_to_ld50(ate: float, route: str) -> float:
-    """
-    将 ATE 转换为 LD50/LC50
-    """
-    if route == "inhalation":
-        return ate * 10.0
-    else:
-        return ate * 1000.0
+    """ATE 与 LD50/LC50 同单位，输出真实 ATE，不再乘回缩放系数。"""
+    return float(ate)
 
 
 def _calculate_mixture_ate(
@@ -422,7 +409,9 @@ def _calculate_aquatic_chronic_classification(
             continue
         
         ci = ing.mass_percent
-        cm = ci * m_factor
+        # M 因子用于急性1/慢性1的加和；慢性类别2/3使用浓度本身。
+        effective_m = m_factor if chronic == 1 else 1.0
+        cm = ci * effective_m
         sum_cm += cm
         
         if chronic == 1:
@@ -430,10 +419,10 @@ def _calculate_aquatic_chronic_classification(
             log.append(f"  成分 {ing.name or ing.cas}: C={ci}%, M={m_factor}, Chronic 1, C×M={cm:.2f}%")
         elif chronic == 2:
             chronic_2_sum += cm
-            log.append(f"  成分 {ing.name or ing.cas}: C={ci}%, M={m_factor}, Chronic 2, C×M={cm:.2f}%")
+            log.append(f"  成分 {ing.name or ing.cas}: C={ci}%, Chronic 2, C={cm:.2f}%")
         elif chronic == 3:
             chronic_3_sum += cm
-            log.append(f"  成分 {ing.name or ing.cas}: C={ci}%, M={m_factor}, Chronic 3, C×M={cm:.2f}%")
+            log.append(f"  成分 {ing.name or ing.cas}: C={ci}%, Chronic 3, C={cm:.2f}%")
     
     log.append(f"  Σ(C×M) = {sum_cm:.2f}%")
     log.append(f"  Chronic 1 贡献: {chronic_1_sum:.2f}%")

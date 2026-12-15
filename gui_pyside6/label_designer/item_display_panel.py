@@ -151,13 +151,15 @@ class ItemDisplayPanel(QWidget):
             self._content.setText("\n".join(lines))
 
         elif typ == "text" and role == "signal_word":
-            word = _get_section_value(sections, "section2", ["信号词"]) or "警告"
+            word = _get_section_value(sections, "section2", ["信号词"]) or "无"
+            if word not in ("危险", "警告"):
+                word = "无"
             self._content.clear()
             self._content.setText(f"信号词：\n{word}")
 
         elif typ == "pictogram":
             ghs_text = _get_section_value(sections, "section2", ["GHS象形图"])
-            codes = _parse_ghs_pictograms(ghs_text) or ["GHS07"]
+            codes = _parse_ghs_pictograms(ghs_text)
             root = _project_root()
             pictograms_dir = root / "pictograms"
             first_pm = None

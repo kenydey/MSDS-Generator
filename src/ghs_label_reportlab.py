@@ -359,14 +359,14 @@ def render_ghs_label_to_pdf(
     product_name = _ensure_unicode(
         form_data.get("productName") or _get_section_value(sections, "section1", ["产品名称"]) or "产品名称"
     )
-    signal_word = _ensure_unicode(_get_section_value(sections, "section2", ["信号词"]) or "警告")
+    signal_word = _ensure_unicode(_get_section_value(sections, "section2", ["信号词"]) or "")
+    # 仅“危险/警告”是 GHS 信号词；环境危害等无信号词时不能伪造“警告”。
     if signal_word not in ("危险", "警告"):
-        signal_word = "警告"
+        signal_word = ""
 
     ghs_text = _get_section_value(sections, "section2", ["GHS象形图"])
     pictogram_codes = _parse_ghs_pictograms(ghs_text)
-    if not pictogram_codes:
-        pictogram_codes = ["GHS07"]
+    # 未分类/无象形图时不能默认补骷髅或感叹号。
 
     h_text = _get_section_value(sections, "section2", ["危险性说明"])
     p_text = _get_section_value(sections, "section2", ["防范说明"])
@@ -478,7 +478,7 @@ def render_ghs_label_to_pdf(
         y += 14
 
     # 信号词
-    if vis.get("signal_word"):
+    if vis.get("signal_word") and signal_word:
         c.setFont(font_bold, 10)
         c.drawString(MARGIN_MM * mm, h_mm * mm - y, f"【信号词】{signal_word}")
         y += 20

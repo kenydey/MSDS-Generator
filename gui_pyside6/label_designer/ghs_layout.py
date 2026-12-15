@@ -308,8 +308,8 @@ def get_display_value_for_role(form_data: Dict[str, Any], role: str) -> str:
     if role == "product_name":
         return form_data.get("productName") or _get_section_value(sections, "section1", ["产品名称"]) or "产品名称"
     if role == "signal_word":
-        w = _get_section_value(sections, "section2", ["信号词"]) or "警告"
-        return w if w in ("危险", "警告") else "警告"
+        w = _get_section_value(sections, "section2", ["信号词"]) or "无"
+        return w if w in ("危险", "警告") else "无"
     if role == "ingredient_info":
         manager_ings = form_data.get("ingredients") or []
         if manager_ings:
@@ -511,14 +511,12 @@ def apply_default_layout(scene: LabelScene, form_data: Dict[str, Any]) -> None:
 
     sections = form_data.get("sections") or {}
     product_name = form_data.get("productName") or _get_section_value(sections, "section1", ["产品名称"]) or "产品名称"
-    signal_word = _get_section_value(sections, "section2", ["信号词"]) or "警告"
+    signal_word = _get_section_value(sections, "section2", ["信号词"]) or "无"
     if signal_word not in ("危险", "警告"):
-        signal_word = "警告"
+        signal_word = "无"
 
     ghs_text = _get_section_value(sections, "section2", ["GHS象形图"])
     pictogram_codes = _parse_ghs_pictograms(ghs_text)
-    if not pictogram_codes:
-        pictogram_codes = ["GHS07"]
 
     h_text = _get_section_value(sections, "section2", ["危险性说明"])
     p_text = _get_section_value(sections, "section2", ["防范说明"])

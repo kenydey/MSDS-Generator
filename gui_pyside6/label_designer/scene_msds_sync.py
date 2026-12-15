@@ -91,7 +91,7 @@ def apply_form_data_to_scene(
 
     sections = form_data.get("sections") or {}
     ghs_text = _get_section_value(sections, "section2", ["GHS象形图"]) or ""
-    pictogram_codes = _parse_ghs_pictograms(ghs_text) or ["GHS07"]
+    pictogram_codes = _parse_ghs_pictograms(ghs_text)
 
     pictogram_items = [i for i in scene.items() if isinstance(i, GHSPictogramItem)]
     target_visible = pictogram_items[0].isVisible() if pictogram_items else True

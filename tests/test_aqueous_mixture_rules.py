@@ -130,7 +130,7 @@ class TestClassifyMixtureAqueous:
         assert not any("Ox" in c or "Flam" in c or "氧化" in c for c in physical)
 
     def test_non_aqueous_keeps_h225(self):
-        """60% 乙醇 + 40% 其他（无水）→ 仍保留 H225。"""
+        """有混合物实测闪点/初沸点时，60% 乙醇 + 40% 其他保留 H225。"""
         comps = [
             {
                 "name_cn": "乙醇",
@@ -147,12 +147,15 @@ class TestClassifyMixtureAqueous:
                 "h_statements": [],
             },
         ]
-        result = classify_mixture_msds(comps, all_components=comps)
+        result = classify_mixture_msds(
+            comps, all_components=comps,
+            mixture_properties={"flash_point_c": 10, "boiling_point_c": 50},
+        )
         ghs_h = result["h_statements"]["GHS"]
         assert any("H225" in h for h in ghs_h)
 
     def test_water_not_max_keeps_flam(self):
-        """40% 水 + 50% 乙醇 → 不抑制。"""
+        """40% 水 + 50% 乙醇，有混合物实测数据时保留 H225。"""
         comps = [
             {
                 "name_cn": "乙醇",
@@ -177,11 +180,14 @@ class TestClassifyMixtureAqueous:
             },
         ]
         hazardous = [comps[0]]
-        result = classify_mixture_msds(hazardous, all_components=comps)
+        result = classify_mixture_msds(
+            hazardous, all_components=comps,
+            mixture_properties={"flash_point_c": 10, "boiling_point_c": 50},
+        )
         assert any("H225" in h for h in result["h_statements"]["GHS"])
 
     def test_flash_point_exception_keeps_h225(self):
-        """70% 水 + 30% 溶剂，混合物闪点=25°C → 保留 H225。"""
+        """70% 水 + 30% 溶剂，混合物闪点=25°C → 按类别 3 得 H226，而不是 H225。"""
         hazardous = [
             {
                 "name_cn": "乙醇",
@@ -200,7 +206,8 @@ class TestClassifyMixtureAqueous:
             all_components=all_comps,
             mixture_flash_point=25.0,
         )
-        assert any("H225" in h for h in result["h_statements"]["GHS"])
+        assert any("H226" in h for h in result["h_statements"]["GHS"])
+        assert not any("H225" in h for h in result["h_statements"]["GHS"])
 
     def test_dilute_kno3_aqueous_no_oxidizer(self):
         """0.5% 硝酸钾 + 0.01% 甲基橙 + 99.49% 水 → 无 H272 / Ox.Sol / GHS03。"""
@@ -245,7 +252,7 @@ class TestClassifyMixtureAqueous:
         assert "GHS02" not in pics
 
     def test_solid_kno3_non_aqueous_keeps_oxidizer(self):
-        """非水溶液：高含量硝酸钾固体仍保留氧化剂。"""
+        """非水溶液但没有混合物试验数据：不自动把成分氧化性并入混合物。"""
         comps = [
             {
                 "name_cn": "硝酸钾",
@@ -263,7 +270,8 @@ class TestClassifyMixtureAqueous:
             },
         ]
         result = classify_mixture_msds(comps, all_components=comps)
-        assert any("H272" in h for h in result["h_statements"]["GHS"])
+        assert not any("H272" in h for h in result["h_statements"]["GHS"])
+        assert result.get("warnings")
 
 
 class TestCnMixtureEngineAqueous:

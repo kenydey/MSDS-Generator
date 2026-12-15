@@ -521,6 +521,35 @@ def fetch_and_fill_msds_data(
                 "分类依据说明": ghs_category_zh,
                 "GHS象形图": "",
             }
+            try:
+                from src.classification import assess_mixture, assessment_to_legacy, label_to_section2
+                single_ing = [{
+                    "chinese_name": data.get("chinese_name") or "",
+                    "english_name": data.get("english_name") or "",
+                    "cas_number": data.get("cas_number") or id_,
+                    "concentration": "100",
+                }]
+                pure_props = {}
+                if data.get("flash_point") is not None:
+                    pure_props["flash_point_c"] = data.get("flash_point")
+                if data.get("boiling_point") is not None:
+                    pure_props["initial_boiling_point_c"] = data.get("boiling_point")
+                assessment = assess_mixture(single_ing, [{"raw": data}], mixture_properties=pure_props or None)
+                legacy = assessment_to_legacy(assessment)
+                result["h_codes"] = list(assessment.label.h_codes)
+                result["p_codes"] = list(assessment.label.p_codes)
+                result["ghs_classification"] = list(assessment.label.classifications)
+                result["ghs_pictogram_codes"] = list(assessment.label.pictograms)
+                result["mixture_h_codes"] = list(assessment.label.h_codes)
+                result["mixture_p_codes"] = list(assessment.label.p_codes)
+                result["assessment"] = assessment
+                result["section2"] = label_to_section2(assessment, single_ing)
+                result["tox_detail"] = legacy.get("tox_detail") or {}
+                result["eco_detail"] = legacy.get("eco_detail") or {}
+                h_codes = list(assessment.label.h_codes)
+                p_codes = list(assessment.label.p_codes)
+            except Exception:
+                pass
             
             # Section 9: 理化性质
             result["section9"] = {
@@ -577,7 +606,35 @@ def fetch_and_fill_msds_data(
                             result["section14"]["运输分类"] = "\n".join(parts)
                 except Exception:
                     pass
-            
+            # 纯物质也用统一运输服务；保留原有 UN 字段的兼容名称。
+            assessment_for_transport = result.get("assessment")
+            if assessment_for_transport is not None:
+                try:
+                    from src.transport_service import build_transport_info
+                    t = build_transport_info(
+                        assessment_for_transport,
+                        single_ing,
+                        [{"raw": data}],
+                        mixture_properties=pure_props,
+                        preferred_un=str(data.get("un_number") or ""),
+                    )
+                    result["transport_info"] = t
+                    for k, v in t.items():
+                        if k.startswith("_") or v is None:
+                            continue
+                        result["section14"][k] = v
+                    if not result["section14"].get("运输分类"):
+                        parts = []
+                        if t.get("UN编号"):
+                            parts.append(f"UN编号：{t['UN编号']}")
+                        if t.get("运输危险类别"):
+                            parts.append(f"运输危险类别：{t['运输危险类别']}")
+                        if t.get("包装类别"):
+                            parts.append(f"包装类别：{t['包装类别']}")
+                        result["section14"]["运输分类"] = "\n".join(parts)
+                except Exception:
+                    pass
+
             return result
         except Exception as e:
             result["_error"] = str(e)
@@ -638,6 +695,31 @@ def fetch_and_fill_msds_data(
             "分类依据说明": msds2.get("分类依据说明", ""),
             "GHS象形图": msds2.get("GHS象形图", ""),
         }
+        try:
+            from src.classification import assess_mixture, assessment_to_legacy, label_to_section2
+            single_ing = [{
+                "chinese_name": getattr(data, "chinese_name", "") or "",
+                "english_name": getattr(data, "english_name", "") or "",
+                "cas_number": getattr(data, "cas_number", "") or id_,
+                "concentration": "100",
+            }]
+            fallback_props = {}
+            if getattr(data, "flash_point", None) is not None:
+                fallback_props["flash_point_c"] = data.flash_point
+            if getattr(data, "boiling_point", None) is not None:
+                fallback_props["initial_boiling_point_c"] = data.boiling_point
+            assessment = assess_mixture(single_ing, [{"raw": dd}], mixture_properties=fallback_props or None)
+            legacy = assessment_to_legacy(assessment)
+            result["ghs_classification"] = list(assessment.label.classifications)
+            result["h_codes"] = list(assessment.label.h_codes)
+            result["p_codes"] = list(assessment.label.p_codes)
+            result["ghs_pictogram_codes"] = list(assessment.label.pictograms)
+            result["assessment"] = assessment
+            result["section2"] = label_to_section2(assessment, single_ing)
+            result["tox_detail"] = legacy.get("tox_detail") or {}
+            result["eco_detail"] = legacy.get("eco_detail") or {}
+        except Exception:
+            pass
 
         result["section9"] = {
             "沸点": f"{data.boiling_point} ℃" if data.boiling_point is not None else "",

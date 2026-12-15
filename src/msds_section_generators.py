@@ -84,13 +84,30 @@ def generate_section2(
         ghs_zh_lines = [str(c).strip() for c in ghs_list if c]
         ghs_category_text = "\n".join(ghs_zh_lines) if ghs_zh_lines else "未分类"
 
-    # 信号词：若存在急性毒性 1/2/3、腐蚀等严重类别则为「危险」，否则「警告」。
-    # 注意不能用裸 "1" 做子串匹配，否则 "Skin Sens. 1" / "Aquatic Chronic 1" 等「警告」级或无信号词类别会被误判为「危险」。
-    severe_keywords = ["1A", "1B", "1C", "Acute Tox. 1", "Acute Tox. 2", "Acute Tox. 3",
-                       "腐蚀", "皮肤腐蚀", "金属腐蚀"]
-    signal_word = "危险" if any(
-        any(k in str(c) for k in severe_keywords) for c in (ghs_list + ghs_zh_lines)
-    ) else "警告"
+    # 信号词/象形图按类别表和 GB 30000.1-2024 优先权生成；不再用裸 H 编号
+    # 或“1A/1B/1C”子串猜测。无法识别的分类保留原文本，不伪造标签要素。
+    signal_word = ""
+    pictogram_codes: List[str] = []
+    try:
+        from src.classification.rules import (
+            classification_entries_from_component,
+            hazard_label_meta,
+            merge_signal_words,
+            pictogram_precedence,
+        )
+        entries, _ = classification_entries_from_component(ghs_list, h_codes)
+        for e in entries:
+            _, pics = hazard_label_meta(e)
+            e["pictograms"] = pics
+        pictogram_codes = pictogram_precedence(entries)
+        signal_word = merge_signal_words(
+            hazard_label_meta(e)[0] for e in entries
+        )
+    except Exception:
+        signal_word = ""
+    if not signal_word and ghs_zh_lines:
+        # 无法识别分类时不做危险词猜测，明确留空。
+        signal_word = ""
 
     # 紧急情况概述：基于 GHS 与成分的简短综述
     if ghs_zh_lines:
@@ -101,8 +118,14 @@ def generate_section2(
     else:
         overview = "根据现有资料编制的危险性概述。请结合成分与使用条件评估风险。"
 
+    if not signal_word:
+        signal_word = "无"
     # GHS 象形图
-    pictograms = "见 GHS 象形图。根据上述 GHS 危险性类别对照法规附录确定象形图。" if ghs_zh_lines else "不适用。"
+    pictograms = (
+        ", ".join(pictogram_codes)
+        if pictogram_codes
+        else ("无法自动判定，请人工确认" if ghs_zh_lines else "无")
+    )
 
     # 危险性说明（H 代码 + 描述）
     if local_hazard_statements and str(local_hazard_statements).strip():
@@ -368,8 +391,9 @@ def generate_section15(
 ) -> Dict[str, str]:
     """第十五部分 - 法规信息。输入：成分表、法规清单。"""
     default_reg = (
-        "GB 12268-2025 危险货物品名表。该产品不含有未列入欧盟法规高关注物质(Regulation (EC) No 1907/2006 (REACH), Article 57)的组分。"
-        "本产品根据国家相关法规进行分类并使用标签，对 GHS 制度的实行可能没有覆盖所有的危险类别。"
+        "本 SDS 依据 GB 30000 系列、GB/T 16483、GB/T 17519、GB 15258 等现行标准编制。"
+        "具体危险化学品目录、职业病危害因素目录、REACH 等其他法规的适用性，应结合产品用途和成分另行核实；"
+        "自动生成结果不能替代法规符合性审查。"
     )
     return {
         "适用法规": default_reg,
@@ -406,13 +430,38 @@ def generate_full_msds_from_ingredients(
     返回 { section_num: { "字段名": "值", ... } }，便于 GUI 按 _fill_field_by_label 写入。
     """
     options = options or {}
+    assessment = retrieval_data.get("assessment")
+    if assessment is not None:
+        # 统一评估结果优先；覆盖所有旧的混合结论，避免继续回退到成分并集。
+        try:
+            from src.classification.service import assessment_to_legacy, label_to_section2
+            legacy = assessment_to_legacy(assessment)
+            merged = dict(retrieval_data)
+            for key, value in legacy.items():
+                if key == "oel_rows" and not value:
+                    continue
+                if key == "transport_info" and not value:
+                    continue
+                merged[key] = value
+            retrieval_data = merged
+        except Exception:
+            # 统一评估适配失败时保留原数据，但下面的第 2 部分仍尽量使用 assessment。
+            pass
     h_codes = retrieval_data.get("h_codes") or []
     p_codes = retrieval_data.get("p_codes") or []
     mixture_h_codes = retrieval_data.get("mixture_h_codes") or []
     mixture_p_codes = retrieval_data.get("mixture_p_codes") or []
-    # 第二部分及后续：优先使用混合物级 H/P，否则用单组分并集
-    effective_h = mixture_h_codes if mixture_h_codes else h_codes
-    effective_p = mixture_p_codes if mixture_p_codes else p_codes
+    # 有统一评估时，混合物 H/P 即使为空也代表“无结论”，不得回退到成分并集。
+    if assessment is not None:
+        try:
+            effective_h = list(assessment.label.h_codes)
+            effective_p = list(assessment.label.p_codes)
+        except Exception:
+            effective_h = mixture_h_codes if mixture_h_codes else h_codes
+            effective_p = mixture_p_codes if mixture_p_codes else p_codes
+    else:
+        effective_h = mixture_h_codes if mixture_h_codes else h_codes
+        effective_p = mixture_p_codes if mixture_p_codes else p_codes
     ghs_classification = retrieval_data.get("ghs_classification") or []
     per_ingredient_data = retrieval_data.get("per_ingredient_data") or []
 
@@ -480,6 +529,13 @@ def generate_full_msds_from_ingredients(
             out[2]["GHS危险性类别"] = ghs_txt
     if retrieval_data.get("ghs_pictogram_codes"):
         out[2]["GHS象形图"] = ", ".join(str(c) for c in retrieval_data["ghs_pictogram_codes"])
+    if assessment is not None:
+        # 第 2 部分整体由统一 LabelSet 生成，覆盖上面的分类文本/信号词启发式。
+        try:
+            from src.classification.service import label_to_section2
+            out[2] = label_to_section2(assessment, ingredients)
+        except Exception:
+            pass
     out[4] = generate_section4(ingredients, effective_p, toxicology_data)
     if generate_section5_text:
         try:
@@ -509,8 +565,10 @@ def generate_full_msds_from_ingredients(
             "\t".join([
                 str(r.get("组分名称", "")),
                 str(r.get("CAS No.", "")),
-                str(r.get("限值", "")),
+                str(r.get("标准来源", "")),
                 str(r.get("类型", "")),
+                str(r.get("限值", "")),
+                str(r.get("临界效应", "")),
                 str(r.get("备注", "")),
             ]) for r in oel_rows
         )
@@ -569,6 +627,17 @@ def generate_full_msds_from_ingredients(
             or ""
         )
         out[14]["运输注意事项"] = str(transport_info.get("运输注意事项") or "")
+        status = str(transport_info.get("状态") or "")
+        if status:
+            label = {
+                "confirmed": "已由混合物实测/完整数据确认",
+                "provisional": "暂定/需人工核对",
+                "not_determinable": "数据不足，无法判定",
+            }.get(status, status)
+            out[14]["运输注意事项"] = (out[14]["运输注意事项"] + f"\n运输分类状态：{label}").strip()
+        assumptions = transport_info.get("假设") or []
+        if assumptions:
+            out[14]["运输注意事项"] += "\n" + "\n".join(f"假设/限制：{x}" for x in assumptions)
     out[15] = generate_section15(ingredients, None)
     out[16] = generate_section16(options.get("version_info"), options.get("references"), options.get("disclaimer_template"))
     return out

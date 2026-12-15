@@ -274,7 +274,7 @@ def _map_regulations(
     }
 
 
-def classify_mixture_msds(
+def _classify_mixture_msds_legacy(
     components: List[Dict[str, Any]],
     all_components: Optional[List[Dict[str, Any]]] = None,
     mixture_flash_point: Optional[Any] = None,
@@ -366,3 +366,58 @@ def classify_mixture_msds(
             }
         }
     }
+
+
+def classify_mixture_msds(
+    components: List[Dict[str, Any]],
+    all_components: Optional[List[Dict[str, Any]]] = None,
+    mixture_flash_point: Optional[Any] = None,
+    mixture_properties: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """兼容旧入口：内部使用统一 MixtureAssessment，不再成分并集。
+
+    旧调用方传入的 components 可能只含危险成分，all_components 才是完整
+    配方；这里按 CAS/名称把危险成分的分类合并回完整配方，并保留浓度。
+    """
+    try:
+        from src.classification import assess_mixture, assessment_to_legacy
+        full = list(all_components or components or [])
+        source_by_cas = {}
+        for c in components or []:
+            cas = str((c or {}).get("cas") or (c or {}).get("cas_number") or "").strip()
+            if cas:
+                source_by_cas[cas] = c
+        ingredients = []
+        per = []
+        for comp in full:
+            comp = comp or {}
+            cas = str(comp.get("cas") or comp.get("cas_number") or "").strip()
+            source = source_by_cas.get(cas, comp)
+            cls = source.get("ghs_classification") or source.get("ghs_classification_list") or []
+            if isinstance(cls, dict):
+                cls = [k for k, v in cls.items() if v]
+            if isinstance(cls, str):
+                cls = [cls]
+            hs = source.get("h_statements") or source.get("h_codes") or []
+            ingredients.append({
+                "chinese_name": comp.get("name_cn") or comp.get("chinese_name") or "",
+                "english_name": comp.get("name_en") or comp.get("english_name") or "",
+                "cas_number": cas,
+                "concentration": str(comp.get("mass_percent", comp.get("percent", 0)) or 0),
+                "physical_state": comp.get("physical_state") or "",
+            })
+            per.append({"raw": {
+                "ghs_classification_list": list(cls),
+                "h_codes": list(hs),
+                "physical_state": comp.get("physical_state") or "",
+            }})
+        props = dict(mixture_properties or {})
+        if mixture_flash_point is not None:
+            props.setdefault("flash_point_c", mixture_flash_point)
+        assessment = assess_mixture(ingredients, per, mixture_properties=props or None)
+        legacy = assessment_to_legacy(assessment)
+        legacy["assessment"] = assessment
+        return legacy
+    except Exception:
+        # 统一引擎不可用时才回退旧实现；正常路径不应触发。
+        return _classify_mixture_msds_legacy(components, all_components, mixture_flash_point)

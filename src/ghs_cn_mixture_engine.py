@@ -27,44 +27,49 @@ except Exception:
 # ---------------------------------------------------------------------------
 # 口服 H300~H303
 H_TO_ATE_ORAL: Dict[str, float] = {
+    # H300 同时用于类别 1/2；无源类别时取类别 1 的 5 mg/kg 保守估计。
     "H300": 5.0,
-    "H301": 50.0,
-    "H302": 300.0,
-    "H303": 2000.0,
+    "H301": 300.0,
+    "H302": 2000.0,
+    "H303": 5000.0,
 }
 # 经皮 H310~H313
 H_TO_ATE_DERMAL: Dict[str, float] = {
     "H310": 50.0,
-    "H311": 200.0,
-    "H312": 1000.0,
-    "H313": 2000.0,
+    "H311": 1000.0,
+    "H312": 2000.0,
+    "H313": 5000.0,
 }
-# 吸入 H330~H333
+# 吸入 H330~H333（旧接口无形态信息，采用蒸气形态的 mg/L 门槛；
+# 新的统一引擎按 gas/vapor/dust_mist 分别处理）
 H_TO_ATE_INHALATION: Dict[str, float] = {
-    "H330": 0.1,
-    "H331": 0.5,
-    "H332": 2.5,
-    "H333": 10.0,
+    "H330": 0.5,
+    "H331": 10.0,
+    "H332": 20.0,
+    "H333": 50.0,
 }
 
 # ATE 值 -> 混合物输出 H（口服）
 _ATE_ORAL_TO_H: List[Tuple[float, str]] = [
     (5.0, "H300"),
-    (50.0, "H301"),
-    (300.0, "H302"),
-    (2000.0, "H303"),
+    (50.0, "H300"),
+    (300.0, "H301"),
+    (2000.0, "H302"),
+    (5000.0, "H303"),
 ]
 _ATE_DERMAL_TO_H: List[Tuple[float, str]] = [
     (50.0, "H310"),
-    (200.0, "H311"),
-    (1000.0, "H312"),
-    (2000.0, "H313"),
+    (200.0, "H310"),
+    (1000.0, "H311"),
+    (2000.0, "H312"),
+    (5000.0, "H313"),
 ]
 _ATE_INHALATION_TO_H: List[Tuple[float, str]] = [
-    (0.1, "H330"),
-    (0.5, "H331"),
-    (2.5, "H332"),
-    (10.0, "H333"),
+    (0.5, "H330"),
+    (2.0, "H330"),
+    (10.0, "H331"),
+    (20.0, "H332"),
+    (50.0, "H333"),
 ]
 
 
@@ -114,7 +119,12 @@ CMR_THRESHOLD_CAT2 = 1.0
 
 
 def _normalize_h(h: str) -> str:
-    return (h or "").strip().upper()
+    try:
+        from src.classification.rules import normalize_h_code
+        return normalize_h_code(h)
+    except Exception:
+        # 保留 Fd/Df/fd/i 等有语义的后缀，不能整体 upper。
+        return (h or "").strip()
 
 
 def _get_percent(c: Dict[str, Any]) -> float:
@@ -274,15 +284,12 @@ def _other_h_inherit(
     return list(added)
 
 
-def calculate_mixture_h_codes(
+def _calculate_mixture_h_codes_legacy(
     components: List[Dict[str, Any]],
     all_components: Optional[List[Dict[str, Any]]] = None,
 ) -> List[str]:
     """
-    根据成分列表（每项含 name_cn/percent 或 mass_percent、h_codes 或 h_statements、cas）
-    按 GB/T 16483、GB 30000 的加合法与阈值法，计算混合物级 H 代码。
-
-    all_components: 完整配方（含水），用于水溶液物理危害抑制。
+    旧版加和/并集实现；正常路径由下方 calculate_mixture_h_codes 适配统一引擎。
     """
     if not components:
         return []
@@ -319,6 +326,22 @@ def calculate_mixture_h_codes(
     return sorted(out, key=sort_key)
 
 
+def calculate_mixture_h_codes(
+    components: List[Dict[str, Any]],
+    all_components: Optional[List[Dict[str, Any]]] = None,
+) -> List[str]:
+    """兼容旧入口：返回统一 MixtureAssessment 的混合物级 H 代码。"""
+    try:
+        from src.ghs_regulation_engine import classify_mixture_msds
+        result = classify_mixture_msds(components, all_components=all_components)
+        h = (result.get("h_statements") or {}).get("GHS")
+        if h is None:
+            h = result.get("h_codes") or []
+        return list(h)
+    except Exception:
+        return _calculate_mixture_h_codes_legacy(components, all_components=all_components)
+
+
 def generate_mixture_p_codes(mixture_h_codes: List[str]) -> List[str]:
     """
     由混合物 H 代码生成 P 代码，去重并优选（如 P310 优于 P313）。
@@ -326,6 +349,12 @@ def generate_mixture_p_codes(mixture_h_codes: List[str]) -> List[str]:
     if not mixture_h_codes:
         return []
 
+    try:
+        from src.classification.rules import p_codes_for_h
+        return p_codes_for_h([_normalize_h(h) for h in mixture_h_codes])
+
+    except Exception:
+        pass
     all_p: Set[str] = set()
     for h in mixture_h_codes:
         hn = _normalize_h(h)

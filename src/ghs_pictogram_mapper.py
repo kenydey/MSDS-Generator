@@ -19,7 +19,7 @@ GHS_PICTOGRAM_MAP: Dict[str, str] = {
     "Flam. Liq. 1": "GHS02",
     "Flam. Liq. 2": "GHS02",
     "Flam. Liq. 3": "GHS02",
-    "Flam. Liq. 4": "GHS02",
+    # Flam. Liq. 4 在 GHS 中不使用象形图（不再错误映射到 GHS02）。
     "Flam. Gas 1": "GHS02",
     "Flam. Gas 2": "GHS02",
     "Flam. Sol. 1": "GHS02",
@@ -62,18 +62,15 @@ GHS_PICTOGRAM_MAP: Dict[str, str] = {
     "Acute Tox. 1": "GHS06",
     "Acute Tox. 2": "GHS06",
     "Acute Tox. 3": "GHS06",
-    "Acute Tox. 4": "GHS06",
-    "Asp. Tox. 1": "GHS06",
+    "Acute Tox. 4": "GHS07",
+    "Asp. Tox. 1": "GHS08",
     # 刺激/轻症 GHS07
     "Skin Irrit. 2": "GHS07",
     "Eye Irrit. 2": "GHS07",
-    "Acute Tox. 5": "GHS07",
     "Skin Sens. 1": "GHS07",
     "Skin Sens. 1A": "GHS07",
     "Skin Sens. 1B": "GHS07",
     "STOT SE 3": "GHS07",
-    "STOT SE 2": "GHS07",
-    "STOT SE 1": "GHS07",
     # 健康危害 GHS08（致癌、致突变、生殖、STOT-RE、呼吸致敏等）
     "Carc. 1": "GHS08",
     "Carc. 1A": "GHS08",
@@ -87,6 +84,8 @@ GHS_PICTOGRAM_MAP: Dict[str, str] = {
     "Repr. 1A": "GHS08",
     "Repr. 1B": "GHS08",
     "Repr. 2": "GHS08",
+    "STOT SE 1": "GHS08",
+    "STOT SE 2": "GHS08",
     "STOT RE 1": "GHS08",
     "STOT RE 2": "GHS08",
     "Resp. Sens. 1": "GHS08",
@@ -127,7 +126,7 @@ _ZH_KEYWORD_TO_PICTOGRAM: List[tuple] = [
     ("爆炸物", "GHS01"), ("爆炸", "GHS01"),
     ("易燃", "GHS02"), ("氧化", "GHS03"), ("加压气体", "GHS04"), ("压力", "GHS04"),
     ("皮肤腐蚀", "GHS05"), ("眼损伤", "GHS05"), ("金属腐蚀", "GHS05"), ("腐蚀", "GHS05"),
-    ("吸入危害", "GHS06"), ("急性毒性", "GHS06"),
+    ("吸入危害", "GHS08"), ("急性毒性", "GHS06"),
     ("皮肤刺激", "GHS07"), ("眼刺激", "GHS07"), ("皮肤致敏", "GHS07"), ("刺激", "GHS07"), ("致敏", "GHS07"),
     ("呼吸致敏", "GHS08"), ("致癌", "GHS08"), ("致突变", "GHS08"), ("生殖毒性", "GHS08"), ("靶器官", "GHS08"),
     ("水生", "GHS09"), ("臭氧", "GHS09"),
@@ -145,6 +144,10 @@ def _class_to_pictogram(name: str) -> Optional[str]:
     # Fallback: 中文关键词匹配（急性毒性类别5、皮肤刺激等归 GHS07）
     if "急性毒性" in name and ("类别 5" in name or "类别5" in name):
         return "GHS07"
+    if "急性毒性" in name and ("类别 4" in name or "类别4" in name):
+        return "GHS07"
+    if ("靶器官" in name or "一次接触" in name) and ("类别 3" in name or "类别3" in name):
+        return "GHS07"
     if "皮肤刺激" in name or "眼刺激" in name or "皮肤致敏" in name:
         return "GHS07"
     for kw, code in _ZH_KEYWORD_TO_PICTOGRAM:
@@ -155,15 +158,33 @@ def _class_to_pictogram(name: str) -> Optional[str]:
 
 def resolve_pictograms(classifications: List[str]) -> List[str]:
     """
-    根据分类名称列表得到象形图代码列表，并应用 UN GHS 优先权规则。
-    - 若含 GHS06（骷髅），则移除「急性毒性/刺激」对应的 GHS07；
-    - 若含 GHS05（腐蚀）且分类中含皮肤/眼腐蚀，则移除皮肤/眼刺激对应的 GHS07；
-    - 若含 GHS08（呼吸致敏等），则皮肤致敏对应的 GHS07 可不显示（此处实现为：GHS08 存在时移除仅由皮肤致敏带来的 GHS07，若同时有刺激则保留 GHS07 用于刺激）。
-    输入: 如 ["Acute Tox. 3", "Skin Irrit. 2"]
-    输出: 去重且符合优先权的象形图代码列表，如 ["GHS06"]
+    根据分类名称列表得到象形图代码列表，并应用 GB 30000.1-2024 5.1.4.2
+    条的危险符号先后顺序。
+
+    优先使用统一分类解析器识别类别、途径和类别；无法识别的文本保留
+    旧的关键词 fallback，且不参与有来源的优先权判断。
     """
     if not classifications:
         return []
+    try:
+        from src.classification.rules import (
+            hazard_label_meta,
+            parse_classification_entry,
+            pictogram_precedence,
+        )
+        findings = []
+        for c in classifications:
+            parsed = parse_classification_entry(c)
+            for entry in parsed:
+                _, pics = hazard_label_meta(entry)
+                entry["pictograms"] = pics
+                findings.append(entry)
+        if findings:
+            return pictogram_precedence(findings)
+    except Exception:
+        pass
+
+    # 兼容旧调用：未知类别仍用旧的精确/关键词映射，但不掩盖已识别类别。
     seen: List[str] = []
     for c in classifications:
         name = (c or "").strip()
@@ -172,30 +193,6 @@ def resolve_pictograms(classifications: List[str]) -> List[str]:
         pic = _class_to_pictogram(name)
         if pic and pic not in seen:
             seen.append(pic)
-
-    # 优先权规则
-    has_ghs06 = "GHS06" in seen
-    has_ghs05 = "GHS05" in seen
-    has_ghs08 = "GHS08" in seen
-    cls_set = set(classifications)
-
-    # 若含 GHS06，移除因「急性毒性/轻症刺激」而出现的 GHS07（同途径或一般刺激）
-    if has_ghs06:
-        # 去掉 GHS07：急性毒性已有骷髅，感叹号不重复显示
-        if "GHS07" in seen:
-            seen = [p for p in seen if p != "GHS07"]
-
-    # 若含 GHS05 且分类中含皮肤/眼腐蚀，移除因皮肤/眼刺激而出现的 GHS07
-    has_corr_class = bool(cls_set & _CLASSIFICATIONS_FOR_GHS05_CORR) or any(
-        "腐蚀" in (c or "") or "Skin Corr" in (c or "") or "Eye Dam" in (c or "")
-        for c in classifications
-    )
-    if has_ghs05 and has_corr_class and "GHS07" in seen:
-        seen = [p for p in seen if p != "GHS07"]
-
-    # 若含 GHS08（呼吸致敏等），可选：仅当 GHS07 仅来自皮肤致敏时移除。为简化，此处不再细分，保留 GHS07 若仍有其他刺激类。
-    # 若希望「呼吸致敏时皮肤致敏不单独显示 GHS07」，可在 seen 中仅当 GHS07 对应的分类全是 Skin Sens 时再删，此处从简。
-
     return seen
 
 

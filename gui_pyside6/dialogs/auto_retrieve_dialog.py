@@ -254,10 +254,7 @@ class RetrieveWorker(QThread):
                     })
                 if comps:
                     total_pct = sum((c.get("mass_percent") or 0) for c in comps)
-                    if total_pct == 0:
-                        n = len(comps)
-                        for c in comps:
-                            c["mass_percent"] = 100.0 / n
+                    # 不自动等权；质量百分比缺失时不用 100/n 伪造配方。
                     mix = ghs_mixture_calculate(comps)
                     mixture_h = list(mix.get("h_codes") or [])
                     mixture_p = list(mix.get("p_codes") or [])
@@ -371,10 +368,7 @@ class RetrieveWorker(QThread):
                     # 象形图仅按混合物级分类计算，禁止按成分并集（避免稀水溶液继承纯物质 Ox./Flam. 象形图）
                 if comps_for_regulation:
                     total_pct = sum((c.get("mass_percent") or 0) for c in comps_for_regulation)
-                    if total_pct == 0:
-                        n = len(comps_for_regulation)
-                        for c in comps_for_regulation:
-                            c["mass_percent"] = 100.0 / n
+                    # 不自动等权；缺失百分比由统一评估给出 input_valid=False。
                     reg_out = classify_mixture_msds(
                         comps_for_regulation,
                         all_components=comps_for_regulation,
@@ -488,6 +482,64 @@ class RetrieveWorker(QThread):
             except Exception:
                 pass
 
+            # 统一混合物评估：第 2/11/12 部分、GHS 象形图和后续自动填写都使用
+            # 这一个结果，不再把多个引擎的结论拼在一起。
+            assessment = None
+            try:
+                from src.classification import assess_mixture, assessment_to_legacy
+                assessment = assess_mixture(current_ingredients, per_ingredient_data)
+                legacy = assessment_to_legacy(assessment)
+                mixture_h = list(legacy.get("mixture_h_codes") or [])
+                mixture_p = list(legacy.get("mixture_p_codes") or [])
+                tox_detail = legacy.get("tox_detail") or {}
+                eco_detail = legacy.get("eco_detail") or {}
+                ghs_classification_text = "; ".join(
+                    t for t in (assessment.label.classification_texts or []) if t
+                )
+                all_pictogram_codes = list(assessment.label.pictograms or [])
+                ghs_pictogram_paths = []
+                project_pictograms = Path(__file__).resolve().parent.parent.parent / "pictograms"
+                try:
+                    from src.ghs_pictogram_paths import get_pictogram_png_path
+                    for code in all_pictogram_codes:
+                        p = get_pictogram_png_path(project_pictograms, code)
+                        if p is not None:
+                            path_str = str(p)
+                            if path_str not in ghs_pictogram_paths:
+                                ghs_pictogram_paths.append(path_str)
+                except ImportError:
+                    for code in all_pictogram_codes:
+                        p = project_pictograms / f"{code}.png"
+                        if p.exists():
+                            path_str = str(p)
+                            if path_str not in ghs_pictogram_paths:
+                                ghs_pictogram_paths.append(path_str)
+                ghs_list = list(legacy.get("ghs_classification") or [])
+                try:
+                    from src.oel_service import build_oel_rows
+                    oel_rows = build_oel_rows(current_ingredients, self.oel_prefetch)
+                    assessment.oel_rows = oel_rows
+                except Exception:
+                    oel_rows = []
+                try:
+                    from src.transport_service import build_transport_info
+                    preferred_un = ""
+                    if len(current_ingredients) == 1 and per_ingredient_data:
+                        preferred_un = str((per_ingredient_data[0].get("raw") or {}).get("un_number") or "")
+                    transport_info = build_transport_info(
+                        assessment, current_ingredients, per_ingredient_data,
+                        preferred_un=preferred_un,
+                    )
+                    assessment.transport = transport_info
+                except Exception as ex:
+                    _log.exception("统一运输评估失败")
+                    retrieve_warnings.append(f"统一运输评估失败：{type(ex).__name__}: {ex}")
+                if assessment.warnings:
+                    retrieve_warnings.extend(assessment.warnings)
+            except Exception as ex:
+                _log.exception("统一混合物评估失败")
+                retrieve_warnings.append(f"统一混合物评估失败：{type(ex).__name__}: {ex}")
+
             result = {
                 "h_codes": all_h,
                 "p_codes": all_p,
@@ -504,6 +556,7 @@ class RetrieveWorker(QThread):
                 "tox_detail": tox_detail,
                 "eco_detail": eco_detail,
                 "retrieve_warnings": retrieve_warnings,
+                "assessment": assessment,
             }
             self.progress.emit(total_phases, total_phases, "完成")
             self.finished.emit(True, result, "")
@@ -594,8 +647,8 @@ class AutoRetrieveDialog(QDialog):
         oel_group = QGroupBox("职业接触限值列表")
         oel_layout = QVBoxLayout(oel_group)
         self._oel_table = QTableWidget()
-        self._oel_table.setColumnCount(5)
-        self._oel_table.setHorizontalHeaderLabels(["组分名称", "CAS No.", "类型", "限值", "备注"])
+        self._oel_table.setColumnCount(7)
+        self._oel_table.setHorizontalHeaderLabels(["组分名称", "CAS No.", "标准来源", "类型", "限值", "临界效应", "备注"])
         self._oel_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self._oel_table.setMaximumHeight(120)
         oel_layout.addWidget(self._oel_table)
@@ -644,7 +697,7 @@ class AutoRetrieveDialog(QDialog):
         transport_group = QGroupBox("运输信息")
         self._transport_text = QTextEdit()
         self._transport_text.setReadOnly(True)
-        self._transport_text.setMaximumHeight(100)
+        self._transport_text.setMaximumHeight(180)
         transport_layout = QVBoxLayout(transport_group)
         transport_layout.addWidget(self._transport_text)
         content_layout.addWidget(transport_group)
@@ -942,9 +995,11 @@ class AutoRetrieveDialog(QDialog):
             for row, r in enumerate(oel_rows):
                 self._oel_table.setItem(row, 0, QTableWidgetItem(r.get("组分名称", "")))
                 self._oel_table.setItem(row, 1, QTableWidgetItem(r.get("CAS No.", "")))
-                self._oel_table.setItem(row, 2, QTableWidgetItem(r.get("类型", "")))
-                self._oel_table.setItem(row, 3, QTableWidgetItem(r.get("限值", "")))
-                self._oel_table.setItem(row, 4, QTableWidgetItem(r.get("备注", "")))
+                self._oel_table.setItem(row, 2, QTableWidgetItem(r.get("标准来源", "")))
+                self._oel_table.setItem(row, 3, QTableWidgetItem(r.get("类型", "")))
+                self._oel_table.setItem(row, 4, QTableWidgetItem(r.get("限值", "")))
+                self._oel_table.setItem(row, 5, QTableWidgetItem(r.get("临界效应", "")))
+                self._oel_table.setItem(row, 6, QTableWidgetItem(r.get("备注", "")))
         except RuntimeError:
             pass
         try:
@@ -981,8 +1036,12 @@ class AutoRetrieveDialog(QDialog):
         except RuntimeError:
             pass
         eco_detail = result.get("eco_detail") or {}
-        ac = eco_detail.get("aquatic_chronic")
-        eco_str = ac.get("summary_text", "未计算或无有效数据。") if ac else "未计算或无有效数据。"
+        eco_lines = []
+        for key in ("aquatic_acute", "aquatic_chronic"):
+            item = eco_detail.get(key)
+            if isinstance(item, dict) and item.get("summary_text"):
+                eco_lines.append(item["summary_text"])
+        eco_str = "\n".join(eco_lines) if eco_lines else "未计算或无有效数据。"
         try:
             self._eco_text.setPlainText(eco_str)
         except RuntimeError:
@@ -990,15 +1049,24 @@ class AutoRetrieveDialog(QDialog):
         transport_info = result.get("transport_info") or {}
         labels = transport_info.get("包装标志") or []
         labels_str = ", ".join(str(x) for x in labels if x) if isinstance(labels, (list, tuple)) else str(labels) if labels else "无资料"
+        transport_status = {
+            "confirmed": "已由混合物实测/完整数据确认",
+            "provisional": "暂定/需人工核对",
+            "not_determinable": "数据不足，无法判定",
+        }.get(str(transport_info.get("状态") or ""), str(transport_info.get("状态") or "未提供"))
         transport_lines = [
+            f"状态: {transport_status}",
             f"联合国危险货物运输编号 (UN No.): {transport_info.get('UN编号', '无资料')}",
             f"联合国运输名称 (PSN): {transport_info.get('运输名称', '无资料')}",
+            f"PSN (English): {transport_info.get('运输名称英文', '无资料')}",
             f"联合国危险性分类 (Class/Sub-risk): {transport_info.get('运输危险类别', '无资料')}",
             f"包装类别 (PG): {transport_info.get('包装类别', '无资料')}",
             f"包装标志 (Labels): {labels_str}",
             f"包装方法 (IATA): {transport_info.get('IATA包装说明', '无资料')}",
             f"包装方法 (IMDG): {transport_info.get('IMDG信息', '无资料')}",
         ]
+        for note in list(transport_info.get("假设") or []):
+            transport_lines.append(f"假设/限制: {note}")
         try:
             self._transport_text.setPlainText("\n".join(transport_lines))
         except RuntimeError:

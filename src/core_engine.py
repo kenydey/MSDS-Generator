@@ -42,7 +42,7 @@ class RuleBasedEngine:
         if is_mixture is None:
             is_mixture = len(ghs_inputs) > 1
         if not ghs_inputs:
-            return {"ghs_classification_list": [], "h_codes": [], "p_codes": [], "signal_word": "警告"}
+            return {"ghs_classification_list": [], "h_codes": [], "p_codes": [], "signal_word": "无"}
         if not is_mixture:
             return self._run_single(ghs_inputs[0])
         return self._run_mixture(ingredients, ghs_inputs)
@@ -60,6 +60,8 @@ class RuleBasedEngine:
         h_codes = getattr(cl, "h_statements", None) or []
         p_codes = getattr(cl, "p_statements", None) or []
         signal_word = getattr(cl, "signal_word", None) or "警告"
+        if not h_codes and not ghs_list:
+            signal_word = "无"
         return {"ghs_classification_list": ghs_list, "h_codes": h_codes, "p_codes": p_codes, "signal_word": signal_word}
 
     def _run_mixture(self, ingredients: List[Any], ghs_inputs: List[GHSHazardInput]) -> Dict[str, Any]:
@@ -131,11 +133,14 @@ class RuleBasedEngine:
         ghs_h = h_by_reg.get("GHS") or []
         p_statements = result.get("p_statements") or {}
         core_p = p_statements.get("core") or []
-        signal_word = result.get("signal_word") or "Warning"
+        signal_word = result.get("signal_word") or ""
         if "危险" in signal_word or "Danger" in signal_word:
             signal_word = "危险"
-        else:
+        elif "警告" in signal_word or "Warning" in signal_word:
             signal_word = "警告"
+        else:
+            # 环境危害等类别没有信号词；不得伪造“警告”。
+            signal_word = "无"
         return {"ghs_classification_list": ghs_list, "h_codes": ghs_h, "p_codes": core_p, "signal_word": signal_word}
 
 
@@ -169,7 +174,7 @@ def _mass_percent_from_ingredient(ing: Any, ghs_in: Any = None) -> float:
 
 
 def _empty_result() -> Dict[str, Any]:
-    return {"ghs_classification_list": [], "h_codes": [], "p_codes": [], "signal_word": "警告"}
+    return {"ghs_classification_list": [], "h_codes": [], "p_codes": [], "signal_word": "无"}
 
 
 # ---------------------------------------------------------------------------
@@ -195,7 +200,20 @@ class CalcEngineAdapter:
             h_codes, p_codes = map_ghs_to_h_p(ghs_list)
         except ImportError:
             h_codes, p_codes = [], []
-        signal_word = "危险" if any("1" in c or "2" in c for c in ghs_list if "Acute Tox." in c or "Skin Corr." in c or "Eye Dam." in c) else "警告"
+        signal_word = "无"
+        try:
+            from src.classification.rules import (
+                hazard_label_meta,
+                merge_signal_words,
+                parse_classification_entry,
+            )
+            signal_word = merge_signal_words(
+                hazard_label_meta(entry)[0]
+                for c in ghs_list
+                for entry in parse_classification_entry(c)
+            ) or "无"
+        except Exception:
+            pass
         return {
             "ghs_classification_list": ghs_list,
             "h_codes": h_codes,

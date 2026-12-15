@@ -1,0 +1,388 @@
+# -*- coding: utf-8 -*-
+"""基于统一混合物评估的运输信息（第 14 部分）服务。
+
+注意：这是一份“有数据才判定、无数据不给假阴性”的工程实现。完整的多类别
+TDG/IATA/IMDG/JT/T 617 例外与限量规则仍需在后续标准档案阶段补齐。
+"""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from src.classification.models import MixtureAssessment
+from src.transport_data_fetcher import _safe_float, parse_temperature_to_c
+from src.transport_database import find_entry_by_name, get_entries, get_entry, normalize_un
+from src.transport_regulations_mapper import IATA_TABLE, IMDG_TABLE, labels_from_classes
+
+
+def _component_fp_bp(per_ingredient_data: Optional[Sequence[Dict[str, Any]]]) -> Tuple[Optional[float], Optional[float]]:
+    fps: List[float] = []
+    bps: List[float] = []
+    for item in per_ingredient_data or []:
+        raw = (item or {}).get("raw") or {}
+        fp = parse_temperature_to_c(raw.get("flash_point") if raw.get("flash_point") is not None else raw.get("flash_point_c"))
+        bp = parse_temperature_to_c(raw.get("boiling_point") if raw.get("boiling_point") is not None else raw.get("boiling_point_c"))
+        if fp is not None:
+            fps.append(fp)
+        if bp is not None:
+            bps.append(bp)
+    return (min(fps) if fps else None, min(bps) if bps else None)
+
+
+def _pg_rank(pg: str) -> int:
+    return {"I": 1, "II": 2, "III": 3}.get((pg or "").upper(), 9)
+
+
+def _more_severe_pg(a: str, b: str) -> str:
+    if not a:
+        return b
+    if not b:
+        return a
+    return a if _pg_rank(a) <= _pg_rank(b) else b
+
+
+def _component_names(assessment: MixtureAssessment) -> List[str]:
+    return [
+        c.chinese_name or c.english_name or c.cas
+        for c in assessment.components
+        if c.chinese_name or c.english_name or c.cas
+    ]
+
+
+def _hazard(assessment: MixtureAssessment, key: str):
+    return [h for h in assessment.hazards if h.hazard_key == key]
+
+
+def _acute_categories(assessment: MixtureAssessment) -> Dict[str, Any]:
+    return assessment.acute_toxicity or {}
+
+
+def _class3(assessment: MixtureAssessment, per_data, mixture_properties) -> Tuple[Optional[str], Optional[float], Optional[float], bool]:
+    props = mixture_properties if isinstance(mixture_properties, dict) else {}
+    fp = props.get("flash_point_c", props.get("flash_point"))
+    bp = props.get("initial_boiling_point_c", props.get("boiling_point_c", props.get("boiling_point")))
+    fp = _safe_float(fp) if fp is not None else None
+    bp = _safe_float(bp) if bp is not None else None
+    estimated = False
+    if fp is None:
+        fp, _ = _component_fp_bp(per_data)
+        estimated = fp is not None
+    if bp is None:
+        _, bp = _component_fp_bp(per_data)
+        estimated = estimated or bp is not None
+    if fp is None:
+        return None, fp, bp, False
+    if fp < 23:
+        if bp is not None and bp <= 35:
+            return "I", fp, bp, estimated
+        # 初始沸点缺失时无法区分 I/II；按 II 处理并保留估计标记。
+        return "II", fp, bp, estimated
+    if fp <= 60:
+        return "III", fp, bp, estimated
+    return None, fp, bp, estimated
+
+
+def _class8(assessment: MixtureAssessment) -> Tuple[Optional[str], bool]:
+    skin = _hazard(assessment, "skin_corr")
+    if not skin:
+        return None, False
+    cat = str(skin[0].category or "").upper()
+    if cat == "1A":
+        return "I", False
+    if cat == "1B":
+        return "II", False
+    if cat == "1C":
+        return "III", False
+    # H314 但无 1A/1B/1C 子类：按 II 作为保守/暂定值，需按实际暴露时间核对。
+    return "II", True
+
+
+def _class61(assessment: MixtureAssessment) -> Tuple[Optional[str], List[str]]:
+    routes: List[str] = []
+    pgs: List[str] = []
+    acute = _acute_categories(assessment)
+    for route in ("oral", "dermal", "inhalation"):
+        info = acute.get(route)
+        if isinstance(info, dict) and info.get("category"):
+            cat = str(info.get("category"))
+        elif route == "inhalation":
+            inh = acute.get("inhalation") or {}
+            candidates = [v for v in inh.values() if isinstance(v, dict) and v.get("category")]
+            cat = str(candidates[0].get("category")) if candidates else ""
+        else:
+            cat = ""
+        # 运输 Class 6.1 的 PG I/II/III 对应 GHS 类别 1/2/3。
+        if cat in ("1", "2", "3"):
+            pgs.append({"1": "I", "2": "II", "3": "III"}[cat])
+            routes.append(route)
+    if not pgs:
+        return None, []
+    pg = pgs[0]
+    for p in pgs[1:]:
+        pg = _more_severe_pg(pg, p)
+    return pg, routes
+
+
+def build_transport_info(
+    assessment: MixtureAssessment,
+    ingredients: Optional[Sequence[Dict[str, Any]]] = None,
+    per_ingredient_data: Optional[Sequence[Dict[str, Any]]] = None,
+    mixture_properties: Optional[Dict[str, Any]] = None,
+    preferred_un: Optional[str] = None,
+) -> Dict[str, Any]:
+    pg3, fp, bp, fp_estimated = _class3(assessment, per_ingredient_data, mixture_properties)
+    pg8, pg8_estimated = _class8(assessment)
+    pg61, routes61 = _class61(assessment)
+
+    environmental = bool(_hazard(assessment, "aquatic_acute") or _hazard(assessment, "aquatic_chronic"))
+    marine = environmental  # 生态危害分类作为海洋污染物标记的保守依据；需按 IMDG 最终核对
+
+    basis: List[str] = []
+    assumptions: List[str] = []
+    if fp is not None:
+        basis.append(f"闪点 {fp:g}℃" + ("（由组分最低值估计，需实测确认）" if fp_estimated else "（混合物实测）"))
+    if bp is not None:
+        basis.append(f"初始沸点 {bp:g}℃" + ("（由组分最低值估计，需实测确认）" if fp_estimated else "（混合物实测）"))
+    if pg3:
+        basis.append(f"Class 3 易燃液体 PG {pg3}")
+    if pg8:
+        basis.append(f"Class 8 腐蚀性液体 PG {pg8}")
+    if pg61:
+        basis.append(f"Class 6.1 急性毒性 PG {pg61}（{'/'.join(routes61)}）")
+    if environmental:
+        basis.append("具有水生环境危害，按环境危害评估")
+    if pg8_estimated:
+        assumptions.append("皮肤腐蚀无 1A/1B/1C 子类，Class 8 PG 暂按 II，需按运输暴露时间确认")
+    if fp_estimated:
+        assumptions.append("闪点/沸点由组分最低值估计，需混合物实测确认")
+
+    # 危险类别优先级：先按已知危险货物的 PG 严重度；无法区分时按 3→8→6.1。
+    candidates: List[Tuple[str, str]] = []
+    if pg3:
+        candidates.append(("3", pg3))
+    if pg8:
+        candidates.append(("8", pg8))
+    if pg61:
+        candidates.append(("6.1", pg61))
+
+    un_no = ""
+    psn = ""
+    main_class = ""
+    sub_risk = ""
+    pg = ""
+    status = "confirmed"
+    if pg8_estimated or fp_estimated:
+        status = "provisional"
+    labels: List[str] = []
+
+    if candidates:
+        # 取最严重 PG；相同 PG 时 3 < 8 < 6.1 的顺序只是保守默认，最终按法规表核对。
+        candidates.sort(key=lambda x: (_pg_rank(x[1]), {"3": 0, "8": 1, "6.1": 2}.get(x[0], 9)))
+        primary_class, primary_pg = candidates[0]
+        others = [c for c, _ in candidates[1:]]
+        pg = primary_pg
+        if primary_class == "3" and "8" in others:
+            if "6.1" in others:
+                un_no = "UN 2924"
+                main_class = "3"
+                sub_risk = "8"
+                psn = "FLAMMABLE LIQUID, CORROSIVE, N.O.S."
+                status = "provisional"
+                assumptions.append("同时具有 Class 3/8/6.1 危险时需按 GB 12268/GB 6944 专项确认")
+            else:
+                un_no = "UN 2924" if _pg_rank(pg3) <= _pg_rank(pg8) else "UN 2920"
+                main_class = "3"
+                sub_risk = "8"
+                if un_no == "UN 2920":
+                    main_class, sub_risk = "8", "3"
+                psn = "FLAMMABLE LIQUID, CORROSIVE, N.O.S." if main_class == "3" else "CORROSIVE LIQUID, FLAMMABLE, N.O.S."
+        elif primary_class == "8" and "3" in others:
+            un_no = "UN 2920"
+            main_class = "8"
+            sub_risk = "3"
+            psn = "CORROSIVE LIQUID, FLAMMABLE, N.O.S."
+            if "6.1" in others:
+                status = "provisional"
+                assumptions.append("同时具有 Class 8/3/6.1 危险时需按 GB 12268/GB 6944 专项确认")
+        elif primary_class == "8" and "6.1" in others:
+            un_no = "UN 2922"
+            main_class = "8"
+            sub_risk = "6.1"
+            psn = "CORROSIVE LIQUID, TOXIC, N.O.S."
+            status = "provisional"
+        elif primary_class == "6.1" and "3" in others:
+            un_no = "UN 2929"
+            main_class = "6.1"
+            sub_risk = "3"
+            psn = "TOXIC LIQUID, FLAMMABLE, ORGANIC, N.O.S."
+            status = "provisional"
+        elif primary_class == "6.1" and "8" in others:
+            un_no = "UN 2927"
+            main_class = "6.1"
+            sub_risk = "8"
+            psn = "TOXIC LIQUID, CORROSIVE, ORGANIC, N.O.S."
+            status = "provisional"
+        elif primary_class == "3" and "6.1" in others:
+            un_no = "UN 1992"
+            main_class = "3"
+            sub_risk = "6.1"
+            psn = "FLAMMABLE LIQUID, TOXIC, N.O.S."
+        elif primary_class == "3":
+            un_no = "UN 1993"
+            main_class = "3"
+            psn = "FLAMMABLE LIQUID, N.O.S."
+        elif primary_class == "8":
+            un_no = "UN 1760"
+            main_class = "8"
+            psn = "CORROSIVE LIQUID, N.O.S."
+        elif primary_class == "6.1":
+            un_no = "UN 2810"
+            main_class = "6.1"
+            psn = "TOXIC LIQUID, ORGANIC, N.O.S."
+    elif environmental:
+        state = "liquid"
+        states = {c.physical_state for c in assessment.components if c.physical_state}
+        if "solid" in states and "liquid" not in states:
+            state = "solid"
+        un_no = "UN 3082" if state == "liquid" else "UN 3077"
+        main_class = "9"
+        pg = "III"
+        psn = "ENVIRONMENTALLY HAZARDOUS SUBSTANCE, LIQUID, N.O.S." if state == "liquid" else "ENVIRONMENTALLY HAZARDOUS SUBSTANCE, SOLID, N.O.S."
+        status = "provisional"
+        if fp_estimated or not states:
+            assumptions.append("未提供混合物物态/实测数据，Class 9 环境危害条目为暂定")
+    else:
+        # 没有任何危险货物依据时，不直接断言“不受管制”：必须确认数据完整性。
+        if any(c.classifications or c.h_codes for c in assessment.components) or fp is not None:
+            status = "provisional"
+            un_no = ""
+            main_class = ""
+            psn = "未发现危险货物分类依据，需人工确认"
+        else:
+            status = "not_determinable"
+            un_no = ""
+            main_class = ""
+            psn = "运输信息数据不足，无法判定"
+        assumptions.append("未发现 GB 12268/GB 6944 分类依据不等于自动确认不受运输法规管制")
+
+    # 优先使用 GB 12268-2025 具体条目（纯物质、单组分，或调用方明确给出 UN）。
+    table_record: Optional[Dict[str, Any]] = None
+    table_un = ""
+    table_from_explicit = False
+    pref = normalize_un(preferred_un)
+    if pref:
+        variants = get_entries(pref)
+        table_record = get_entry(pref, pg=pg) or get_entry(pref)
+        if len(variants) > 1:
+            if len([r for r in variants if str(r.get("pg") or "") == str(pg or "")]) > 1:
+                assumptions.append(
+                    f"GB 12268-2025 UN {pref} 存在多个同类条目（浓度/形态/包装差异），已按当前 PG 取首条，需按实际品名核对"
+                )
+            else:
+                assumptions.append(f"GB 12268-2025 UN {pref} 存在多个包装类别/形态条目，已按当前评估 PG 选择")
+        if table_record is not None:
+            table_un = pref
+            table_from_explicit = True
+    if table_record is None and len(assessment.components) == 1:
+        comp = assessment.components[0]
+        for nm in (comp.chinese_name, comp.english_name):
+            if not nm:
+                continue
+            rec = find_entry_by_name(nm, pg=pg)
+            if rec is not None:
+                table_record = rec
+                table_un = normalize_un(rec.get("un"))
+                break
+    table_name_cn = str((table_record or {}).get("name_cn") or "")
+    table_name_en = str((table_record or {}).get("name_en") or "")
+    if table_record is not None and table_un:
+        table_class = str(table_record.get("class") or "")
+        table_sub = str(table_record.get("sub_risk") or "")
+        table_pg = str(table_record.get("pg") or "")
+        if table_class:
+            un_no = f"UN {table_un}"
+            main_class = table_class
+            sub_risk = table_sub
+            if table_pg:
+                pg = table_pg
+            if table_name_en:
+                psn = table_name_en
+            status = "confirmed"
+            basis.append(
+                f"GB 12268-2025 UN {table_un}：{table_name_cn or table_name_en}，"
+                f"类别 {table_class}{('，次要危险性 ' + table_sub) if table_sub else ''}"
+                f"{('，包装类别 ' + table_pg) if table_pg else ''}"
+            )
+    if table_record is not None and table_record.get("marine_pollutant"):
+        marine = True
+
+    if un_no and psn.endswith("N.O.S.") and table_record is None:
+        tech = _component_names(assessment)
+        if tech:
+            psn = f"{psn} ({', '.join(tech[:2])})"
+
+    class_str = main_class
+    if sub_risk:
+        class_str = f"{main_class} ({sub_risk})"
+
+    if main_class:
+        labels = labels_from_classes(main_class, sub_risk)
+    else:
+        labels = []
+    if marine and "Environmentally Hazardous Substance" not in labels:
+        labels.append("Environmentally Hazardous Substance")
+
+    iata = ""
+    imdg = ""
+    if un_no:
+        key = un_no
+        pg_key = (pg or "").upper()
+        rec = (IATA_TABLE.get(key, {}) or {}).get(pg_key)
+        if rec:
+            iata = f"PAX: {rec.get('PAX','—')}, CAO: {rec.get('CAO','—')}"
+        imdg_rec = IMDG_TABLE.get(key)
+        if imdg_rec:
+            imdg = f"EmS: {imdg_rec.get('EmS','—')}"
+
+    return {
+        "UN编号": un_no or "无法判定",
+        # 中文 SDS 优先显示 GB 12268 中文正式运输名称；英文名称另存字段。
+        "运输名称": (table_name_cn or psn) or "无法判定",
+        "运输名称英文": table_name_en or psn,
+        "运输危险类别": class_str or "无法判定",
+        "包装类别": pg or "无法判定",
+        "包装标志": labels,
+        "IATA包装说明": iata or "未收录（需按现行 IATA 规则核对）",
+        "IMDG信息": imdg or "未收录（需按现行 IMDG 规则核对）",
+        "特殊规定": str((table_record or {}).get("special") or ""),
+        "有限数量": str((table_record or {}).get("limited") or ""),
+        "例外数量": str((table_record or {}).get("excepted") or ""),
+        "包装指南": str((table_record or {}).get("packaging") or ""),
+        "特殊包装规定": str((table_record or {}).get("special_packaging") or ""),
+        "可移动罐柜指南": str((table_record or {}).get("tank") or ""),
+        "可移动罐柜特殊规定": str((table_record or {}).get("tank_special") or ""),
+        "GB12268来源": f"GB 12268-2025 UN {table_un}" if table_record is not None and table_un else "",
+        "海洋污染物(是/否)": "未知" if not assessment.components else ("是" if marine else "否"),
+        "环境危害与海洋污染物": "是" if marine else ("未知" if not assessment.components else "否"),
+        "运输注意事项": (
+            "按 GB 12268-2025 / GB 6944-2025 及实际运输方式核对；"
+            "本结果基于当前成分数据，缺少混合物实测/运输数据时不得作为最终运输文件。"
+        ),
+        "状态": status,
+        "分类依据": basis,
+        "假设": assumptions,
+        "_detail": {
+            "flash_point_c": fp,
+            "boiling_point_c": bp,
+            "flash_point_estimated": fp_estimated,
+            "class3_pg": pg3,
+            "class8_pg": pg8,
+            "class61_pg": pg61,
+            "class61_routes": routes61,
+            "environmental": environmental,
+            "marine_pollutant": marine,
+        },
+    }
+
+
+__all__ = ["build_transport_info"]
