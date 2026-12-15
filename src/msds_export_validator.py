@@ -163,6 +163,8 @@ def validate_msds_for_export(
     form_data: Dict[str, Any],
     ingredients: Optional[List[Dict[str, Any]]] = None,
     company_config: Optional[Dict[str, Any]] = None,
+    assessment: Any = None,
+    review_ack: Optional[Dict[str, Any]] = None,
 ) -> ValidationResult:
     """导出/交付前校验 MSDS 数据完整性。"""
     result = ValidationResult()
@@ -244,5 +246,36 @@ def validate_msds_for_export(
 
     _validate_gb16483_section_fields(form_data, result)
     _validate_gb16483_header(form_data, result)
+
+    # 如果当前表单来自统一混合物评估，接入审核/签核门禁。
+    if assessment is not None:
+        try:
+            from src.assessment_review import (
+                build_review_report, form_fingerprint, review_ack_matches,
+            )
+            report = build_review_report(assessment)
+            if report.blocking:
+                result.issues.append(ValidationIssue(
+                    "审核", "阻塞项",
+                    "存在阻塞项：" + "；".join(i.message for i in report.blocking[:5]),
+                    "error",
+                ))
+            if report.warnings:
+                ack_ok = review_ack_matches(report, review_ack)
+                if (
+                    ack_ok and isinstance(review_ack, dict)
+                    and review_ack.get("form_fingerprint")
+                    and review_ack.get("form_fingerprint") != form_fingerprint(form_data)
+                ):
+                    ack_ok = False
+                if not ack_ok:
+                    result.issues.append(ValidationIssue(
+                        "审核", "签核",
+                        "存在待确认的评估警告，请先完成审核签核："
+                        + "；".join(i.message for i in report.warnings[:5]),
+                        "error",
+                    ))
+        except Exception:
+            pass
 
     return result

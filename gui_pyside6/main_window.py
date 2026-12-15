@@ -100,6 +100,8 @@ class MSDSMainWindow(QMainWindow):
         self._auto_retrieve_worker = None  # 弹窗关闭后仍在跑的 RetrieveWorker，防止被回收导致闪退
         self._orphan_workers: list = []  # 通用：弹窗关闭后仍在跑的后台线程，由主窗口持有直至结束
         self._auto_retrieve_dialog = None  # 非模态自动检索窗口引用（show 模式）
+        self._last_assessment = None  # 最近一次自动填写使用的统一评估
+        self._assessment_review_ack = None  # 与评估 fingerprint 绑定的审核签核
         self._pending_formula_load = None  # 配方版本选择后待加载到成分表的数据
         self._last_saved_form_snapshot: Dict[str, Any] = {}
         self._doc_status = "draft"
@@ -389,6 +391,9 @@ class MSDSMainWindow(QMainWindow):
         """加载 MSDS 表单数据（JSON 反序列化格式）"""
         if not data:
             return
+        # 加载另一份表单后，之前自动检索的评估/签核不再适用于当前数据。
+        self._last_assessment = None
+        self._assessment_review_ack = None
         self._version = data.get("version", self._version)
         self._revision_date = data.get("revisionDate", self._revision_date)
         self._product_name = data.get("productName", self._product_name)
@@ -1100,7 +1105,11 @@ class MSDSMainWindow(QMainWindow):
                 company_config = rows[0]
         except ImportError:
             pass
-        result = validate_msds_for_export(form_data, ingredients, company_config)
+        result = validate_msds_for_export(
+            form_data, ingredients, company_config,
+            assessment=getattr(self, "_last_assessment", None),
+            review_ack=getattr(self, "_assessment_review_ack", None),
+        )
         if result.ok and not result.warnings:
             return True
         msg = result.summary_text()

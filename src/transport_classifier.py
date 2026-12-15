@@ -287,7 +287,7 @@ def compare_with_gb12268(
     from src.transport_regulations_mapper import lookup_un, _normalize_un_key
 
     key = _normalize_un_key(un_no)
-    ref = lookup_un(un_no)
+    ref = lookup_un(un_no, pg=packing_group)
     out: Dict[str, Any] = {
         "un": key,
         "reference": ref,
@@ -296,7 +296,7 @@ def compare_with_gb12268(
         "messages": [],
     }
     if not ref:
-        out["messages"].append(f"UN {key} 未在 GB 12268-2025 子集中找到")
+        out["messages"].append(f"UN {key} 未在 GB 12268-2025 品名表中找到")
         return out
     ref_class = str(ref.get("class") or "").strip()
     ref_pg = str(ref.get("pg") or "").strip()

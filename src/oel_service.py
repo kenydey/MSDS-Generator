@@ -26,8 +26,14 @@ def build_oel_rows(
     prefetched: Optional[Sequence[Dict[str, Any]]] = None,
     *,
     use_pubchem: bool = True,
+    include_all_sources: bool = True,
 ) -> List[Dict[str, str]]:
-    """按配方顺序生成组分 OEL 行。"""
+    """按配方顺序生成组分 OEL 行。
+
+    include_all_sources=True 时，同一组分同时列出 GBZ 与 EH40 等已取得来源，
+    但仍保持“一行一个来源、不计算混合物加权 OEL”；没有本地标准时才回退
+    PubChem。可通过设置该参数为 False 恢复旧的单一优先来源行为。
+    """
     rows: List[Dict[str, str]] = []
     for i, ing in enumerate(ingredients or []):
         ing = ing or {}
@@ -38,11 +44,13 @@ def build_oel_rows(
         eh40_rows = list((slot or {}).get("eh40_rows") or [])
 
         chosen: List[Dict[str, Any]] = []
-        if gbz_rows:
+        if include_all_sources:
+            chosen = list(gbz_rows) + list(eh40_rows)
+        elif gbz_rows:
             chosen = gbz_rows
         elif eh40_rows:
             chosen = eh40_rows
-        elif use_pubchem and (cas or name):
+        if not chosen and use_pubchem and (cas or name):
             try:
                 from src.oel_pubchem_fetcher import fetch_pubchem_oel
                 chosen = fetch_pubchem_oel(cas or name, name) or []

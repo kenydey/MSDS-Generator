@@ -186,3 +186,26 @@ def test_compare_with_gb12268_mismatch():
     assert result["class_match"] is False
     assert result["pg_match"] is False
     assert result["messages"]
+
+
+def test_review_ack_gate_for_assessment_warnings():
+    from src.classification import assess_mixture
+    from src.assessment_review import build_review_report, make_review_ack
+    a = assess_mixture(
+        [{"chinese_name": "X", "concentration": "50"}],
+        [{"raw": {"h_codes": ["H271"]}}],
+    )
+    fd = _minimal_form()
+    r = validate_msds_for_export(fd, assessment=a)
+    assert any(i.field == "签核" for i in r.issues), r.summary_text()
+    report = build_review_report(a)
+    ack = make_review_ack(report, user="tester", note="reviewed")
+    r2 = validate_msds_for_export(fd, assessment=a, review_ack=ack)
+    assert not any(i.field == "签核" for i in r2.issues), r2.summary_text()
+    # 评估变化后旧签核失效
+    a2 = assess_mixture(
+        [{"chinese_name": "X", "concentration": "50"}],
+        [{"raw": {"h_codes": ["H272"]}}],
+    )
+    r3 = validate_msds_for_export(fd, assessment=a2, review_ack=ack)
+    assert any(i.field == "签核" for i in r3.issues), r3.summary_text()

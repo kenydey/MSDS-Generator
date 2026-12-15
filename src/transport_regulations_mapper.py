@@ -88,12 +88,24 @@ def load_gb12268() -> Dict[str, Any]:
     return data
 
 
-def lookup_un(un_no: str) -> Optional[Dict[str, Any]]:
-    """按 UN 号查 GB 12268-2025 品名表；失败回退静态子集。"""
+def lookup_un(un_no: str, pg: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """按 UN 号（可选 PG）查 GB 12268-2025 品名表；失败回退静态子集。"""
     key = _normalize_un_key(un_no)
     if not key:
         return None
-    entries = load_gb12268().get("entries") or {}
+    data = load_gb12268()
+    rows = [
+        r for r in (data.get("rows") or [])
+        if isinstance(r, dict) and _normalize_un_key(str(r.get("un") or "")) == key
+    ]
+    if rows:
+        pg_norm = str(pg or "").strip().upper()
+        if pg_norm:
+            for r in rows:
+                if str(r.get("pg") or "").strip().upper() == pg_norm:
+                    return dict(r)
+        return dict(rows[0])
+    entries = data.get("entries") or {}
     rec = entries.get(key)
     if rec:
         return dict(rec)

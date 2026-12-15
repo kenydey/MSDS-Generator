@@ -206,7 +206,506 @@
       "2.3 > 所有其他项",
       "2.1 > 2.2"
     ],
-    "table_html": "<table><tr><td rowspan=\"3\" colspan=\"3\">类或项和包装类别</td><td rowspan=\"3\">4.2</td><td rowspan=\"3\">4.3</td><td colspan=\"3\">5.1</td><td colspan=\"4\">6.1</td><td colspan=\"6\">8</td></tr><tr><td rowspan=\"2\">I</td><td rowspan=\"2\">II</td><td rowspan=\"2\">III</td><td colspan=\"2\">I</td><td rowspan=\"2\">II</td><td rowspan=\"2\">III</td><td colspan=\"2\">I</td><td colspan=\"2\">II</td><td colspan=\"2\">III</td></tr><tr><td>经皮</td><td>经口</td><td>液体</td><td>固体</td><td>液体</td><td>固体</td><td>液体</td><td>固体</td></tr><tr><td rowspan=\"3\">3</td><td colspan=\"2\"> $I^a$ </td><td></td><td>4.3</td><td></td><td></td><td></td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>-</td><td>3</td><td>-</td><td>3</td><td>-</td></tr><tr><td colspan=\"2\"> $II^a$ </td><td></td><td>4.3</td><td></td><td></td><td></td><td>3</td><td>3</td><td>3</td><td>3</td><td>8</td><td>-</td><td>3</td><td>-</td><td>3</td><td>-</td></tr><tr><td colspan=\"2\"> $III^a$ </td><td></td><td>4.3</td><td></td><td></td><td></td><td>6.1</td><td>6.1</td><td>6.1</td><td> $3^b$ </td><td>8</td><td>-</td><td>8</td><td>-</td><td>3</td><td>-</td></tr><tr><td rowspan=\"2\">4.1</td><td colspan=\"2\"> $II^a$ </td><td>4.2</td><td>4.3</td><td>5.1</td><td>4.1</td><td>4.1</td><td>6.1</td><td>6.1</td><td>4.1</td><td>4.1</td><td>-</td><td>8</td><td>-</td><td>4.1</td><td>-</td><td>4.1</td></tr><tr><td colspan=\"2\"> $III^a$ </td><td>4.2</td><td>4.3</td><td>5.1</td><td>4.1</td><td>4.1</td><td>6.1</td><td>6.1</td><td>6.1</td><td>4.1</td><td>-</td><td>8</td><td>-</td><td>8</td><td>-</td><td>4.1</td></tr><tr><td rowspan=\"2\">4.2</td><td colspan=\"2\">II</td><td></td><td>4.3</td><td>5.1</td><td>4.2</td><td>4.2</td><td>6.1</td><td>6.1</td><td>4.2</td><td>4.2</td><td>8</td><td>8</td><td>4.2</td><td>4.2</td><td>4.2</td><td>4.2</td></tr><tr><td colspan=\"2\">III</td><td></td><td>4.3</td><td>5.1</td><td>5.1</td><td>4.2</td><td>6.1</td><td>6.1</td><td>6.1</td><td>4.2</td><td>8</td><td>8</td><td>8</td><td>8</td><td>4.2</td><td>4.2</td></tr><tr><td rowspan=\"3\">4.3</td><td colspan=\"2\">I</td><td></td><td></td><td>5.1</td><td>4.3</td><td>4.3</td><td>6.1</td><td>4.3</td><td>4.3</td><td>4.3</td><td>4.3</td><td>4.3</td><td>4.3</td><td>4.3</td><td>4.3</td><td>4.3</td></tr><tr><td colspan=\"2\">II</td><td></td><td></td><td>5.1</td><td>4.3</td><td>4.3</td><td>6.1</td><td>4.3</td><td>4.3</td><td>4.3</td><td>8</td><td>8</td><td>4.3</td><td>4.3</td><td>4.3</td><td>4.3</td></tr><tr><td colspan=\"2\">III</td><td></td><td></td><td>5.1</td><td>5.1</td><td>4.3</td><td>6.1</td><td>6.1</td><td>6.1</td><td>4.3</td><td>8</td><td>8</td><td>8</td><td>8</td><td>4.3</td><td>4.3</td></tr><tr><td rowspan=\"3\">5.1</td><td colspan=\"2\">I</td><td></td><td></td><td></td><td></td><td></td><td>5.1</td><td>5.1</td><td>5.1</td><td>5.1</td><td>5.1</td><td>5.1</td><td>5.1</td><td>5.1</td><td>5.1</td><td>5.1</td></tr><tr><td colspan=\"2\">II</td><td></td><td></td><td></td><td></td><td></td><td>6.1</td><td>5.1</td><td>5.1</td><td>5.1</td><td>8</td><td>8</td><td>5.1</td><td>5.1</td><td>5.1</td><td>5.1</td></tr><tr><td colspan=\"2\">III</td><td></td><td></td><td></td><td></td><td></td><td>6.1</td><td>6.1</td><td>6.1</td><td>5.1</td><td>8</td><td>8</td><td>8</td><td>8</td><td>5.1</td><td>5.1</td></tr><tr><td rowspan=\"6\">6.1</td><td rowspan=\"2\">I</td><td>经皮</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>8</td><td>6.1</td><td>6.1</td><td>6.1</td><td>6.1</td><td>6.1</td></tr><tr><td>经口</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>8</td><td>6.1</td><td>6.1</td><td>6.1</td><td>6.1</td><td>6.1</td></tr><tr><td rowspan=\"3\">II</td><td>吸入</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>8</td><td>6.1</td><td>6.1</td><td>6.1</td><td>6.1</td><td>6.1</td></tr><tr><td>经皮</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>8</td><td>6.1</td><td>8</td><td>6.1</td><td>6.1</td><td>6.1</td></tr><tr><td>经口</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>8</td><td>8</td><td>8</td><td>6.1</td><td>6.1</td><td>6.1</td></tr><tr><td colspan=\"2\">III</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>8</td><td>8</td><td>8</td><td>8</td><td>8</td><td>8</td></tr><tr><td colspan=\"18\">注:一表示不可能组合。</td></tr><tr><td colspan=\"18\"> $^a$  自反应物质和固态退敏爆炸品以外的4.1项物质以及液态退敏爆炸品以外的第3类物质。 $^b$  农药为6.1项。</td></tr></table>"
+    "table_html": "<table><tr><td rowspan=\"3\" colspan=\"3\">类或项和包装类别</td><td rowspan=\"3\">4.2</td><td rowspan=\"3\">4.3</td><td colspan=\"3\">5.1</td><td colspan=\"4\">6.1</td><td colspan=\"6\">8</td></tr><tr><td rowspan=\"2\">I</td><td rowspan=\"2\">II</td><td rowspan=\"2\">III</td><td colspan=\"2\">I</td><td rowspan=\"2\">II</td><td rowspan=\"2\">III</td><td colspan=\"2\">I</td><td colspan=\"2\">II</td><td colspan=\"2\">III</td></tr><tr><td>经皮</td><td>经口</td><td>液体</td><td>固体</td><td>液体</td><td>固体</td><td>液体</td><td>固体</td></tr><tr><td rowspan=\"3\">3</td><td colspan=\"2\"> $I^a$ </td><td></td><td>4.3</td><td></td><td></td><td></td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>-</td><td>3</td><td>-</td><td>3</td><td>-</td></tr><tr><td colspan=\"2\"> $II^a$ </td><td></td><td>4.3</td><td></td><td></td><td></td><td>3</td><td>3</td><td>3</td><td>3</td><td>8</td><td>-</td><td>3</td><td>-</td><td>3</td><td>-</td></tr><tr><td colspan=\"2\"> $III^a$ </td><td></td><td>4.3</td><td></td><td></td><td></td><td>6.1</td><td>6.1</td><td>6.1</td><td> $3^b$ </td><td>8</td><td>-</td><td>8</td><td>-</td><td>3</td><td>-</td></tr><tr><td rowspan=\"2\">4.1</td><td colspan=\"2\"> $II^a$ </td><td>4.2</td><td>4.3</td><td>5.1</td><td>4.1</td><td>4.1</td><td>6.1</td><td>6.1</td><td>4.1</td><td>4.1</td><td>-</td><td>8</td><td>-</td><td>4.1</td><td>-</td><td>4.1</td></tr><tr><td colspan=\"2\"> $III^a$ </td><td>4.2</td><td>4.3</td><td>5.1</td><td>4.1</td><td>4.1</td><td>6.1</td><td>6.1</td><td>6.1</td><td>4.1</td><td>-</td><td>8</td><td>-</td><td>8</td><td>-</td><td>4.1</td></tr><tr><td rowspan=\"2\">4.2</td><td colspan=\"2\">II</td><td></td><td>4.3</td><td>5.1</td><td>4.2</td><td>4.2</td><td>6.1</td><td>6.1</td><td>4.2</td><td>4.2</td><td>8</td><td>8</td><td>4.2</td><td>4.2</td><td>4.2</td><td>4.2</td></tr><tr><td colspan=\"2\">III</td><td></td><td>4.3</td><td>5.1</td><td>5.1</td><td>4.2</td><td>6.1</td><td>6.1</td><td>6.1</td><td>4.2</td><td>8</td><td>8</td><td>8</td><td>8</td><td>4.2</td><td>4.2</td></tr><tr><td rowspan=\"3\">4.3</td><td colspan=\"2\">I</td><td></td><td></td><td>5.1</td><td>4.3</td><td>4.3</td><td>6.1</td><td>4.3</td><td>4.3</td><td>4.3</td><td>4.3</td><td>4.3</td><td>4.3</td><td>4.3</td><td>4.3</td><td>4.3</td></tr><tr><td colspan=\"2\">II</td><td></td><td></td><td>5.1</td><td>4.3</td><td>4.3</td><td>6.1</td><td>4.3</td><td>4.3</td><td>4.3</td><td>8</td><td>8</td><td>4.3</td><td>4.3</td><td>4.3</td><td>4.3</td></tr><tr><td colspan=\"2\">III</td><td></td><td></td><td>5.1</td><td>5.1</td><td>4.3</td><td>6.1</td><td>6.1</td><td>6.1</td><td>4.3</td><td>8</td><td>8</td><td>8</td><td>8</td><td>4.3</td><td>4.3</td></tr><tr><td rowspan=\"3\">5.1</td><td colspan=\"2\">I</td><td></td><td></td><td></td><td></td><td></td><td>5.1</td><td>5.1</td><td>5.1</td><td>5.1</td><td>5.1</td><td>5.1</td><td>5.1</td><td>5.1</td><td>5.1</td><td>5.1</td></tr><tr><td colspan=\"2\">II</td><td></td><td></td><td></td><td></td><td></td><td>6.1</td><td>5.1</td><td>5.1</td><td>5.1</td><td>8</td><td>8</td><td>5.1</td><td>5.1</td><td>5.1</td><td>5.1</td></tr><tr><td colspan=\"2\">III</td><td></td><td></td><td></td><td></td><td></td><td>6.1</td><td>6.1</td><td>6.1</td><td>5.1</td><td>8</td><td>8</td><td>8</td><td>8</td><td>5.1</td><td>5.1</td></tr><tr><td rowspan=\"6\">6.1</td><td rowspan=\"2\">I</td><td>经皮</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>8</td><td>6.1</td><td>6.1</td><td>6.1</td><td>6.1</td><td>6.1</td></tr><tr><td>经口</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>8</td><td>6.1</td><td>6.1</td><td>6.1</td><td>6.1</td><td>6.1</td></tr><tr><td rowspan=\"3\">II</td><td>吸入</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>8</td><td>6.1</td><td>6.1</td><td>6.1</td><td>6.1</td><td>6.1</td></tr><tr><td>经皮</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>8</td><td>6.1</td><td>8</td><td>6.1</td><td>6.1</td><td>6.1</td></tr><tr><td>经口</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>8</td><td>8</td><td>8</td><td>6.1</td><td>6.1</td><td>6.1</td></tr><tr><td colspan=\"2\">III</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>8</td><td>8</td><td>8</td><td>8</td><td>8</td><td>8</td></tr><tr><td colspan=\"18\">注:一表示不可能组合。</td></tr><tr><td colspan=\"18\"> $^a$  自反应物质和固态退敏爆炸品以外的4.1项物质以及液态退敏爆炸品以外的第3类物质。 $^b$  农药为6.1项。</td></tr></table>",
+    "matrix": {
+      "columns": [
+        {
+          "class": "4.2",
+          "pg": "",
+          "route_or_state": ""
+        },
+        {
+          "class": "4.3",
+          "pg": "",
+          "route_or_state": ""
+        },
+        {
+          "class": "5.1",
+          "pg": "I",
+          "route_or_state": ""
+        },
+        {
+          "class": "5.1",
+          "pg": "II",
+          "route_or_state": ""
+        },
+        {
+          "class": "5.1",
+          "pg": "III",
+          "route_or_state": ""
+        },
+        {
+          "class": "6.1",
+          "pg": "I",
+          "route_or_state": "经皮"
+        },
+        {
+          "class": "6.1",
+          "pg": "I",
+          "route_or_state": "经口"
+        },
+        {
+          "class": "6.1",
+          "pg": "II",
+          "route_or_state": ""
+        },
+        {
+          "class": "6.1",
+          "pg": "III",
+          "route_or_state": ""
+        },
+        {
+          "class": "8",
+          "pg": "I",
+          "route_or_state": "液体"
+        },
+        {
+          "class": "8",
+          "pg": "I",
+          "route_or_state": "固体"
+        },
+        {
+          "class": "8",
+          "pg": "II",
+          "route_or_state": "液体"
+        },
+        {
+          "class": "8",
+          "pg": "II",
+          "route_or_state": "固体"
+        },
+        {
+          "class": "8",
+          "pg": "III",
+          "route_or_state": "液体"
+        },
+        {
+          "class": "8",
+          "pg": "III",
+          "route_or_state": "固体"
+        }
+      ],
+      "rows": [
+        {
+          "class": "3",
+          "pg": "I",
+          "route_or_state": "",
+          "values": [
+            "",
+            "4.3",
+            "",
+            "",
+            "",
+            "3",
+            "3",
+            "3",
+            "3",
+            "3",
+            "",
+            "3",
+            "",
+            "3",
+            ""
+          ]
+        },
+        {
+          "class": "3",
+          "pg": "II",
+          "route_or_state": "",
+          "values": [
+            "",
+            "4.3",
+            "",
+            "",
+            "",
+            "3",
+            "3",
+            "3",
+            "3",
+            "8",
+            "",
+            "3",
+            "",
+            "3",
+            ""
+          ]
+        },
+        {
+          "class": "3",
+          "pg": "III",
+          "route_or_state": "",
+          "values": [
+            "",
+            "4.3",
+            "",
+            "",
+            "",
+            "6.1",
+            "6.1",
+            "6.1",
+            "3",
+            "8",
+            "",
+            "8",
+            "",
+            "3",
+            ""
+          ]
+        },
+        {
+          "class": "4.1",
+          "pg": "II",
+          "route_or_state": "",
+          "values": [
+            "4.2",
+            "4.3",
+            "5.1",
+            "4.1",
+            "4.1",
+            "6.1",
+            "6.1",
+            "4.1",
+            "4.1",
+            "",
+            "8",
+            "",
+            "4.1",
+            "",
+            "4.1"
+          ]
+        },
+        {
+          "class": "4.1",
+          "pg": "III",
+          "route_or_state": "",
+          "values": [
+            "4.2",
+            "4.3",
+            "5.1",
+            "4.1",
+            "4.1",
+            "6.1",
+            "6.1",
+            "6.1",
+            "4.1",
+            "",
+            "8",
+            "",
+            "8",
+            "",
+            "4.1"
+          ]
+        },
+        {
+          "class": "4.2",
+          "pg": "II",
+          "route_or_state": "",
+          "values": [
+            "",
+            "4.3",
+            "5.1",
+            "4.2",
+            "4.2",
+            "6.1",
+            "6.1",
+            "4.2",
+            "4.2",
+            "8",
+            "8",
+            "4.2",
+            "4.2",
+            "4.2",
+            "4.2"
+          ]
+        },
+        {
+          "class": "4.2",
+          "pg": "III",
+          "route_or_state": "",
+          "values": [
+            "",
+            "4.3",
+            "5.1",
+            "5.1",
+            "4.2",
+            "6.1",
+            "6.1",
+            "6.1",
+            "4.2",
+            "8",
+            "8",
+            "8",
+            "8",
+            "4.2",
+            "4.2"
+          ]
+        },
+        {
+          "class": "4.3",
+          "pg": "I",
+          "route_or_state": "",
+          "values": [
+            "",
+            "",
+            "5.1",
+            "4.3",
+            "4.3",
+            "6.1",
+            "4.3",
+            "4.3",
+            "4.3",
+            "4.3",
+            "4.3",
+            "4.3",
+            "4.3",
+            "4.3",
+            "4.3"
+          ]
+        },
+        {
+          "class": "4.3",
+          "pg": "II",
+          "route_or_state": "",
+          "values": [
+            "",
+            "",
+            "5.1",
+            "4.3",
+            "4.3",
+            "6.1",
+            "4.3",
+            "4.3",
+            "4.3",
+            "8",
+            "8",
+            "4.3",
+            "4.3",
+            "4.3",
+            "4.3"
+          ]
+        },
+        {
+          "class": "4.3",
+          "pg": "III",
+          "route_or_state": "",
+          "values": [
+            "",
+            "",
+            "5.1",
+            "5.1",
+            "4.3",
+            "6.1",
+            "6.1",
+            "6.1",
+            "4.3",
+            "8",
+            "8",
+            "8",
+            "8",
+            "4.3",
+            "4.3"
+          ]
+        },
+        {
+          "class": "5.1",
+          "pg": "I",
+          "route_or_state": "",
+          "values": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "5.1",
+            "5.1",
+            "5.1",
+            "5.1",
+            "5.1",
+            "5.1",
+            "5.1",
+            "5.1",
+            "5.1",
+            "5.1"
+          ]
+        },
+        {
+          "class": "5.1",
+          "pg": "II",
+          "route_or_state": "",
+          "values": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "6.1",
+            "5.1",
+            "5.1",
+            "5.1",
+            "8",
+            "8",
+            "5.1",
+            "5.1",
+            "5.1",
+            "5.1"
+          ]
+        },
+        {
+          "class": "5.1",
+          "pg": "III",
+          "route_or_state": "",
+          "values": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "6.1",
+            "6.1",
+            "6.1",
+            "5.1",
+            "8",
+            "8",
+            "8",
+            "8",
+            "5.1",
+            "5.1"
+          ]
+        },
+        {
+          "class": "6.1",
+          "pg": "I",
+          "route_or_state": "经皮",
+          "values": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "8",
+            "6.1",
+            "6.1",
+            "6.1",
+            "6.1",
+            "6.1"
+          ]
+        },
+        {
+          "class": "6.1",
+          "pg": "I",
+          "route_or_state": "经口",
+          "values": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "8",
+            "6.1",
+            "6.1",
+            "6.1",
+            "6.1",
+            "6.1"
+          ]
+        },
+        {
+          "class": "6.1",
+          "pg": "II",
+          "route_or_state": "吸入",
+          "values": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "8",
+            "6.1",
+            "6.1",
+            "6.1",
+            "6.1",
+            "6.1"
+          ]
+        },
+        {
+          "class": "6.1",
+          "pg": "II",
+          "route_or_state": "经皮",
+          "values": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "8",
+            "6.1",
+            "8",
+            "6.1",
+            "6.1",
+            "6.1"
+          ]
+        },
+        {
+          "class": "6.1",
+          "pg": "II",
+          "route_or_state": "经口",
+          "values": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "8",
+            "8",
+            "8",
+            "6.1",
+            "6.1",
+            "6.1"
+          ]
+        },
+        {
+          "class": "6.1",
+          "pg": "III",
+          "route_or_state": "III",
+          "values": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "8",
+            "8",
+            "8",
+            "8",
+            "8",
+            "8"
+          ]
+        }
+      ]
+    }
   },
   "notes": [
     "类别和项别的编号顺序并不是危险程度的顺序。",

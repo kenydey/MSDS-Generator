@@ -1,3 +1,4 @@
+import pytest
 # -*- coding: utf-8 -*-
 """统一混合物分类引擎回归测试。"""
 
@@ -298,3 +299,109 @@ def test_transport_class3_pg_and_3_8_precedence():
     # 闪点 40℃ 是 Class 3 PG III，腐蚀类别 8 PG II 更严重。
     assert t["运输危险类别"].startswith("8")
     assert t["包装类别"] == "II"
+
+
+def test_physical_hazards_use_mixture_test_data_and_not_component_union():
+    a = _assess(_component(h_codes=["H271"]))
+    assert not any(h.hazard_key == "oxid" for h in a.hazards)
+    assert any("物理危害" in u and "缺少混合物试验" in u for u in a.unresolved)
+
+    a = _assess(_component(), props={"oxidizing_liquid_category": 1})
+    assert any(h.hazard_key == "oxid" and h.category == "1" for h in a.hazards)
+    assert a.label.pictograms == ["GHS03"]
+
+    a = _assess(_component(), props={"flash_point_c": 10})
+    assert not any(h.hazard_key == "flam_liq" for h in a.hazards)
+    assert any("无法区分 Flam. Liq. 1/2" in w for w in a.warnings)
+
+
+def test_gas_lc50_ppmv_is_used_and_mg_l_is_not_silently_mixed():
+    a = assess_mixture(
+        [{"chinese_name": "G", "concentration": "100", "physical_state": "gas"}],
+        [{"raw": {"lc50_inhalation": "500 ppmV"}}],
+    )
+    assert any(h.hazard_key == "acute" and h.category == "2" for h in a.hazards)
+    assert a.acute_toxicity["inhalation"]["gas"]["unit"] == "ppmV"
+
+    a = assess_mixture(
+        [{"chinese_name": "G", "concentration": "100", "physical_state": "gas"}],
+        [{"raw": {"lc50_inhalation": "10 mg/L"}}],
+    )
+    assert not any(h.hazard_key == "acute" for h in a.hazards)
+    assert any("不是 ppmV" in w for w in a.warnings)
+
+
+def test_class3_missing_boiling_point_is_provisional():
+    from src.transport_service import build_transport_info
+    a = _assess(_component(), props={"flash_point_c": 10})
+    info = build_transport_info(
+        a,
+        [{"chinese_name": "X", "concentration": "100"}],
+        [{"raw": {}}],
+        mixture_properties={"flash_point_c": 10},
+    )
+    assert info.get("包装类别") == "II"
+    assert info.get("状态") == "provisional"
+
+
+def test_class61_uses_most_severe_inhalation_form():
+    from src.transport_service import _class61
+    ingredients = [
+        {"chinese_name": "G", "concentration": "50", "physical_state": "gas"},
+        {"chinese_name": "V", "concentration": "50", "physical_state": "liquid"},
+    ]
+    per = [
+        {"raw": {"lc50_inhalation": "5000 ppmV"}},
+        {"raw": {"lc50_inhalation": "0.1 mg/L"}},
+    ]
+    a = assess_mixture(ingredients, per)
+    pg, routes = _class61(a)
+    assert pg == "I"
+    assert routes == ["inhalation"]
+
+
+def test_ecotox_endpoints_are_parsed_and_can_derive_category():
+    a = assess_mixture(
+        [{"chinese_name": "E", "concentration": "100"}],
+        [{"raw": {"ec50_acute": "0.5 mg/L", "noec": "0.2 mg/L", "log_kow": "3.2"}}],
+    )
+    assert a.ecotoxicity["components"][0]["acute_endpoint_mg_l"] == pytest.approx(0.5)
+    assert a.ecotoxicity["components"][0]["chronic_endpoint_mg_l"] == pytest.approx(0.2)
+    assert any(h.hazard_key == "aquatic_acute" and h.category == "1" for h in a.hazards)
+    assert any(h.hazard_key == "aquatic_chronic" and h.category == "2" for h in a.hazards)
+
+
+def test_review_report_blocks_invalid_input_and_ack_is_fingerprint_bound():
+    from src.assessment_review import build_review_report, make_review_ack, review_ack_matches
+    a = _assess(_component(pct=50), props={"oxidizing_liquid_category": 1})
+    report = build_review_report(a)
+    assert report.review_required
+    assert report.warnings
+    ack = make_review_ack(report, user="tester", note="ok")
+    assert review_ack_matches(report, ack)
+    a2 = _assess(_component(), props={"oxidizing_liquid_category": 2})
+    report2 = build_review_report(a2)
+    assert not review_ack_matches(report2, ack)
+
+
+def test_gb6944_precedence_matrix_drives_transport_pairs():
+    from src.gb6944_precedence import resolve_precedence
+    assert resolve_precedence("3", "I", "8", "I", state="liquid") == "3"
+    assert resolve_precedence("3", "II", "8", "I", state="liquid") == "8"
+    assert resolve_precedence("3", "III", "8", "II", state="liquid") == "8"
+    assert resolve_precedence("6.1", "II", "8", "II", route="inhalation", state="liquid") == "6.1"
+    assert resolve_precedence("6.1", "II", "8", "II", route="dermal", state="liquid") == "8"
+    assert resolve_precedence("3", "III", "6.1", "I", route="dermal") == "6.1"
+
+
+def test_oel_all_local_sources_are_listed_without_mixture_weighting():
+    from src.oel_service import build_oel_rows
+    rows = build_oel_rows(
+        [{"chinese_name": "氨", "cas_number": "7664-41-7"}],
+        [{
+            "gbz_rows": [{"标准来源": "GBZ 2.1-2019", "类型": "PC-TWA", "限值": "20 mg/m³"}],
+            "eh40_rows": [{"标准来源": "EH40 (UK)", "类型": "TWA", "限值": "18 mg/m³"}],
+        }],
+        use_pubchem=False,
+    )
+    assert {r["标准来源"] for r in rows} == {"GBZ 2.1-2019", "EH40 (UK)"}

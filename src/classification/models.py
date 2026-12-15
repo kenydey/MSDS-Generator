@@ -98,6 +98,8 @@ class MixtureAssessment:
     ecotoxicity: Dict[str, Any] = field(default_factory=dict)
     oel_rows: List[Dict[str, str]] = field(default_factory=list)
     transport: Dict[str, Any] = field(default_factory=dict)
+    # 传入的混合物实测/试验物性；保留原始输入，便于审核时追溯。
+    physical_properties: Dict[str, Any] = field(default_factory=dict)
     warnings: List[str] = field(default_factory=list)
     unresolved: List[str] = field(default_factory=list)
     input_valid: bool = True

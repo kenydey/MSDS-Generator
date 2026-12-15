@@ -24,7 +24,11 @@ def _classification_groups(a: MixtureAssessment) -> Dict[str, List[str]]:
     groups = {"health": [], "physical": [], "environment": []}
     health = {"acute", "skin_corr", "skin_irrit", "eye_dam", "eye_irrit", "carc", "muta", "repr",
               "stot_se", "stot_re", "skin_sens", "resp_sens", "asp"}
-    physical = {"flam_liq"}
+    physical = {
+        "flam_liq", "flam_gas", "flam_solid", "aerosol", "oxid", "explos",
+        "explosive", "desensitized_explosive", "self_react", "org_perox",
+        "pyro", "self_heat", "water_react", "corr_metals", "gas_pressure",
+    }
     env = {"aquatic_acute", "aquatic_chronic"}
     for h in a.hazards:
         target = groups["health"] if h.hazard_key in health else groups["physical"] if h.hazard_key in physical else groups["environment"] if h.hazard_key in env else None
@@ -137,6 +141,8 @@ def eco_detail_from_assessment(assessment: MixtureAssessment) -> Dict[str, Any]:
                 ),
                 "basis": [],
             }
+    if eco.get("components"):
+        out["components"] = eco.get("components")
     return out
 
 

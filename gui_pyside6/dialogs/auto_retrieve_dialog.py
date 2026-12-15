@@ -83,12 +83,14 @@ class RetrieveWorker(QThread):
         ingredients: List[Dict],
         oel_prefetch: List[Dict[str, Any]],
         use_cache: bool = True,
+        mixture_properties: Optional[Dict[str, Any]] = None,
     ):
         super().__init__()
         self.identifiers = identifiers
         self.ingredients = ingredients
         self.oel_prefetch = oel_prefetch
         self.use_cache = use_cache
+        self.mixture_properties = dict(mixture_properties or {})
 
     def run(self):
         try:
@@ -218,276 +220,26 @@ class RetrieveWorker(QThread):
                 all_p = extract_hp_codes_only(all_p, kind="P")
             except ImportError:
                 pass
+            self.progress.emit(n_ids, total_phases, "计算统一混合物评估…")
             mixture_h, mixture_p = [], []
-            try:
-                from src.ghs_cn_mixture_engine import calculate_mixture as ghs_mixture_calculate
-                comps = []
-                for i, ing in enumerate(current_ingredients):
-                    pid = per_ingredient_data[i] if i < len(per_ingredient_data) else {}
-                    raw = pid.get("raw") or {}
-                    sec2 = pid.get("section2") or {}
-                    h_from_raw = list(raw.get("h_codes") or [])
-                    h_text = sec2.get("H代码") or sec2.get("危险性说明") or ""
-                    if not h_text and sec2:
-                        h_text = " ".join(str(v) for v in sec2.values() if isinstance(v, str))
-                    ph, _ = _extract_hp_codes_from_text(h_text)
-                    h_merged = list(dict.fromkeys(h_from_raw + ph))
-                    conc = str(ing.get("concentration") or "0").replace("%", "").strip() or "0"
-                    try:
-                        mp = float(conc)
-                    except ValueError:
-                        mp = 0.0
-                    ghs_classification = {}
-                    for c in (raw.get("ghs_classification_list") or []):
-                        if c and str(c).strip():
-                            ghs_classification[str(c).strip()] = True
-                    for sx in (sec2.get("GHS危险性类别") or sec2.get("GHS分类") or "").replace("；", ";").replace("，", ",").split(";"):
-                        if (sx or "").strip():
-                            ghs_classification[(sx or "").strip()] = True
-                    comps.append({
-                        "name_cn": ing.get("chinese_name"),
-                        "name_en": ing.get("english_name"),
-                        "cas": ing.get("cas_number"),
-                        "mass_percent": mp,
-                        "h_statements": h_merged,
-                        "ghs_classification": ghs_classification,
-                    })
-                if comps:
-                    total_pct = sum((c.get("mass_percent") or 0) for c in comps)
-                    # 不自动等权；质量百分比缺失时不用 100/n 伪造配方。
-                    mix = ghs_mixture_calculate(comps)
-                    mixture_h = list(mix.get("h_codes") or [])
-                    mixture_p = list(mix.get("p_codes") or [])
-            except Exception:
-                pass
-
-            if self.isInterruptionRequested():
-                self.finished.emit(False, None, "已取消")
-                return
-
-            self.progress.emit(n_ids, total_phases, "汇总职业接触限值…")
-
             oel_rows = []
-            try:
-                OEL_PUBCHEM_AVAILABLE = False
-                fetch_pubchem_oel = None
-                try:
-                    from src.oel_pubchem_fetcher import fetch_pubchem_oel
-                    OEL_PUBCHEM_AVAILABLE = True
-                except ImportError:
-                    pass
-                for i, ing in enumerate(current_ingredients):
-                    if self.isInterruptionRequested():
-                        self.finished.emit(False, None, "已取消")
-                        return
-                    cas = (ing.get("cas_number") or "").strip()
-                    component_name = (ing.get("chinese_name") or ing.get("english_name") or "").strip()
-                    id_ = cas or component_name or (ing.get("english_name") or ing.get("chinese_name") or "").strip()
-                    if not id_:
-                        continue
-                    got = False
-                    slot = self.oel_prefetch[i] if i < len(self.oel_prefetch) else {}
-                    gbz_list = slot.get("gbz_rows") or []
-                    eh40_list = slot.get("eh40_rows") or []
-                    if isinstance(gbz_list, list) and gbz_list:
-                        oel_rows.extend(gbz_list)
-                        got = True
-                    if not got and isinstance(eh40_list, list) and eh40_list:
-                        oel_rows.extend(eh40_list)
-                        got = True
-                    if not got and OEL_PUBCHEM_AVAILABLE and fetch_pubchem_oel:
-                        try:
-                            rows = fetch_pubchem_oel(cas or id_, component_name)
-                            if rows:
-                                oel_rows.extend(rows)
-                                got = True
-                        except Exception:
-                            pass
-                    if not got:
-                        oel_rows.append({
-                            "组分名称": component_name or id_ or "",
-                            "CAS No.": cas or id_ or "",
-                            "限值": "无资料",
-                            "类型": "",
-                            "备注": "",
-                        })
-            except Exception:
-                pass
-
-            if self.isInterruptionRequested():
-                self.finished.emit(False, None, "已取消")
-                return
-
-            self.progress.emit(n_ids, total_phases, "计算 GHS 象形图与运输信息…")
-
             ghs_classification_text = ""
             ghs_pictogram_paths = []
             all_pictogram_codes = []
-            project_pictograms = Path(__file__).resolve().parent.parent.parent / "pictograms"
-            try:
-                from src.ghs_regulation_engine import classify_mixture_msds
-                from src.ghs_pictogram_mapper import get_section2_ghs_data
-                comps_for_regulation = []
-                all_pictogram_codes = []
-                for i, ing in enumerate(current_ingredients):
-                    pid = per_ingredient_data[i] if i < len(per_ingredient_data) else {}
-                    raw = pid.get("raw") or {}
-                    sec2 = pid.get("section2") or {}
-                    ghs_classification = {}
-                    ing_classifications = []
-                    for c in (raw.get("ghs_classification_list") or []):
-                        if c and str(c).strip():
-                            cx = str(c).strip()
-                            ghs_classification[cx] = True
-                            ing_classifications.append(cx)
-                    for sx in (sec2.get("GHS危险性类别") or sec2.get("GHS分类") or "").replace("；", ";").replace("，", ",").split(";"):
-                        if (sx or "").strip():
-                            cx = (sx or "").strip()
-                            ghs_classification[cx] = True
-                            if cx not in ing_classifications:
-                                ing_classifications.append(cx)
-                    conc = str(ing.get("concentration") or "0").replace("%", "").strip() or "0"
-                    try:
-                        mp_val = float(conc)
-                    except ValueError:
-                        mp_val = 0.0
-                    h_from_raw = list(raw.get("h_codes") or [])
-                    h_text = sec2.get("H代码") or sec2.get("危险性说明") or ""
-                    if not h_text and sec2:
-                        h_text = " ".join(str(v) for v in sec2.values() if isinstance(v, str))
-                    ph, _ = _extract_hp_codes_from_text(h_text)
-                    h_merged = list(dict.fromkeys(h_from_raw + ph))
-                    comps_for_regulation.append({
-                        "name_cn": ing.get("chinese_name"),
-                        "name_en": ing.get("english_name"),
-                        "cas": ing.get("cas_number"),
-                        "mass_percent": mp_val,
-                        "ghs_classification": ghs_classification,
-                        "h_statements": h_merged,
-                    })
-                    # 象形图仅按混合物级分类计算，禁止按成分并集（避免稀水溶液继承纯物质 Ox./Flam. 象形图）
-                if comps_for_regulation:
-                    total_pct = sum((c.get("mass_percent") or 0) for c in comps_for_regulation)
-                    # 不自动等权；缺失百分比由统一评估给出 input_valid=False。
-                    reg_out = classify_mixture_msds(
-                        comps_for_regulation,
-                        all_components=comps_for_regulation,
-                    )
-                    class_dict = reg_out.get("classification") or {}
-                    classifications = list(dict.fromkeys(
-                        (class_dict.get("health") or []) + (class_dict.get("physical") or []) + (class_dict.get("environment") or [])
-                    ))
-                    if not classifications:
-                        classifications = list(dict.fromkeys(ghs_list))
-                    # 用水溶液过滤后的 H 码再映射一次象形图兜底（Ox./Flam. 已抑制时不应出 GHS02/GHS03）
-                    try:
-                        from src.aqueous_mixture_rules import (
-                            filter_physical_ghs_classes,
-                            should_suppress_physical_h,
-                        )
-                        if should_suppress_physical_h(comps_for_regulation):
-                            classifications = filter_physical_ghs_classes(
-                                classifications,
-                                components=comps_for_regulation,
-                            )
-                    except ImportError:
-                        pass
-                    ghs_s2 = get_section2_ghs_data(classifications, pictogram_folder=project_pictograms)
-                    ghs_classification_text = ghs_s2.get("ghs_classification_text") or ""
-                    all_pictogram_codes = list(ghs_s2.get("pictogram_codes") or [])
-                    try:
-                        # 只收集 PNG 路径，避免 SVG 导致 PDF/Word 导出错误
-                        from src.ghs_pictogram_paths import get_pictogram_png_path
-                        for code in sorted(all_pictogram_codes, key=lambda x: (x or "").replace("GHS", "").zfill(2)):
-                            p = get_pictogram_png_path(project_pictograms, code)
-                            if p is not None:
-                                path_str = str(p)
-                                if path_str not in ghs_pictogram_paths:
-                                    ghs_pictogram_paths.append(path_str)
-                    except ImportError:
-                        for code in sorted(all_pictogram_codes, key=lambda x: (x or "").replace("GHS", "").zfill(2)):
-                            p = project_pictograms / f"{code}.png"
-                            if p.exists():
-                                path_str = str(p)
-                                if path_str not in ghs_pictogram_paths:
-                                    ghs_pictogram_paths.append(path_str)
-            except Exception:
-                pass
-
             transport_info = {}
-            try:
-                from src.transport_engine import generate_transport_info
-                transport_info = generate_transport_info(current_ingredients, per_ingredient_data) or {}
-            except Exception:
-                pass
-
             tox_detail = {}
             eco_detail = {}
-            try:
-                from src.mixture_additivity_classifier import classify_mixture, format_result_for_msds
-                additivity_input = []
-                for i, ing in enumerate(current_ingredients):
-                    pid = per_ingredient_data[i] if i < len(per_ingredient_data) else {}
-                    raw = pid.get("raw") or {}
-                    sec2 = pid.get("section2") or {}
-                    conc = str(ing.get("concentration") or "0").replace("%", "").strip() or "0"
-                    try:
-                        mp = float(conc)
-                    except ValueError:
-                        mp = 0.0
-                    ghs_classification = []
-                    for c in (raw.get("ghs_classification_list") or []):
-                        if c and str(c).strip():
-                            ghs_classification.append(str(c).strip())
-                    for sx in (sec2.get("GHS危险性类别") or sec2.get("GHS分类") or "").replace("；", ";").replace("，", ",").split(";"):
-                        if (sx or "").strip() and (sx or "").strip() not in ghs_classification:
-                            ghs_classification.append((sx or "").strip())
-                    h_from_raw = list(raw.get("h_codes") or [])
-                    h_text_src = sec2.get("H代码") or sec2.get("危险性说明") or ""
-                    if not h_text_src and sec2:
-                        h_text_src = "\n".join(str(v) for v in sec2.values() if isinstance(v, str))
-                    ph, _ = _extract_hp_codes_from_text(h_text_src)
-                    h_codes = list(dict.fromkeys(h_from_raw + ph))
-                    acute_toxicity = {
-                        "oral_ld50": raw.get("ld50_oral"),
-                        "dermal_ld50": raw.get("ld50_dermal"),
-                        "inhalation_lc50": raw.get("lc50_inhalation"),
-                    }
-                    aquatic_classification = {"chronic": None, "m_factor": 1}
-                    for ghs_class in ghs_classification:
-                        if "Aquatic Chronic 1" in ghs_class or "类别1" in ghs_class:
-                            aquatic_classification["chronic"] = 1
-                            break
-                        elif "Aquatic Chronic 2" in ghs_class or "类别2" in ghs_class:
-                            aquatic_classification["chronic"] = 2
-                            break
-                        elif "Aquatic Chronic 3" in ghs_class or "类别3" in ghs_class:
-                            aquatic_classification["chronic"] = 3
-                            break
-                    additivity_input.append({
-                        "cas": (ing.get("cas_number") or "").strip(),
-                        "name": (ing.get("english_name") or "").strip(),
-                        "name_cn": (ing.get("chinese_name") or "").strip(),
-                        "mass_percent": mp,
-                        "ghs_classification": ghs_classification,
-                        "h_codes": h_codes,
-                        "acute_toxicity": acute_toxicity,
-                        "aquatic_classification": aquatic_classification,
-                    })
-                if additivity_input and any(a.get("mass_percent", 0) > 0 for a in additivity_input):
-                    additivity_result = classify_mixture(additivity_input)
-                    formatted = format_result_for_msds(additivity_result)
-                    tox_detail = formatted.get("tox_detail") or {}
-                    eco_detail = formatted.get("eco_detail") or {}
-            except Exception:
-                pass
+            project_pictograms = Path(__file__).resolve().parent.parent.parent / "pictograms"
 
             # 统一混合物评估：第 2/11/12 部分、GHS 象形图和后续自动填写都使用
             # 这一个结果，不再把多个引擎的结论拼在一起。
             assessment = None
             try:
                 from src.classification import assess_mixture, assessment_to_legacy
-                assessment = assess_mixture(current_ingredients, per_ingredient_data)
+                assessment = assess_mixture(
+                    current_ingredients, per_ingredient_data,
+                    mixture_properties=self.mixture_properties or None,
+                )
                 legacy = assessment_to_legacy(assessment)
                 mixture_h = list(legacy.get("mixture_h_codes") or [])
                 mixture_p = list(legacy.get("mixture_p_codes") or [])
@@ -528,6 +280,7 @@ class RetrieveWorker(QThread):
                         preferred_un = str((per_ingredient_data[0].get("raw") or {}).get("un_number") or "")
                     transport_info = build_transport_info(
                         assessment, current_ingredients, per_ingredient_data,
+                        mixture_properties=self.mixture_properties or None,
                         preferred_un=preferred_un,
                     )
                     assessment.transport = transport_info
@@ -578,6 +331,9 @@ class AutoRetrieveDialog(QDialog):
         self.setWindowModality(Qt.NonModal)
         self._worker = None
         self._dialog_closed = False  # 关闭后不再在 _on_retrieve_done 中访问控件，避免 C++ 对象已删除
+        self._review_report = None
+        self._review_confirmed = False
+        self._review_note = ""
         self._build_ui()
 
     def _build_ui(self):
@@ -702,6 +458,19 @@ class AutoRetrieveDialog(QDialog):
         transport_layout.addWidget(self._transport_text)
         content_layout.addWidget(transport_group)
 
+        review_group = QGroupBox("审核与签核")
+        review_layout = QVBoxLayout(review_group)
+        self._review_text = QTextEdit()
+        self._review_text.setReadOnly(True)
+        self._review_text.setMaximumHeight(110)
+        review_layout.addWidget(self._review_text)
+        self._review_ack_cb = QCheckBox("我已核对上述评估、运输和来源限制，并确认以当前数据生成 SDS")
+        review_layout.addWidget(self._review_ack_cb)
+        self._review_confirm_btn = QPushButton("确认审核")
+        self._review_confirm_btn.clicked.connect(self._on_confirm_review)
+        review_layout.addWidget(self._review_confirm_btn)
+        content_layout.addWidget(review_group)
+
         self._skip_cache_cb = QCheckBox("忽略缓存重新检索（曾失败时空结果可能已被缓存 7 天）")
         self._skip_cache_cb.setChecked(False)
         content_layout.addWidget(self._skip_cache_cb)
@@ -786,6 +555,35 @@ class AutoRetrieveDialog(QDialog):
         except RuntimeError:
             pass
 
+    def _collect_mixture_properties(self) -> Dict[str, Any]:
+        """读取第 9 节当前表单中的混合物/产品实测闪点、沸点等。
+
+        只有用户在当前产品表单中明确填写了这些实测值时，才作为混合物
+        物理试验输入；成分最低值不会被当作混合物实测值。
+        """
+        try:
+            fd = self._main.collect_form_data() if hasattr(self._main, "collect_form_data") else {}
+        except Exception:
+            fd = {}
+        items = ((fd.get("sections") or {}).get("section9") or []) if isinstance(fd, dict) else []
+        props: Dict[str, Any] = {}
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            label = str(item.get("label") or "").strip()
+            value = str(item.get("value") or "").strip()
+            if not value:
+                continue
+            if "闪点" in label:
+                props["flash_point_c"] = value
+            elif label in ("沸点", "初沸点", "初始沸点") or "初沸点" in label:
+                props["initial_boiling_point_c"] = value
+        try:
+            from src.classification.inputs import mixture_properties_from_raw
+            return mixture_properties_from_raw(props)
+        except Exception:
+            return props
+
     def _build_oel_prefetch(self, ingredients: List[Dict]) -> List[Dict[str, Any]]:
         """在主线程预查 GBZ/EH40 OEL，避免工作线程访问 main_window。"""
         out: List[Dict[str, Any]] = []
@@ -854,6 +652,7 @@ class AutoRetrieveDialog(QDialog):
             ingredients,
             oel_prefetch,
             use_cache=not self._skip_cache_cb.isChecked(),
+            mixture_properties=self._collect_mixture_properties(),
         )
         self._worker.progress.connect(self._on_worker_progress)
         self._worker.finished.connect(self._on_retrieve_done)
@@ -1072,6 +871,24 @@ class AutoRetrieveDialog(QDialog):
         except RuntimeError:
             pass
         try:
+            from src.assessment_review import build_review_report
+            report = build_review_report(
+                result.get("assessment"),
+                transport_info, oel_rows,
+            )
+            self._review_report = report
+            self._review_confirmed = False
+            try:
+                self._review_ack_cb.setChecked(False)
+                self._review_ack_cb.setEnabled(not bool(report.blocking))
+                self._review_confirm_btn.setEnabled(not bool(report.blocking))
+            except RuntimeError:
+                pass
+            self._review_text.setPlainText(report.summary_text())
+        except Exception as ex:
+            self._review_report = None
+            self._review_text.setPlainText(f"审核报告生成失败：{ex}")
+        try:
             QMessageBox.information(
                 self, "完成",
                 f"已检索 {len(result.get('ingredients') or [])} 个成分，汇总 H 代码 {len(all_h)} 条、P 代码 {len(all_p)} 条；"
@@ -1080,12 +897,59 @@ class AutoRetrieveDialog(QDialog):
         except RuntimeError:
             pass
 
+    def _on_confirm_review(self):
+        report = getattr(self, "_review_report", None)
+        if report is None:
+            QMessageBox.warning(self, "审核", "请先完成检索并生成审核报告。")
+            return
+        if report.blocking:
+            QMessageBox.critical(self, "审核", "存在阻塞项，必须先修正数据：" + "；".join(i.message for i in report.blocking[:5]))
+            return
+        if not self._review_ack_cb.isChecked():
+            QMessageBox.warning(self, "审核", "请先勾选“已核对上述评估、运输和来源限制”。")
+            return
+        self._review_confirmed = True
+        try:
+            res = getattr(self._main, "_auto_retrieve_dialog_result", None) or {}
+            self._main._last_assessment = res.get("assessment")
+            from src.assessment_review import make_review_ack
+            fd = self._main.collect_form_data() if hasattr(self._main, "collect_form_data") else None
+            self._main._assessment_review_ack = make_review_ack(
+                report, note=self._review_note or "自动检索弹窗审核确认", form_data=fd,
+            )
+        except Exception:
+            pass
+        try:
+            from src.audit_log import append_audit
+            import getpass
+            res = getattr(self._main, "_auto_retrieve_dialog_result", None) or {}
+            append_audit(
+                "review_confirm", "msds",
+                str(res.get("productName") or ""),
+                getpass.getuser(),
+                extra={"fingerprint": report.fingerprint, "warnings": len(report.warnings)},
+            )
+        except Exception:
+            pass
+        QMessageBox.information(self, "审核", "审核确认已记录；自动填写后导出将按该确认进行校验。")
+
     def _on_fill(self):
         if not getattr(self._main, "_auto_retrieve_dialog_result", None):
             QMessageBox.warning(self, "提示", "请先点击「开始检索」完成检索后再执行自动填写。")
             return
         res = self._main._auto_retrieve_dialog_result
         ingredients = res.get("ingredients") or []
+        self._main._last_assessment = res.get("assessment")
+        if self._review_confirmed and self._review_report is not None:
+            try:
+                from src.assessment_review import make_review_ack
+                self._main._assessment_review_ack = make_review_ack(
+                    self._review_report, note=self._review_note or "自动检索弹窗审核确认",
+                )
+            except Exception:
+                self._main._assessment_review_ack = None
+        else:
+            self._main._assessment_review_ack = None
         try:
             from src.msds_section_generators import generate_full_msds_from_ingredients
             sections_data = generate_full_msds_from_ingredients(ingredients, res, options={})
@@ -1100,6 +964,17 @@ class AutoRetrieveDialog(QDialog):
                         self._main._fill_field_by_label(sec, label_text, str(value))
                 filled_parts.append(str(section_num))
             self._main._fill_section2_pictograms(res.get("ghs_pictogram_paths") or [])
+            if self._review_confirmed and self._review_report is not None:
+                try:
+                    from src.assessment_review import make_review_ack
+                    fd = self._main.collect_form_data() if hasattr(self._main, "collect_form_data") else None
+                    self._main._assessment_review_ack = make_review_ack(
+                        self._review_report,
+                        note=self._review_note or "自动检索弹窗审核确认",
+                        form_data=fd,
+                    )
+                except Exception:
+                    pass
             if filled_parts:
                 QMessageBox.information(self, "完成", f"已根据检索结果自动填写 MSDS 第 {', '.join(filled_parts)} 部分。")
             else:

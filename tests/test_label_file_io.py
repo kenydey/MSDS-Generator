@@ -114,7 +114,13 @@ def test_configure_printer_margins(qapp):
     _configure_printer(printer, scene)
     layout = printer.pageLayout()
     m = layout.margins()
-    assert m.left() == 0 and m.top() == 0
+    # 部分平台（如 Windows 的 QPrinter）会把 0 边距钳制到物理最小边距；
+    # 这里验证没有额外用户边距，而不是假设所有平台都能返回 0。
+    minimum = layout.minimumMargins()
+    assert m.left() <= minimum.left() + 0.01
+    assert m.top() <= minimum.top() + 0.01
+    assert m.right() <= minimum.right() + 0.01
+    assert m.bottom() <= minimum.bottom() + 0.01
 
 
 def test_print_scene_invokes_render(qapp):

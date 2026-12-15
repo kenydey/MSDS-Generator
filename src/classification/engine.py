@@ -151,9 +151,25 @@ def _parse_acute_endpoints(raw: Dict[str, Any], state: str, warnings: List[str])
             if not form:
                 warnings.append("吸入 LC50 存在但无法确定气体/蒸气/粉尘形态，未用于分类")
                 continue
-            if unit not in ("mg/L", "ppm"):
-                warnings.append(f"吸入 LC50 单位 {unit} 不是 mg/L 或 ppm，未用于分类")
-                continue
+            # 气体按体积分数 ppmV 表达；蒸气和粉尘/烟雾的 GHS 阈值是 mg/L。
+            # 没有分子量/温度信息时，ppm 不能可靠换算为 mg/L，不能直接混用。
+            if form == "gas":
+                if unit in ("ppm", "ppmv"):
+                    unit = "ppmV"
+                else:
+                    warnings.append(
+                        f"气体吸入 LC50 单位 {unit} 不是 ppmV；需先按分子量/温度换算为 ppmV，未用于分类"
+                    )
+                    continue
+            else:
+                if unit in ("ppm", "ppmv"):
+                    warnings.append(
+                        f"吸入 LC50 单位 {unit} 为体积分数；{form} 形态需要 mg/L，未换算前不用于分类"
+                    )
+                    continue
+                if unit != "mg/L":
+                    warnings.append(f"吸入 LC50 单位 {unit} 不是 mg/L，未用于分类")
+                    continue
             # 暴露时间：仅接受 4h 或未注明；其它时长需要按标准换算。
             duration = None
             dm = re.search(r"(\d+(?:\.\d+)?)\s*h", str(value), re.I)
@@ -273,6 +289,52 @@ def _component_from_dict(
     eco["source"] = "raw/classification"
     if m_factor is not None:
         eco["m_factor_source"] = "raw"
+
+    # 实测生态终点：可来自 raw，并作为分类来源缺失时的辅助依据。
+    def _eco_endpoint(keys: Tuple[str, ...]) -> Optional[Tuple[float, str]]:
+        for key in keys:
+            if raw.get(key) in (None, ""):
+                continue
+            num, unit = _parse_number_unit(raw.get(key), "mg/L")
+            if num is not None and unit == "mg/L":
+                return num, f"raw.{key}"
+        return None
+
+    acute_endpoint = _eco_endpoint((
+        "ec50_acute_mg_l", "ec50_acute", "acute_ec50", "ec50",
+        "lc50_fish_96h", "ec50_daphnia_48h", "ec50_algae_72h",
+    ))
+    chronic_endpoint = _eco_endpoint((
+        "noec_chronic_mg_l", "noec_chronic", "chronic_noec", "noec",
+    ))
+    if acute_endpoint:
+        value, source = acute_endpoint
+        eco["acute_endpoint_mg_l"] = value
+        eco["acute_endpoint_source"] = source
+        if "acute" not in eco:
+            cat = "1" if value <= 1 else "2" if value <= 10 else "3" if value <= 100 else ""
+            if cat:
+                eco["acute"] = int(cat)
+                eco["endpoint_derived"] = True
+    if chronic_endpoint:
+        value, source = chronic_endpoint
+        eco["chronic_endpoint_mg_l"] = value
+        eco["chronic_endpoint_source"] = source
+        if "chronic" not in eco:
+            cat = "1" if value <= 0.1 else "2" if value <= 1 else "3" if value <= 10 else "4" if value <= 100 else ""
+            if cat:
+                eco["chronic"] = int(cat)
+                eco["endpoint_derived"] = True
+    for key, out_key in (("log_kow", "log_kow"), ("logKow", "log_kow"), ("bcf", "bcf")):
+        if raw.get(key) not in (None, ""):
+            try:
+                eco[out_key] = float(str(raw.get(key)).replace(",", "").strip())
+            except (TypeError, ValueError):
+                pass
+    if eco.get("endpoint_derived"):
+        warnings.append(
+            f"成分 {name_cn or name_en or cas} 的水生环境类别由实测终点推导，需与 GHS 分类来源核对"
+        )
 
     return ComponentProfile(
         index=index,
@@ -723,7 +785,69 @@ def _assess_aquatic(components: List[ComponentProfile], warnings: List[str]) -> 
                                   ["GB 30000.28：100×Σ(C1×M)+10×ΣC2+ΣC3 ≥ 25%"], [{"sums": chronic}],
                                   confidence="derived"))
     detail["chronic"].update({"w2": chronic_2, "w3": chronic_3})
+    detail["components"] = [
+        {
+            "name": c.chinese_name or c.english_name or c.cas,
+            "acute_category": c.eco_data.get("acute"),
+            "chronic_category": c.eco_data.get("chronic"),
+            "acute_endpoint_mg_l": c.eco_data.get("acute_endpoint_mg_l"),
+            "chronic_endpoint_mg_l": c.eco_data.get("chronic_endpoint_mg_l"),
+            "endpoint_derived": bool(c.eco_data.get("endpoint_derived")),
+            "log_kow": c.eco_data.get("log_kow"),
+            "bcf": c.eco_data.get("bcf"),
+        }
+        for c in components
+    ]
     return out, detail
+
+
+def _phys_get(props: Dict[str, Any], *keys: str) -> Any:
+    for key in keys:
+        val = props.get(key)
+        if val not in (None, ""):
+            return val
+    return None
+
+
+def _phys_text(props: Dict[str, Any], *keys: str) -> str:
+    val = _phys_get(props, *keys)
+    return str(val).strip() if val is not None else ""
+
+
+def _phys_bool(props: Dict[str, Any], *keys: str) -> bool:
+    val = _phys_get(props, *keys)
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, (int, float)) and not isinstance(val, bool):
+        return bool(val)
+    return str(val or "").strip().lower() in ("1", "true", "yes", "y", "是", "有", "passed", "pass")
+
+
+def _phys_float(props: Dict[str, Any], *keys: str) -> Optional[float]:
+    val = _phys_get(props, *keys)
+    if val is None:
+        return None
+    try:
+        return float(str(val).replace("℃", "").replace("°C", "").replace("°c", "").strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def _phys_cat(props: Dict[str, Any], *keys: str) -> str:
+    s = _phys_text(props, *keys).upper().replace(" ", "").replace("类别", "").replace("CATEGORY", "")
+    s = s.replace("CAT.", "").replace("类", "")
+    if s.startswith("TYPE"):
+        s = s[4:]
+    return s
+
+
+def _physical_input(props: Dict[str, Any]) -> Dict[str, Any]:
+    merged = dict(props or {})
+    for key in ("physical_tests", "physical_hazards", "physical_properties", "test_data", "mixture_test_data"):
+        nested = merged.get(key)
+        if isinstance(nested, dict):
+            merged = {**merged, **nested}
+    return merged
 
 
 def _assess_physical(
@@ -732,34 +856,227 @@ def _assess_physical(
     warnings: List[str],
 ) -> List[HazardResult]:
     out: List[HazardResult] = []
-    props = mixture_properties if isinstance(mixture_properties, dict) else {}
-    fp = props.get("flash_point_c", props.get("flash_point"))
-    bp = props.get("initial_boiling_point_c", props.get("boiling_point_c", props.get("boiling_point")))
-    try:
-        fp = float(fp) if fp is not None else None
-    except (TypeError, ValueError):
-        fp = None
-    try:
-        bp = float(bp) if bp is not None else None
-    except (TypeError, ValueError):
-        bp = None
+    props = _physical_input(mixture_properties if isinstance(mixture_properties, dict) else {})
+
+    fp = _phys_float(props, "flash_point_c", "flash_point")
+    bp = _phys_float(props, "initial_boiling_point_c", "boiling_point_c", "boiling_point")
+
+    # 易燃液体：闪点/初沸点均为混合物测定值才允许自动分类。
     if fp is not None:
-        if fp < 23 and bp is not None and bp <= 35:
-            out.append(_hazard_result("flam_liq", "Flam. Liq. 1", "1", ["H224"],
-                                      ["混合物实测闪点 <23℃ 且初始沸点 ≤35℃"], [{"flash_point": fp, "boiling_point": bp}]))
-        elif fp < 23 and bp is not None and bp > 35:
-            out.append(_hazard_result("flam_liq", "Flam. Liq. 2", "2", ["H225"],
-                                      ["混合物实测闪点 <23℃ 且初始沸点 >35℃"], [{"flash_point": fp, "boiling_point": bp}]))
-        elif 23 <= fp <= 60:
-            out.append(_hazard_result("flam_liq", "Flam. Liq. 3", "3", ["H226"],
-                                      ["混合物实测闪点 23–60℃"], [{"flash_point": fp, "boiling_point": bp}]))
-        elif 60 < fp <= 93:
-            out.append(_hazard_result("flam_liq", "Flam. Liq. 4", "4", ["H227"],
-                                      ["混合物实测闪点 60–93℃"], [{"flash_point": fp, "boiling_point": bp}]))
-    elif any(c.class_entries and any(e.get("unsupported_physical") for e in c.class_entries) for c in components):
-        warnings.append("配方含物理危害成分，但缺少混合物实测闪点/初沸点等数据；物理危害未自动分类")
-    # 其它物理危害（爆炸物、氧化剂、气溶胶等）需要混合物试验/架桥数据，
-    # 不从成分分类并集推断。
+        if fp < 23:
+            if bp is None:
+                warnings.append(
+                    "混合物闪点 <23℃ 但缺少初始沸点，无法区分 Flam. Liq. 1/2，未自动给出易燃液体类别"
+                )
+            elif bp <= 35:
+                out.append(_hazard_result(
+                    "flam_liq", "Flam. Liq. 1", "1", ["H224"],
+                    ["混合物实测闪点 <23℃ 且初始沸点 ≤35℃"],
+                    [{"flash_point": fp, "boiling_point": bp}],
+                    confidence="observed",
+                ))
+            else:
+                out.append(_hazard_result(
+                    "flam_liq", "Flam. Liq. 2", "2", ["H225"],
+                    ["混合物实测闪点 <23℃ 且初始沸点 >35℃"],
+                    [{"flash_point": fp, "boiling_point": bp}],
+                    confidence="observed",
+                ))
+        elif fp <= 60:
+            out.append(_hazard_result(
+                "flam_liq", "Flam. Liq. 3", "3", ["H226"],
+                ["混合物实测闪点 23–60℃"],
+                [{"flash_point": fp, "boiling_point": bp}],
+                confidence="observed",
+            ))
+        elif fp <= 93:
+            out.append(_hazard_result(
+                "flam_liq", "Flam. Liq. 4", "4", ["H227"],
+                ["混合物实测闪点 60–93℃"],
+                [{"flash_point": fp, "boiling_point": bp}],
+                confidence="observed",
+            ))
+
+    # 易燃气体：优先读取明确的混合物试验类别；仅有“易燃”布尔值时根据
+    # 爆炸极限计算，缺爆炸极限则按最严重类别并保留提示。
+    fg_cat = _phys_cat(props, "flammable_gas_category", "flam_gas_category")
+    if fg_cat not in ("1", "2") and _phys_bool(props, "flammable_gas", "flammable"):
+        lfl = _phys_float(props, "lower_flame_limit", "lfl")
+        ufl = _phys_float(props, "upper_flame_limit", "ufl")
+        if lfl is not None:
+            fg_cat = "1" if lfl <= 13 or (ufl is not None and ufl - lfl >= 12) else "2"
+        else:
+            fg_cat = "1"
+            warnings.append("仅提供易燃气体标志，缺少爆炸极限；按 Flam. Gas 1 保守处理")
+    if fg_cat in ("1", "2"):
+        out.append(_hazard_result(
+            "flam_gas", f"Flam. Gas {fg_cat}", fg_cat, ["H220" if fg_cat == "1" else "H221"],
+            [f"混合物易燃气体试验/数据判定为类别 {fg_cat}"],
+            [{"flammable_gas_category": fg_cat}],
+            confidence="derived",
+        ))
+
+    # 易燃固体
+    fs_cat = _phys_cat(props, "flammable_solid_category", "flam_solid_category")
+    if fs_cat in ("1", "2"):
+        out.append(_hazard_result(
+            "flam_solid", f"Flam. Solid {fs_cat}", fs_cat, ["H228"],
+            [f"混合物易燃固体试验/数据判定为类别 {fs_cat}"],
+            [{"flammable_solid_category": fs_cat}],
+            confidence="derived",
+        ))
+
+    # 气溶胶
+    aerosol_cat = _phys_cat(props, "aerosol_category", "aerosol_flammability_category")
+    if aerosol_cat not in ("1", "2", "3") and _phys_bool(props, "aerosol"):
+        aerosol_cat = "1"
+        warnings.append("仅提供气溶胶标志，缺少易燃性试验类别；按 Aerosol 1 保守处理")
+    if aerosol_cat in ("1", "2", "3"):
+        h = {"1": ["H222", "H229"], "2": ["H223", "H229"], "3": ["H229"]}[aerosol_cat]
+        out.append(_hazard_result(
+            "aerosol", f"Aerosol {aerosol_cat}", aerosol_cat, h,
+            [f"混合物气溶胶试验/数据判定为类别 {aerosol_cat}"],
+            [{"aerosol_category": aerosol_cat}],
+            confidence="derived",
+        ))
+
+    # 爆炸物：需要混合物试验确定项别；不根据成分并集判断。
+    explosive_div = _phys_text(props, "explosive_division", "explosive_category", "explosive")
+    if explosive_div:
+        div = explosive_div.upper().replace(" ", "").replace("类别", "")
+        if div in ("UNSTABLE", "不稳定"):
+            div = "unstable"
+        compat_from_div = ""
+        if len(div) == 4 and div[:3] in ("1.1", "1.2", "1.3", "1.4", "1.5", "1.6") and div[3].isalpha():
+            div, compat_from_div = div[:3], div[3]
+        if div in ("UNSTABLE", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6"):
+            h = {"unstable": ["H200"], "1.1": ["H201"], "1.2": ["H202"], "1.3": ["H203"],
+                 "1.4": ["H204"], "1.5": ["H205"], "1.6": []}.get(div, [])
+            compat = (
+                _phys_text(props, "explosive_compatibility_group", "compatibility_group")
+                or compat_from_div
+            )
+            cls = "Explosives (unstable)" if div == "unstable" else f"Explosives {div}"
+            note = [f"配装组：{compat}"] if compat else []
+            out.append(_hazard_result(
+                "explosive", cls, div, h,
+                [f"混合物爆炸性试验判定：{cls}" + (f"，配装组 {compat}" if compat else "")],
+                [{"explosive_division": div, "compatibility_group": compat}],
+                confidence="observed", notes=note,
+            ))
+
+    # 退敏爆炸物
+    desens_cat = _phys_cat(props, "desensitized_explosive_category", "desensitized_explosive")
+    if desens_cat in ("1", "2", "3", "4"):
+        h = {"1": ["H206"], "2": ["H207"], "3": ["H207"], "4": ["H208"]}[desens_cat]
+        out.append(_hazard_result(
+            "desensitized_explosive", f"Desensitized explosives {desens_cat}", desens_cat, h,
+            [f"混合物退敏爆炸物试验判定为类别 {desens_cat}"],
+            [{"desensitized_explosive_category": desens_cat}],
+            confidence="observed",
+        ))
+
+    # 氧化性物质：气体/液体/固体分别读取试验类别。
+    ox_common = _phys_cat(props, "oxidizing_category", "oxidizer_category")
+    ox_forms = [
+        ("gas", "oxidizing_gas_category", "oxidizing_gas", "Ox. Gas", "H270"),
+        ("liquid", "oxidizing_liquid_category", "oxidizing_liquid", "Ox. Liq.", "H271"),
+        ("solid", "oxidizing_solid_category", "oxidizing_solid", "Ox. Sol.", "H271"),
+    ]
+    ox_form = _phys_text(props, "oxidizing_form", "oxidizer_form").lower()
+    for form, cat_key, bool_key, prefix, h1 in ox_forms:
+        cat = _phys_cat(props, cat_key)
+        if not cat and ox_form == form and ox_common in ("1", "2", "3"):
+            cat = ox_common
+        if not cat and _phys_bool(props, bool_key):
+            cat = "1"
+            warnings.append(f"仅提供 {prefix} 标志，缺少氧化性试验类别；按类别 1 保守处理")
+        if cat in ("1", "2", "3"):
+            h = [h1] if cat == "1" else ["H272"]
+            cls = f"{prefix} {cat}"
+            out.append(_hazard_result(
+                "oxid", cls, cat, h,
+                [f"混合物氧化性试验/数据判定：{cls}"],
+                [{"form": form, "category": cat}],
+                confidence="derived",
+            ))
+
+    # 自反应物质和有机过氧化物（A–G 型）
+    for key, prefix, cat_key in (
+        ("self_react", "Self-react.", "self_reactive_category"),
+        ("org_perox", "Org. Perox.", "organic_peroxide_category"),
+    ):
+        cat = _phys_cat(props, cat_key, cat_key.replace("_category", ""))
+        if cat in ("A", "B", "C", "D", "E", "F", "G"):
+            h = {"A": ["H240"], "B": ["H240"], "C": ["H241"], "D": ["H241"],
+                 "E": ["H242"], "F": ["H242"], "G": []}[cat]
+            cls = f"{prefix} {cat}"
+            out.append(_hazard_result(
+                key, cls, cat, h,
+                [f"混合物试验判定：{cls}"],
+                [{cat_key: cat}],
+                confidence="derived",
+            ))
+
+    # 自燃液体/固体
+    for key, key_name, prefix in (
+        ("pyrophoric_liquid", "Pyr. Liq. 1", "pyrophoric_liquid"),
+        ("pyrophoric_solid", "Pyr. Sol. 1", "pyrophoric_solid"),
+    ):
+        if _phys_bool(props, key):
+            out.append(_hazard_result(
+                "pyro", key_name, "1", ["H250"],
+                ["混合物自燃性试验判定为类别 1"],
+                [{key: True}],
+                confidence="observed",
+            ))
+
+    # 自热物质
+    sh_cat = _phys_cat(props, "self_heating_category", "self_heat_category")
+    if sh_cat in ("1", "2"):
+        out.append(_hazard_result(
+            "self_heat", f"Self-heat. {sh_cat}", sh_cat, ["H251" if sh_cat == "1" else "H252"],
+            [f"混合物自热试验判定为类别 {sh_cat}"],
+            [{"self_heating_category": sh_cat}],
+            confidence="derived",
+        ))
+
+    # 遇水放出易燃气体
+    wr_cat = _phys_cat(props, "water_reactive_category", "water_react_category")
+    if wr_cat in ("1", "2", "3"):
+        out.append(_hazard_result(
+            "water_react", f"Water-react. {wr_cat}", wr_cat, ["H260" if wr_cat == "1" else "H261"],
+            [f"混合物遇水反应试验判定为类别 {wr_cat}"],
+            [{"water_reactive_category": wr_cat}],
+            confidence="derived",
+        ))
+
+    # 金属腐蚀性
+    if _phys_bool(props, "corrosive_to_metals", "corr_metals"):
+        out.append(_hazard_result(
+            "corr_metals", "Corrosive to metals", "1", ["H290"],
+            ["混合物金属腐蚀试验判定为腐蚀性"],
+            [{"corrosive_to_metals": True}],
+            confidence="observed",
+        ))
+
+    # 加压气体
+    gup = _phys_text(props, "gas_under_pressure", "gas_pressure", "gas_pressure_type")
+    if gup:
+        low = gup.lower()
+        refrigerated = "refriger" in low or "冷冻" in gup
+        cat = "refrigerated" if refrigerated else "compressed"
+        cls = "Gases under pressure (refrigerated liquefied)" if refrigerated else "Gases under pressure (compressed)"
+        out.append(_hazard_result(
+            "gas_pressure", cls, cat, ["H281" if refrigerated else "H280"],
+            [f"混合物气体状态：{gup}"],
+            [{"gas_under_pressure": gup}],
+            confidence="observed",
+        ))
+
+    if not props and any(c.class_entries and any(e.get("unsupported_physical") for e in c.class_entries) for c in components):
+        warnings.append("配方含物理危害成分，但缺少混合物实测/试验数据；物理危害未自动分类")
+    # 其余物理危害也必须由混合物试验/架桥数据判定，不从成分分类并集推断。
     return out
 
 
@@ -854,6 +1171,7 @@ def assess_mixture(
     不自动补全缺失百分比；总和不在 100% 附近时会返回 input_valid=False。
     """
     assessment = MixtureAssessment(profile_id=profile)
+    assessment.physical_properties = dict(mixture_properties or {}) if isinstance(mixture_properties, dict) else {}
     warnings: List[str] = []
     components: List[ComponentProfile] = []
     for i, ing in enumerate(ingredients or []):
@@ -888,12 +1206,20 @@ def assess_mixture(
         assessment.ecotoxicity = eco_detail
         assessment.hazards.extend(_assess_physical(components, mixture_properties, warnings))
 
-    # 未支持的物理分类和未识别分类保留为待确认，不把成分并集当结论。
+    # 物理分类不能从成分分类并集推断。即使来源是明确 H 代码，只要缺少
+    # 混合物试验/架桥数据，也保留为待确认项。
+    physical_keys = {
+        "flam_liq", "flam_gas", "flam_solid", "aerosol", "oxid", "explosive",
+        "explos", "desensitized_explosive", "self_react", "org_perox",
+        "pyro", "self_heat", "water_react", "corr_metals", "gas_pressure",
+    }
+    assessed_physical = {h.hazard_key for h in assessment.hazards if h.hazard_key in physical_keys}
     for c in components:
         for e in c.class_entries:
-            if e.get("unsupported_physical"):
+            key = str(e.get("hazard_key") or "")
+            if key in physical_keys and key not in assessed_physical:
                 assessment.unresolved.append(
-                    f"成分 {c.chinese_name or c.cas} 的物理危害 '{e.get('classification')}' 需混合物试验/架桥数据"
+                    f"成分 {c.chinese_name or c.cas} 的物理危害 '{e.get('classification')}' 缺少混合物试验/架桥数据"
                 )
     assessment.warnings = list(dict.fromkeys(warnings + [w for c in components for w in c.warnings]))
     _make_label(assessment)

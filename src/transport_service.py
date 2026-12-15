@@ -73,10 +73,10 @@ def _class3(assessment: MixtureAssessment, per_data, mixture_properties) -> Tupl
     if fp is None:
         return None, fp, bp, False
     if fp < 23:
-        if bp is not None and bp <= 35:
-            return "I", fp, bp, estimated
-        # 初始沸点缺失时无法区分 I/II；按 II 处理并保留估计标记。
-        return "II", fp, bp, estimated
+        if bp is not None:
+            return ("I" if bp <= 35 else "II"), fp, bp, estimated
+        # 初始沸点缺失时无法区分 I/II；按 II 暂定，并强制保留估计标记。
+        return "II", fp, bp, True
     if fp <= 60:
         return "III", fp, bp, estimated
     return None, fp, bp, estimated
@@ -98,29 +98,38 @@ def _class8(assessment: MixtureAssessment) -> Tuple[Optional[str], bool]:
 
 
 def _class61(assessment: MixtureAssessment) -> Tuple[Optional[str], List[str]]:
-    routes: List[str] = []
-    pgs: List[str] = []
+    entries: List[Tuple[str, str]] = []
     acute = _acute_categories(assessment)
     for route in ("oral", "dermal", "inhalation"):
         info = acute.get(route)
-        if isinstance(info, dict) and info.get("category"):
-            cat = str(info.get("category"))
-        elif route == "inhalation":
-            inh = acute.get("inhalation") or {}
-            candidates = [v for v in inh.values() if isinstance(v, dict) and v.get("category")]
-            cat = str(candidates[0].get("category")) if candidates else ""
-        else:
-            cat = ""
-        # 运输 Class 6.1 的 PG I/II/III 对应 GHS 类别 1/2/3。
-        if cat in ("1", "2", "3"):
-            pgs.append({"1": "I", "2": "II", "3": "III"}[cat])
-            routes.append(route)
-    if not pgs:
+        cats: List[str] = []
+        if isinstance(info, dict):
+            if info.get("category"):
+                cats.append(str(info.get("category")))
+            elif route == "inhalation":
+                # 吸入毒性按气体/蒸气/粉尘烟雾分形态保存；必须取最严重
+                # 的形态，不能依赖字典插入顺序。
+                for value in info.values():
+                    if isinstance(value, dict) and value.get("category"):
+                        cats.append(str(value.get("category")))
+        for cat in cats:
+            # 运输 Class 6.1 的 PG I/II/III 对应 GHS 类别 1/2/3。
+            if cat in ("1", "2", "3"):
+                entries.append((route, {"1": "I", "2": "II", "3": "III"}[cat]))
+    if not entries:
         return None, []
-    pg = pgs[0]
-    for p in pgs[1:]:
-        pg = _more_severe_pg(pg, p)
+    best_route, pg = entries[0]
+    for route, candidate in entries[1:]:
+        if _pg_rank(candidate) < _pg_rank(pg):
+            pg, best_route = candidate, route
+    routes = [best_route] + [r for r, _ in entries if r != best_route]
+    routes = list(dict.fromkeys(routes))
     return pg, routes
+
+
+def _mixture_state_for_class8(assessment: MixtureAssessment) -> str:
+    states = {str(c.physical_state or "").strip().lower() for c in assessment.components if c.physical_state}
+    return "solid" if states == {"solid"} else "liquid"
 
 
 def build_transport_info(
@@ -136,6 +145,8 @@ def build_transport_info(
 
     environmental = bool(_hazard(assessment, "aquatic_acute") or _hazard(assessment, "aquatic_chronic"))
     marine = environmental  # 生态危害分类作为海洋污染物标记的保守依据；需按 IMDG 最终核对
+    state8 = _mixture_state_for_class8(assessment)
+    route61 = routes61[0] if routes61 else ""
 
     basis: List[str] = []
     assumptions: List[str] = []
@@ -190,11 +201,20 @@ def build_transport_info(
                 status = "provisional"
                 assumptions.append("同时具有 Class 3/8/6.1 危险时需按 GB 12268/GB 6944 专项确认")
             else:
-                un_no = "UN 2924" if _pg_rank(pg3) <= _pg_rank(pg8) else "UN 2920"
-                main_class = "3"
-                sub_risk = "8"
-                if un_no == "UN 2920":
+                winner = None
+                try:
+                    from src.gb6944_precedence import resolve_precedence
+                    winner = resolve_precedence("3", pg3, "8", pg8, state=state8)
+                except Exception:
+                    winner = None
+                if winner:
+                    basis.append(f"GB 6944-2025 表1 判定 Class 3/8 优先类别为 {winner}")
+                if winner == "8" or (winner is None and _pg_rank(pg8) < _pg_rank(pg3)):
+                    un_no = "UN 2920"
                     main_class, sub_risk = "8", "3"
+                else:
+                    un_no = "UN 2924"
+                    main_class, sub_risk = "3", "8"
                 psn = "FLAMMABLE LIQUID, CORROSIVE, N.O.S." if main_class == "3" else "CORROSIVE LIQUID, FLAMMABLE, N.O.S."
         elif primary_class == "8" and "3" in others:
             un_no = "UN 2920"
@@ -205,10 +225,22 @@ def build_transport_info(
                 status = "provisional"
                 assumptions.append("同时具有 Class 8/3/6.1 危险时需按 GB 12268/GB 6944 专项确认")
         elif primary_class == "8" and "6.1" in others:
-            un_no = "UN 2922"
-            main_class = "8"
-            sub_risk = "6.1"
-            psn = "CORROSIVE LIQUID, TOXIC, N.O.S."
+            winner = None
+            try:
+                from src.gb6944_precedence import resolve_precedence
+                winner = resolve_precedence("6.1", pg61, "8", pg8, route=route61, state=state8)
+            except Exception:
+                winner = None
+            if winner:
+                basis.append(f"GB 6944-2025 表1 判定 Class 6.1/8 优先类别为 {winner}")
+            if winner == "6.1":
+                un_no = "UN 2927"
+                main_class, sub_risk = "6.1", "8"
+                psn = "TOXIC LIQUID, CORROSIVE, ORGANIC, N.O.S."
+            else:
+                un_no = "UN 2922"
+                main_class, sub_risk = "8", "6.1"
+                psn = "CORROSIVE LIQUID, TOXIC, N.O.S."
             status = "provisional"
         elif primary_class == "6.1" and "3" in others:
             un_no = "UN 2929"
@@ -217,16 +249,40 @@ def build_transport_info(
             psn = "TOXIC LIQUID, FLAMMABLE, ORGANIC, N.O.S."
             status = "provisional"
         elif primary_class == "6.1" and "8" in others:
-            un_no = "UN 2927"
-            main_class = "6.1"
-            sub_risk = "8"
-            psn = "TOXIC LIQUID, CORROSIVE, ORGANIC, N.O.S."
+            winner = None
+            try:
+                from src.gb6944_precedence import resolve_precedence
+                winner = resolve_precedence("6.1", pg61, "8", pg8, route=route61, state=state8)
+            except Exception:
+                winner = None
+            if winner:
+                basis.append(f"GB 6944-2025 表1 判定 Class 6.1/8 优先类别为 {winner}")
+            if winner == "8":
+                un_no = "UN 2922"
+                main_class, sub_risk = "8", "6.1"
+                psn = "CORROSIVE LIQUID, TOXIC, N.O.S."
+            else:
+                un_no = "UN 2927"
+                main_class, sub_risk = "6.1", "8"
+                psn = "TOXIC LIQUID, CORROSIVE, ORGANIC, N.O.S."
             status = "provisional"
         elif primary_class == "3" and "6.1" in others:
-            un_no = "UN 1992"
-            main_class = "3"
-            sub_risk = "6.1"
-            psn = "FLAMMABLE LIQUID, TOXIC, N.O.S."
+            winner = None
+            try:
+                from src.gb6944_precedence import resolve_precedence
+                winner = resolve_precedence("3", pg3, "6.1", pg61, route=route61)
+            except Exception:
+                winner = None
+            if winner:
+                basis.append(f"GB 6944-2025 表1 判定 Class 3/6.1 优先类别为 {winner}")
+            if winner == "6.1":
+                un_no = "UN 2929"
+                main_class, sub_risk = "6.1", "3"
+                psn = "TOXIC LIQUID, FLAMMABLE, ORGANIC, N.O.S."
+            else:
+                un_no = "UN 1992"
+                main_class, sub_risk = "3", "6.1"
+                psn = "FLAMMABLE LIQUID, TOXIC, N.O.S."
         elif primary_class == "3":
             un_no = "UN 1993"
             main_class = "3"
@@ -269,12 +325,14 @@ def build_transport_info(
     table_record: Optional[Dict[str, Any]] = None
     table_un = ""
     table_from_explicit = False
+    table_variant_ambiguous = False
     pref = normalize_un(preferred_un)
     if pref:
         variants = get_entries(pref)
         table_record = get_entry(pref, pg=pg) or get_entry(pref)
         if len(variants) > 1:
             if len([r for r in variants if str(r.get("pg") or "") == str(pg or "")]) > 1:
+                table_variant_ambiguous = True
                 assumptions.append(
                     f"GB 12268-2025 UN {pref} 存在多个同类条目（浓度/形态/包装差异），已按当前 PG 取首条，需按实际品名核对"
                 )
@@ -307,7 +365,8 @@ def build_transport_info(
                 pg = table_pg
             if table_name_en:
                 psn = table_name_en
-            status = "confirmed"
+            # 评估本身处于估计/多条目歧义时，查表不能把它升级为已确认。
+            status = "provisional" if (fp_estimated or pg8_estimated or table_variant_ambiguous) else "confirmed"
             basis.append(
                 f"GB 12268-2025 UN {table_un}：{table_name_cn or table_name_en}，"
                 f"类别 {table_class}{('，次要危险性 ' + table_sub) if table_sub else ''}"
@@ -368,6 +427,8 @@ def build_transport_info(
             "按 GB 12268-2025 / GB 6944-2025 及实际运输方式核对；"
             "本结果基于当前成分数据，缺少混合物实测/运输数据时不得作为最终运输文件。"
         ),
+        "规则版本": "GB 12268-2025 / GB 6944-2025",
+        "规则完整性": "GB 12268/GB 6944 全量；IATA/IMDG/JT/T 617 尚未完整收录，国际运输需按现行版本核对",
         "状态": status,
         "分类依据": basis,
         "假设": assumptions,

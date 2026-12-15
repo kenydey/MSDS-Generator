@@ -317,8 +317,11 @@ def parse_classification_entry(raw: Any) -> List[Dict[str, Any]]:
     physical_patterns = (
         ("flam_liq", ("flam. liq", "易燃液体")),
         ("flam_gas", ("flam. gas", "易燃气体")),
+        ("flam_solid", ("flam. sol", "易燃固体")),
+        ("aerosol", ("aerosol", "气溶胶")),
         ("oxid", ("oxid", "ox.", "氧化")),
-        ("explos", ("explos", "爆炸")),
+        ("explosive", ("explos", "爆炸")),
+        ("desensitized_explosive", ("desens", "退敏爆炸")),
         ("self_react", ("self-react", "自反应")),
         ("org_perox", ("org. perox", "有机过氧化物")),
         ("corr_metals", ("corr. to metals", "金属腐蚀")),
@@ -380,14 +383,31 @@ def _default_h_codes(hazard_key: str, category: str, route: str = "") -> List[st
         return {"1": ["H224"], "2": ["H225"], "3": ["H226"], "4": ["H227"]}.get(cat, [])
     if hazard_key == "flam_gas":
         return {"1": ["H220"], "2": ["H221"]}.get(cat, [])
+    if hazard_key == "flam_solid":
+        return ["H228"]
+    if hazard_key == "aerosol":
+        main_h = {"1": "H222", "2": "H223"}.get(cat, "")
+        return ([main_h] if main_h else []) + ["H229"]
+    if hazard_key in ("explos", "explosive"):
+        return {"unstable": ["H200"], "1.1": ["H201"], "1.2": ["H202"], "1.3": ["H203"],
+                "1.4": ["H204"], "1.5": ["H205"], "1.6": []}.get(cat, [])
+    if hazard_key == "desensitized_explosive":
+        return {"1": ["H206"], "2": ["H207"], "3": ["H207"], "4": ["H208"]}.get(cat, [])
     if hazard_key == "oxid":
         return {"1": ["H271"]}.get(cat, ["H272"])
+    if hazard_key in ("self_react", "org_perox"):
+        return {"A": ["H240"], "B": ["H240"], "C": ["H241"], "D": ["H241"],
+                "E": ["H242"], "F": ["H242"], "G": []}.get(cat, [])
     if hazard_key == "corr_metals":
         return ["H290"]
     if hazard_key == "gas_pressure":
-        return ["H280"]
+        return ["H281"] if cat == "refrigerated" else ["H280"]
     if hazard_key == "pyro":
         return ["H250"]
+    if hazard_key == "self_heat":
+        return {"1": ["H251"], "2": ["H252"]}.get(cat, [])
+    if hazard_key == "water_react":
+        return {"1": ["H260"], "2": ["H261"], "3": ["H261"]}.get(cat, [])
     return []
 
 
@@ -443,6 +463,38 @@ def _h_entry_from_code(code: str) -> Optional[Dict[str, Any]]:
         "H411": ("aquatic_chronic", "Aquatic Chronic 2", "2", "", ""),
         "H412": ("aquatic_chronic", "Aquatic Chronic 3", "3", "", ""),
         "H413": ("aquatic_chronic", "Aquatic Chronic 4", "4", "", ""),
+        # 物理危险性 H 代码（仅用于成分分类缺失时的兜底；混合物物理
+        # 危险性仍须由混合物试验/架桥数据判定）。
+        "H200": ("explosive", "Explosives (unstable)", "unstable", "", ""),
+        "H201": ("explosive", "Explosives 1.1", "1.1", "", ""),
+        "H202": ("explosive", "Explosives 1.2", "1.2", "", ""),
+        "H203": ("explosive", "Explosives 1.3", "1.3", "", ""),
+        "H204": ("explosive", "Explosives 1.4", "1.4", "", ""),
+        "H205": ("explosive", "Explosives 1.5", "1.5", "", ""),
+        "H206": ("desensitized_explosive", "Desensitized explosives 1", "1", "", ""),
+        "H207": ("desensitized_explosive", "Desensitized explosives 2", "2", "", ""),
+        "H208": ("desensitized_explosive", "Desensitized explosives 4", "4", "", ""),
+        "H220": ("flam_gas", "Flam. Gas 1", "1", "", ""),
+        "H221": ("flam_gas", "Flam. Gas 2", "2", "", ""),
+        "H222": ("aerosol", "Aerosol 1", "1", "", ""),
+        "H223": ("aerosol", "Aerosol 2", "2", "", ""),
+        "H224": ("flam_liq", "Flam. Liq. 1", "1", "", ""),
+        "H225": ("flam_liq", "Flam. Liq. 2", "2", "", ""),
+        "H226": ("flam_liq", "Flam. Liq. 3", "3", "", ""),
+        "H227": ("flam_liq", "Flam. Liq. 4", "4", "", ""),
+        "H228": ("flam_solid", "Flam. Solid 1", "1", "", ""),
+        "H229": ("aerosol", "Aerosol 3", "3", "", ""),
+        "H250": ("pyro", "Pyr. Liq. 1", "1", "", ""),
+        "H251": ("self_heat", "Self-heat. 1", "1", "", ""),
+        "H252": ("self_heat", "Self-heat. 2", "2", "", ""),
+        "H260": ("water_react", "Water-react. 1", "1", "", ""),
+        "H261": ("water_react", "Water-react. 2", "2", "", ""),
+        "H270": ("oxid", "Ox. Gas 1", "1", "", ""),
+        "H271": ("oxid", "Ox. Liq. 1", "1", "", ""),
+        "H272": ("oxid", "Ox. Liq. 2", "2", "", ""),
+        "H280": ("gas_pressure", "Gases under pressure (compressed)", "compressed", "", ""),
+        "H281": ("gas_pressure", "Gases under pressure (refrigerated liquefied)", "refrigerated", "", ""),
+        "H290": ("corr_metals", "Corrosive to metals", "1", "", ""),
     }
     rec = table.get(c)
     if not rec:
@@ -505,13 +557,36 @@ def hazard_label_meta(entry: Dict[str, Any]) -> Tuple[str, List[str]]:
         if cat in ("3", "4"):
             return "警告", (["GHS02"] if cat == "3" else [])
         return "警告", ["GHS02"]
-    if key in ("flam_gas", "oxid", "self_react", "org_perox", "pyro", "self_heat", "water_react"):
-        pics = ["GHS02"]
-        if key in ("oxid",):
-            pics = ["GHS03"]
-        if key == "flam_gas" and cat == "1":
-            pics = ["GHS02"]
-        return "危险", pics
+    if key == "flam_gas":
+        return ("危险" if cat == "1" else "警告"), ["GHS02"]
+    if key == "flam_solid":
+        return ("危险" if cat == "1" else "警告"), ["GHS02"]
+    if key == "aerosol":
+        if cat == "1":
+            return "危险", ["GHS02"]
+        if cat == "2":
+            return "警告", ["GHS02"]
+        return "警告", []
+    if key in ("explos", "explosive"):
+        return ("", []) if cat == "1.6" else ("危险", ["GHS01"])
+    if key == "desensitized_explosive":
+        return ("危险" if cat in ("1", "2") else "警告"), []
+    if key in ("oxid",):
+        if cat in ("1", "2"):
+            return "危险", ["GHS03"]
+        return "警告", ["GHS03"]
+    if key in ("self_react", "org_perox"):
+        if cat in ("A", "B", "C", "D"):
+            return "危险", ["GHS02"]
+        if cat in ("E", "F"):
+            return "警告", ["GHS02"]
+        return "", []
+    if key == "pyro":
+        return "危险", ["GHS02"]
+    if key == "self_heat":
+        return ("危险" if cat == "1" else "警告"), ["GHS02"]
+    if key == "water_react":
+        return ("警告" if cat == "3" else "危险"), ["GHS02"]
     if key == "corr_metals":
         return "警告", ["GHS05"]
     if key == "gas_pressure":
@@ -649,11 +724,34 @@ def acute_h_from_category(route: str, category: str) -> str:
 # H -> P 规则（用于混合物 P 代码；文本由渲染器补充）
 # ---------------------------------------------------------------------------
 P_BY_H: Dict[str, List[str]] = {
+    "H200": ["P201", "P202", "P281"],
+    "H201": ["P210", "P240", "P250", "P280", "P370+P380+P375", "P380", "P401", "P420"],
+    "H202": ["P210", "P240", "P250", "P280", "P370+P380+P375", "P380", "P401", "P420"],
+    "H203": ["P210", "P240", "P250", "P280", "P370+P380+P375", "P380", "P401", "P420"],
+    "H204": ["P210", "P240", "P250", "P280", "P370+P378"],
+    "H205": ["P210", "P240", "P250", "P280", "P370+P378"],
+    "H206": ["P210", "P230", "P234", "P280", "P370+P380", "P401", "P420"],
+    "H207": ["P210", "P230", "P234", "P280", "P370+P380", "P401", "P420"],
+    "H208": ["P210", "P230", "P234", "P280", "P370+P380", "P401", "P420"],
+    "H220": ["P210", "P377", "P381", "P403"],
+    "H221": ["P210", "P403"],
+    "H222": ["P210", "P251", "P410+P412"],
+    "H223": ["P210", "P251", "P410+P412"],
+    "H229": ["P210", "P251", "P410+P412"],
     "H224": ["P210", "P233", "P240", "P241", "P242", "P243", "P280", "P303+P361+P353", "P370+P378", "P403+P235", "P501"],
     "H225": ["P210", "P233", "P240", "P241", "P242", "P280", "P303+P361+P353", "P370+P378", "P403+P235", "P501"],
     "H226": ["P210", "P233", "P240", "P241", "P242", "P280", "P303+P361+P353", "P370+P378", "P403+P235", "P501"],
     "H227": ["P210", "P280"],
     "H228": ["P210", "P240", "P241", "P370+P378"],
+    "H240": ["P210", "P220", "P234", "P240", "P241", "P280", "P370+P378", "P410", "P420"],
+    "H241": ["P210", "P220", "P234", "P240", "P241", "P280", "P370+P378", "P410", "P420"],
+    "H242": ["P210", "P220", "P234", "P240", "P241", "P280", "P370+P378", "P410", "P420"],
+    "H250": ["P210", "P222", "P231", "P232", "P280", "P370+P378", "P422"],
+    "H251": ["P235", "P280", "P410", "P413", "P420"],
+    "H252": ["P235", "P280", "P410", "P413", "P420"],
+    "H260": ["P223", "P231", "P232", "P280", "P370+P378", "P401", "P402", "P404", "P410", "P501"],
+    "H261": ["P223", "P231", "P232", "P280", "P370+P378", "P401", "P402", "P404", "P410", "P501"],
+    "H281": ["P282", "P315", "P336", "P403", "P410+P403"],
     "H280": ["P410+P403"],
     "H290": ["P234", "P390", "P406"],
     "H220": ["P210", "P377", "P381", "P403"],
@@ -733,6 +831,9 @@ def p_codes_for_entry(entry: Dict[str, Any]) -> List[str]:
 # 少数有大小写后缀的 H 代码在外部 hpstatements 数据中可能缺失；保留常用
 # GB/GHS 中文表述作为渲染兜底，避免导出“未收录该代码”。
 H_FALLBACK_ZH: Dict[str, str] = {
+    "H206": "有火灾、爆炸或喷射危险；若减敏剂减少，爆炸风险增加。",
+    "H207": "有火灾或喷射危险；若减敏剂减少，爆炸风险增加。",
+    "H208": "有火灾危险；若减敏剂减少，爆炸风险增加。",
     "H350i": "吸入可能致癌。",
     "H360F": "可能损害生育力。",
     "H360D": "可能损害胎儿。",

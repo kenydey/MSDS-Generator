@@ -28,7 +28,7 @@
 | --- | --- | --- |
 | GB 30000.1-2024 | 现行（GHS Rev.8） | 标签要素、信号词、象形图优先权 |
 | GB 30000.2~.29-2013 | 现行系列 | 健康、环境、物理危险分类 |
-| GB 30000.30-2025 | 现行 | 退敏爆炸物（后续专项接入） |
+| GB 30000.30-2025 | 现行（2026-07-01 实施） | 退敏爆炸物标签/H 代码；混合物仍需试验数据 |
 | GB 15258-2009 | 现行 | 化学品安全标签编写 |
 | GB/T 16483-2008 | 现行 | SDS 内容与格式 |
 | GB/T 17519-2013 | 现行 | SDS 编写指南 |
@@ -58,17 +58,20 @@
   - `rows` 保留全部行；`entries` 是按 UN 去重的兼容视图（最严格 PG）。
 - `chemical_database/gb6944_2025.json` 保存 GB 6944-2025 的类别/项别、
   包装类别和危险性先后顺序通用规则，并包含第 4.3.1 条表 1 的完整 HTML
-  表格（`precedence.table_html`）；完整 UN 条目仍以 GB 12268 数据表为准。
+  表格（`precedence.table_html`）及结构化 `precedence.matrix`；3/8、3/6.1、6.1/8 组合由 `src/gb6944_precedence.py` 查询。完整 UN 条目仍以 GB 12268 数据表为准。
 - 生成脚本：`scripts/build_gb12268_json.py`（输入为 MinerU
   `content_list.json`，不随运行时执行）。
 
 ## 规则落点
 
 - 危急优先权/标签要素：`src/classification/rules.py`
-- 混合物分类：`src/classification/engine.py`
+- 混合物分类（含物理试验输入）：`src/classification/engine.py`
+- 单物质物理试验字段提取：`src/classification/inputs.py`
 - 旧接口适配：`src/classification/service.py`、`src/ghs_regulation_engine.py`
-- 第 8 部分 OEL：`src/oel_service.py`
-- 第 14 部分运输：`src/transport_service.py`
+- 第 8 部分 OEL：`src/oel_service.py`（GBZ/EH40 多来源，不计算混合物加权）
+- 第 14 部分运输：`src/transport_service.py`（GB 12268 变体 + GB 6944 基础规则）
+- 审核/签核：`src/assessment_review.py`、`src/msds_export_validator.py`
+- 第 11/12 部分实测毒理/生态终点：`src/classification/engine.py`
 - H/P 中文文本：`src/ghs_text_renderer.py` 优先读取本地
   `chemical_database/hazard_statements.json` 与 `precaution_statements.json`
   （GB 30000/GB 15258 中文文本）；仅当本地 GB 文本缺少某个代码时，才使用

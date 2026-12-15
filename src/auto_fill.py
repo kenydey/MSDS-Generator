@@ -482,24 +482,6 @@ def fetch_and_fill_msds_data(
             h_codes = data.get("h_codes") or []
             p_codes = data.get("p_codes") or []
             signal_word = "警告"
-            if USE_CORE_ENGINE and _CORE_ENGINE_AVAILABLE and run_core_engine:
-                try:
-                    core_result = run_core_engine(
-                        ingredients=[{"cas_number": id_, "concentration": "100"}],
-                        per_ingredient_merged=[data],
-                        use_calc_engine=False,
-                        use_rule_engine=True,
-                    )
-                    if core_result.get("ghs_classification_list") is not None:
-                        ghs_list = core_result.get("ghs_classification_list") or ghs_list
-                    if core_result.get("h_codes") is not None:
-                        h_codes = core_result.get("h_codes") or h_codes
-                    if core_result.get("p_codes") is not None:
-                        p_codes = core_result.get("p_codes") or p_codes
-                    if core_result.get("signal_word"):
-                        signal_word = core_result["signal_word"]
-                except Exception:
-                    pass
             hazard_cat = data.get("hazard_category") or ""
             if hazard_cat and not ghs_list:
                 ghs_list = [cat.strip() for cat in re.split(r"[;,]", hazard_cat.replace("；", ";").replace("，", ",")) if cat.strip()]
@@ -529,11 +511,8 @@ def fetch_and_fill_msds_data(
                     "cas_number": data.get("cas_number") or id_,
                     "concentration": "100",
                 }]
-                pure_props = {}
-                if data.get("flash_point") is not None:
-                    pure_props["flash_point_c"] = data.get("flash_point")
-                if data.get("boiling_point") is not None:
-                    pure_props["initial_boiling_point_c"] = data.get("boiling_point")
+                from src.classification.inputs import mixture_properties_from_raw
+                pure_props = mixture_properties_from_raw(data)
                 assessment = assess_mixture(single_ing, [{"raw": data}], mixture_properties=pure_props or None)
                 legacy = assessment_to_legacy(assessment)
                 result["h_codes"] = list(assessment.label.h_codes)
@@ -581,31 +560,6 @@ def fetch_and_fill_msds_data(
                 "运输分类": "",
                 "CAS号": data.get("cas_number") or id_,
             }
-            if USE_CORE_ENGINE and _CORE_ENGINE_AVAILABLE and generate_transport_info_from_core:
-                try:
-                    trans_result = generate_transport_info_from_core(
-                        ingredients=[{"cas_number": id_, "concentration": "100"}],
-                        per_ingredient_data=[{"raw": data, "section2": result.get("section2")}],
-                        final_ghs_list=ghs_list,
-                        final_h_codes=h_codes,
-                    )
-                    if isinstance(trans_result, dict) and trans_result:
-                        for k, v in trans_result.items():
-                            if k.startswith("_") or v is None:
-                                continue
-                            result["section14"][k] = v
-                        # 兼容：用 UN编号/运输危险类别 等拼成「运输分类」若 GUI 仅填该字段
-                        if not result["section14"].get("运输分类") and (trans_result.get("UN编号") or trans_result.get("运输危险类别")):
-                            parts = []
-                            if trans_result.get("UN编号"):
-                                parts.append(f"UN编号：{trans_result['UN编号']}")
-                            if trans_result.get("运输危险类别"):
-                                parts.append(f"运输危险类别：{trans_result['运输危险类别']}")
-                            if trans_result.get("包装类别"):
-                                parts.append(f"包装类别：{trans_result['包装类别']}")
-                            result["section14"]["运输分类"] = "\n".join(parts)
-                except Exception:
-                    pass
             # 纯物质也用统一运输服务；保留原有 UN 字段的兼容名称。
             assessment_for_transport = result.get("assessment")
             if assessment_for_transport is not None:
@@ -703,11 +657,8 @@ def fetch_and_fill_msds_data(
                 "cas_number": getattr(data, "cas_number", "") or id_,
                 "concentration": "100",
             }]
-            fallback_props = {}
-            if getattr(data, "flash_point", None) is not None:
-                fallback_props["flash_point_c"] = data.flash_point
-            if getattr(data, "boiling_point", None) is not None:
-                fallback_props["initial_boiling_point_c"] = data.boiling_point
+            from src.classification.inputs import mixture_properties_from_raw
+            fallback_props = mixture_properties_from_raw(dd if isinstance(dd, dict) else {})
             assessment = assess_mixture(single_ing, [{"raw": dd}], mixture_properties=fallback_props or None)
             legacy = assessment_to_legacy(assessment)
             result["ghs_classification"] = list(assessment.label.classifications)
