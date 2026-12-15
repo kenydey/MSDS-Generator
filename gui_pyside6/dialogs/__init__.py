@@ -19,8 +19,13 @@ __all__ = [
     "FormulaDbDialog",
     "FormulaVersionSelectDialog",
     "FileManagementDialog",
+    "PhysicalTestDialog",
 ]
 
+try:
+    from .physical_test_dialog import PhysicalTestDialog
+except Exception:
+    PhysicalTestDialog = None
 try:
     from .ingredient_dialog import IngredientDialog
 except Exception:

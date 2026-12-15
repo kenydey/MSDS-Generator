@@ -23,7 +23,7 @@ PHYSICAL_PROPERTY_KEYS = (
     "oxidizing_gas", "oxidizing_gas_category",
     "oxidizing_liquid", "oxidizing_liquid_category",
     "oxidizing_solid", "oxidizing_solid_category",
-    "oxidizing_form", "oxidizer_form", "oxidizer_category",
+    "oxidizing_form", "oxidizer_form", "oxidizing_category", "oxidizer_category",
     "self_reactive_category", "self_react_category",
     "organic_peroxide_category",
     "pyrophoric_liquid", "pyrophoric_solid",
@@ -31,6 +31,8 @@ PHYSICAL_PROPERTY_KEYS = (
     "water_reactive_category", "water_react_category",
     "corrosive_to_metals", "corr_metals",
     "gas_under_pressure", "gas_pressure", "gas_pressure_type",
+    # 数据来源元信息（不参与判定，但保留在 MixtureAssessment 中供审核）
+    "source", "method", "test_date", "notes",
 )
 
 

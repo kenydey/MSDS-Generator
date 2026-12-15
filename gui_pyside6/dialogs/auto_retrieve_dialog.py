@@ -566,7 +566,8 @@ class AutoRetrieveDialog(QDialog):
         except Exception:
             fd = {}
         items = ((fd.get("sections") or {}).get("section9") or []) if isinstance(fd, dict) else []
-        props: Dict[str, Any] = {}
+        # 物理试验数据窗口中的显式数据优先；第 9 节只补充未填写的闪点/沸点。
+        props: Dict[str, Any] = dict(fd.get("physical_test_data") or {}) if isinstance(fd, dict) else {}
         for item in items:
             if not isinstance(item, dict):
                 continue
@@ -574,9 +575,9 @@ class AutoRetrieveDialog(QDialog):
             value = str(item.get("value") or "").strip()
             if not value:
                 continue
-            if "闪点" in label:
+            if "闪点" in label and "flash_point_c" not in props:
                 props["flash_point_c"] = value
-            elif label in ("沸点", "初沸点", "初始沸点") or "初沸点" in label:
+            elif ("沸点" in label or "初沸点" in label) and "initial_boiling_point_c" not in props:
                 props["initial_boiling_point_c"] = value
         try:
             from src.classification.inputs import mixture_properties_from_raw

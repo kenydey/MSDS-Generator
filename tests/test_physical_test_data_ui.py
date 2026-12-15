@@ -1,0 +1,96 @@
+# -*- coding: utf-8 -*-
+"""混合物物理试验数据录入与持久化回归测试。"""
+
+import pytest
+
+
+@pytest.fixture(scope="module")
+def qapp():
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance()
+    if app is None:
+        app = QApplication([])
+    return app
+
+
+def test_physical_test_dialog_round_trip(qapp):
+    from gui_pyside6.dialogs.physical_test_dialog import PhysicalTestDialog
+
+    dlg = PhysicalTestDialog(
+        {
+            "flash_point_c": "10",
+            "oxidizing_form": "liquid",
+            "oxidizing_category": "1",
+            "source": "混合物试验报告",
+        },
+        "测试产品",
+    )
+    data = dlg.get_data()
+    assert data["flash_point_c"] == "10"
+    assert data["oxidizing_category"] == "1"
+    assert data["source"] == "混合物试验报告"
+
+    dlg._widgets["aerosol_category"].setCurrentIndex(1)
+    dlg._widgets["source"].setText("外部实验室")
+    dlg._on_save()
+    data = dlg.get_data()
+    assert data["aerosol_category"] == "1"
+    assert data["source"] == "外部实验室"
+    dlg.close()
+
+
+def test_physical_test_dialog_rejects_invalid_numbers(qapp):
+    from gui_pyside6.dialogs.physical_test_dialog import PhysicalTestDialog
+
+    dlg = PhysicalTestDialog({}, "测试产品")
+    dlg._widgets["flash_point_c"].setText("not-a-number")
+    err = dlg._validate(dlg._collect())
+    assert err and "闪点" in err
+    dlg.close()
+
+
+def test_physical_test_data_round_trips_through_msds_database():
+    from src.msds_database import form_data_to_record, record_to_form_data
+
+    fd = {
+        "productName": "测试产品",
+        "sections": {},
+        "physical_test_data": {
+            "flash_point_c": "10",
+            "oxidizing_form": "liquid",
+            "oxidizing_category": "1",
+            "source": "混合物试验报告",
+        },
+    }
+    rec = form_data_to_record(fd)
+    assert rec["physical_test_data"]["oxidizing_category"] == "1"
+    back = record_to_form_data(rec)
+    assert back["physical_test_data"]["source"] == "混合物试验报告"
+
+
+def test_auto_retrieve_dialog_collects_saved_physical_data_with_section9_fallback(qapp):
+    from gui_pyside6.dialogs.auto_retrieve_dialog import AutoRetrieveDialog
+
+    class FakeMain:
+        def collect_form_data(self):
+            return {
+                "physical_test_data": {
+                    "oxidizing_form": "liquid",
+                    "oxidizing_category": "1",
+                    "source": "试验报告",
+                },
+                "sections": {
+                    "section9": [
+                        {"label": "闪点", "value": "12 ℃"},
+                        {"label": "沸点", "value": "78 ℃"},
+                    ],
+                },
+            }
+
+    dlg = AutoRetrieveDialog(FakeMain())
+    props = dlg._collect_mixture_properties()
+    assert props["oxidizing_category"] == "1"
+    assert props["source"] == "试验报告"
+    assert props["flash_point_c"] == "12 ℃"
+    assert props["initial_boiling_point_c"] == "78 ℃"
+    dlg.close()

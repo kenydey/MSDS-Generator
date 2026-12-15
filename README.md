@@ -274,7 +274,7 @@ python example_export.py
 
 ## 分类、运输与审核说明
 
-- **物理危险性**：`src/classification/engine.py` 的 `_assess_physical()` 只接受混合物试验数据、实测物性或明确的架桥数据。没有数据时不会根据成分 H 代码自动生成混合物物理分类，而是写入 `unresolved`/审核报告。
+- **物理危险性**：工具栏/工具菜单的“物理试验数据”可录入闪点、初沸点、易燃气体/固体、气溶胶、爆炸物、氧化性、自反应、有机过氧化物、自燃、自热、遇水反应、金属腐蚀、加压气体，以及数据来源/方法/日期；数据随产品保存并进入自动检索和审核。`src/classification/engine.py` 的 `_assess_physical()` 只接受这些混合物试验/实测数据，没有数据时不会根据成分 H 代码自动生成混合物物理分类，而是写入 `unresolved`/审核报告。
 - **运输数据**：`chemical_database/gb12268_2025.json` 保留每个 UN 的 `rows` 变体（包装类别、浓度、形态），`get_entries()` 不再按 UN 去重丢弃变体。`GB 6944-2025` 的完整优先级表以 `precedence.table_html` 和结构化 `precedence.matrix` 保留，3/8、3/6.1、6.1/8 组合由 `src/gb6944_precedence.py` 查表判定；国际运输（IATA/IMDG）和道路专项（JT/T 617）尚未内置完整表，界面会明确提示“尚未完整收录”。
 - **审核签核**：自动检索窗口的“审核与签核”区会列出阻塞项、警告和提示。确认后，导出校验会校验评估指纹和表单指纹；评估或表单发生变化时旧签核自动失效。
 - **敏感/暂定结论**：`estimated`、`provisional`、`unresolved` 以及 M 因子缺失等不会静默变成确认结论，而是进入审核报告。

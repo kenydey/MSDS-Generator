@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QMenuBar,
     QMenu,
     QColorDialog,
+    QDialog,
 )
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QFont, QPixmap, QColor, QImage, QPainter
@@ -83,7 +84,7 @@ class MSDSMainWindow(QMainWindow):
         # 成分表相关最近一次数据缓存（供成分表弹窗恢复使用）
         self._last_physical_props: List[Tuple[str, str]] = []
         self._last_production_process: str = ""
-        self._form_data: Dict[str, Any] = {"logo_path": None}
+        self._form_data: Dict[str, Any] = {"logo_path": None, "physical_test_data": {}}
         self._sections: List[QWidget] = []
         self._scroll_area: Optional[QScrollArea] = None
         self._content_widget: Optional[QWidget] = None
@@ -149,6 +150,7 @@ class MSDSMainWindow(QMainWindow):
         tools_menu.addAction("备份还原", self._show_backup_restore)
         tools_menu.addAction("依赖管理", self._show_dependency_manager)
         tools_menu.addAction("文件模板管理", self._show_file_template_management)
+        tools_menu.addAction("物理试验数据", self._show_physical_test_data)
 
     def _new_file(self):
         self.load_form_data({
@@ -268,6 +270,7 @@ class MSDSMainWindow(QMainWindow):
             ("保存至数据库", self._save_to_msds_database),
             ("导出Word", self._export_word),
             ("导出PDF", self._export_pdf),
+            ("物理试验数据", self._show_physical_test_data),
             ("GHS标签设计器", self._show_label_designer),
             ("TDS生成器", self._show_tds_generator),
             ("配置管理", self._show_config),
@@ -371,6 +374,7 @@ class MSDSMainWindow(QMainWindow):
             "gross_weight": str(self._form_data.get("gross_weight") or "").strip(),
             "production_date": str(self._form_data.get("production_date") or "").strip(),
             "production_batch": str(self._form_data.get("production_batch") or "").strip(),
+            "physical_test_data": dict(self._form_data.get("physical_test_data") or {}),
         }
         for i, sec in enumerate(self._sections):
             section_id = f"section{i + 1}"
@@ -409,6 +413,7 @@ class MSDSMainWindow(QMainWindow):
         for _k in ("net_weight", "gross_weight", "production_date", "production_batch"):
             if _k in data:
                 self._form_data[_k] = str(data.get(_k) or "").strip()
+        self._form_data["physical_test_data"] = dict(data.get("physical_test_data") or {})
         self._refresh_section1_logo()
         if "ingredients" in data and self._ingredient_manager:
             self._ingredient_manager.ingredients = list(data["ingredients"])
@@ -1192,6 +1197,26 @@ class MSDSMainWindow(QMainWindow):
     def _show_ingredient_dialog_with_formula(self):
         """打开成分表弹窗并加载 _pending_formula_load（配方版本选择后调用）"""
         self._show_ingredient_manager()
+
+    def _show_physical_test_data(self):
+        """打开混合物物理试验数据录入窗口，并保存到当前产品。"""
+        try:
+            from .dialogs.physical_test_dialog import PhysicalTestDialog
+            dlg = PhysicalTestDialog(
+                self._form_data.get("physical_test_data") or {},
+                self._product_name,
+                self,
+            )
+            if dlg.exec() != QDialog.DialogCode.Accepted:
+                return
+            data = dlg.get_data()
+            self._form_data["physical_test_data"] = data
+            # 物理试验数据变化后，之前的评估/签核不再有效。
+            self._last_assessment = None
+            self._assessment_review_ack = None
+            QMessageBox.information(self, "物理试验数据", "已保存到当前产品；重新执行自动检索/分类后生效。")
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"打开物理试验数据窗口失败：{e}")
 
     def _show_config(self):
         try:

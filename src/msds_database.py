@@ -33,6 +33,7 @@ def _default_record() -> Dict[str, Any]:
         "gross_weight": "",
         "production_date": "",
         "production_batch": "",
+        "physical_test_data": {},
         "status": "draft",
         "workflow_log": [],
     }
@@ -104,6 +105,8 @@ def _normalize_record(rec: Dict[str, Any]) -> Dict[str, Any]:
     out["gross_weight"] = str(rec.get("gross_weight") or "").strip()
     out["production_date"] = str(rec.get("production_date") or "").strip()
     out["production_batch"] = str(rec.get("production_batch") or "").strip()
+    phys = rec.get("physical_test_data")
+    out["physical_test_data"] = dict(phys) if isinstance(phys, dict) else {}
     ingredients = rec.get("ingredients")
     if isinstance(ingredients, list):
         out["ingredients"] = list(ingredients)
@@ -129,6 +132,8 @@ def record_to_form_data(rec: Dict[str, Any]) -> Dict[str, Any]:
         "net_weight": rec.get("net_weight") or "",
         "gross_weight": rec.get("gross_weight") or "",
         "production_date": rec.get("production_date") or "",
+        "production_batch": rec.get("production_batch") or "",
+        "physical_test_data": rec.get("physical_test_data") or {},
     }
 
 
@@ -152,6 +157,7 @@ def form_data_to_record(form_data: Dict[str, Any]) -> Dict[str, Any]:
         "gross_weight": form_data.get("gross_weight") or "",
         "production_date": form_data.get("production_date") or "",
         "production_batch": form_data.get("production_batch") or "",
+        "physical_test_data": form_data.get("physical_test_data") or {},
     })
 
 

@@ -119,6 +119,12 @@ def build_review_report(
     if "尚未完整收录" in str((transport or {}).get("规则完整性") or ""):
         add("info", "transport-coverage", "第14节", str((transport or {}).get("规则完整性")))
 
+    phys = assessment.physical_properties or {}
+    if isinstance(phys, dict) and phys:
+        if phys.get("source"):
+            add("info", "physical-source", "第2节", f"物理试验数据来源：{phys.get('source')}")
+        else:
+            add("warning", "physical-source-missing", "第2节", "已提供物理试验数据但未填写来源/试验报告，需人工核对")
     if not assessment.hazards:
         add("warning", "no-hazard", "第2节", "当前数据未形成任何 GHS 危险性分类，请确认是否为真实无危害或数据缺失")
     if assessment.label.text_source and "GB" not in str(assessment.label.text_source):

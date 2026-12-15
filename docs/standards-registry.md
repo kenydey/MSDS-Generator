@@ -67,6 +67,7 @@
 - 危急优先权/标签要素：`src/classification/rules.py`
 - 混合物分类（含物理试验输入）：`src/classification/engine.py`
 - 单物质物理试验字段提取：`src/classification/inputs.py`
+- 混合物物理试验录入：`gui_pyside6/dialogs/physical_test_dialog.py`、主窗口工具栏“物理试验数据”
 - 旧接口适配：`src/classification/service.py`、`src/ghs_regulation_engine.py`
 - 第 8 部分 OEL：`src/oel_service.py`（GBZ/EH40 多来源，不计算混合物加权）
 - 第 14 部分运输：`src/transport_service.py`（GB 12268 变体 + GB 6944 基础规则）
