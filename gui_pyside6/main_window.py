@@ -143,6 +143,8 @@ class MSDSMainWindow(QMainWindow):
         workflow_menu.addAction("批准发布", lambda: self._workflow_action("approve"))
         workflow_menu.addAction("退回草稿", lambda: self._workflow_action("reject"))
         workflow_menu.addAction("标记废止", lambda: self._workflow_action("obsolete"))
+        workflow_menu.addSeparator()
+        workflow_menu.addAction("审核中心 / 版本差异…", self._show_review_center)
         tools_menu = menubar.addMenu("工具")
         tools_menu.addAction("系统诊断", self._show_health_check)
         tools_menu.addAction("审计日志", self._show_audit_viewer)
@@ -154,6 +156,7 @@ class MSDSMainWindow(QMainWindow):
         tools_menu.addAction("依赖管理", self._show_dependency_manager)
         tools_menu.addAction("文件模板管理", self._show_file_template_management)
         tools_menu.addAction("混合物试验数据", self._show_physical_test_data)
+        tools_menu.addAction("SDS一致性检查", self._show_consistency_check)
         tools_menu.addAction("数据质量检查", self._show_data_quality)
 
     def _new_file(self):
@@ -1065,6 +1068,13 @@ class MSDSMainWindow(QMainWindow):
         except ImportError:
             pass
 
+    def _show_review_center(self):
+        try:
+            from gui_pyside6.dialogs.review_center_dialog import show_review_center
+            show_review_center(self)
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"打开审核中心失败：{e}")
+
     def _show_product_hub(self):
         try:
             from gui_pyside6.dialogs.product_hub_dialog import show_product_hub_dialog
@@ -1234,6 +1244,19 @@ class MSDSMainWindow(QMainWindow):
             QMessageBox.information(self, "混合物试验数据", "已保存到当前产品；重新执行自动检索/分类后生效。")
         except Exception as e:
             QMessageBox.critical(self, "错误", f"打开混合物试验数据窗口失败：{e}")
+
+    def _show_consistency_check(self):
+        assessment = getattr(self, "_last_assessment", None)
+        if assessment is None:
+            QMessageBox.warning(self, "SDS一致性检查", "当前没有统一评估快照，请先执行自动检索/分类。")
+            return
+        try:
+            from src.sds_consistency import build_consistency_report
+            ingredients = self._ingredient_manager.get_all() if getattr(self, "_ingredient_manager", None) else []
+            report = build_consistency_report(self.collect_form_data(), assessment, ingredients)
+            QMessageBox.information(self, "SDS一致性检查", report.summary_text())
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"SDS一致性检查失败：{e}")
 
     def _show_data_quality(self):
         try:

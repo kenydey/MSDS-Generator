@@ -94,3 +94,8 @@ try:
     from .file_management_dialog import FileManagementDialog
 except Exception:
     FileManagementDialog = None
+
+try:
+    from .review_center_dialog import ReviewCenterDialog
+except Exception:
+    ReviewCenterDialog = None

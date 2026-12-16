@@ -247,7 +247,19 @@ def validate_msds_for_export(
     _validate_gb16483_section_fields(form_data, result)
     _validate_gb16483_header(form_data, result)
 
-    # 如果当前表单来自统一混合物评估，接入审核/签核门禁。
+    # 如果当前表单来自统一混合物评估，接入跨章节一致性与审核/签核门禁。
+    if assessment is not None:
+        try:
+            from src.sds_consistency import build_consistency_report
+            consistency = build_consistency_report(form_data, assessment, ingredients=ing_list)
+            for item in consistency.issues:
+                if item.severity == "error":
+                    result.issues.append(ValidationIssue(item.section, item.field, item.message, "error"))
+                elif item.severity == "warn":
+                    result.issues.append(ValidationIssue(item.section, item.field, item.message, "warn"))
+        except Exception:
+            pass
+
     if assessment is not None:
         try:
             from src.assessment_review import (

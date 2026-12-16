@@ -70,6 +70,8 @@
 - 混合物物理/毒理/生态试验录入：`gui_pyside6/dialogs/physical_test_dialog.py`、主窗口工具栏“混合物试验数据”
 - 数据质量检查：`src/data_quality.py`、工具菜单“数据质量检查”
 - 审核/签核持久化：`src/msds_database.py`、`src/assessment_review.py`
+- SDS 跨章节一致性校验：`src/sds_consistency.py`、`src/msds_export_validator.py`
+- 审核中心/版本差异：`src/review_center.py`、`gui_pyside6/dialogs/review_center_dialog.py`
 - 旧接口适配：`src/classification/service.py`、`src/ghs_regulation_engine.py`
 - 第 8 部分 OEL：`src/oel_service.py`（GBZ/EH40 多来源，不计算混合物加权）
 - 第 14 部分运输：`src/transport_service.py`（GB 12268 变体 + GB 6944 基础规则）
