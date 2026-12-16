@@ -195,12 +195,27 @@ def _physical_transport_candidate(
         ("organic_peroxide_category", "5.2"),
         ("pyrophoric_liquid", "4.2"), ("pyrophoric_solid", "4.2"),
     ):
-        if txt(key):
-            return {
-                "class": cls, "pg": "", "un": "", "psn": "",
-                "status": "not_determinable", "basis": f"存在 {key} 数据",
-                "assumption": f"Class {cls} 需要专门 UN/包装/试验数据，当前无法自动给出运输条目",
-            }
+        if not txt(key):
+            continue
+        candidate_class = txt(key) if key == "explosive_division" else cls
+        candidates = []
+        try:
+            from src.transport_database import get_entries_by_class
+            candidates = get_entries_by_class(candidate_class, limit=5)
+        except Exception:
+            candidates = []
+        hint = ""
+        if candidates:
+            names = [
+                f"UN {r.get('un')} {r.get('name_cn') or r.get('name_en') or ''}".strip()
+                for r in candidates[:3]
+            ]
+            hint = "；候选（需人工选型）：" + "、".join(names)
+        return {
+            "class": cls, "pg": "", "un": "", "psn": "",
+            "status": "not_determinable", "basis": f"存在 {key} 数据",
+            "assumption": f"Class {cls} 需要专门 UN/包装/试验数据，当前无法自动给出运输条目{hint}",
+        }
     return None
 
 
@@ -575,7 +590,7 @@ def build_transport_info(
         "运输方式代码": mode_key,
         "状态": status,
         "分类依据": basis,
-        "假设": assumptions,
+        "假设": list(dict.fromkeys(assumptions)),
         "_detail": {
             "flash_point_c": fp,
             "boiling_point_c": bp,

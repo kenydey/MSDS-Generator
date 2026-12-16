@@ -489,6 +489,7 @@ def test_physical_transport_candidates_cover_class_2_4_5_with_provisional_status
     assert t["UN编号"] == "UN 1950" and t["运输危险类别"] == "2"
     t = build_transport_info(a, [], [], {"explosive_division": "1.1"}, mode="road")
     assert t["状态"] == "not_determinable"
+    assert "候选" in " ".join(t["假设"])
 
 
 def test_mixture_stot_cmr_sensitization_and_aspiration_override():

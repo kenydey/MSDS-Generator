@@ -135,6 +135,32 @@ def select_entry(
     return None, candidates, True
 
 
+@lru_cache(maxsize=1)
+def _by_class_index() -> Dict[str, List[Dict[str, Any]]]:
+    by_class: Dict[str, List[Dict[str, Any]]] = {}
+    for rec in _load_rows():
+        cls = str(rec.get("class") or "").strip()
+        if cls:
+            by_class.setdefault(cls, []).append(rec)
+            # 兼容 Class 1 的“1.1”等写法。
+            root = cls.split(".")[0]
+            if root != cls:
+                by_class.setdefault(root, []).append(rec)
+    return by_class
+
+
+def get_entries_by_class(class_code: Any, limit: int = 50) -> List[Dict[str, Any]]:
+    cls = str(class_code or "").strip()
+    rows = _by_class_index().get(cls, [])
+    if not rows and cls:
+        rows = [
+            rec for rec in _load_rows()
+            if str(rec.get("class") or "").strip() == cls
+            or str(rec.get("class") or "").strip().startswith(cls)
+        ]
+    return [dict(r) for r in rows[:max(0, limit)]]
+
+
 def _norm_name(s: Any) -> str:
     return re.sub(r"[\s，,。．.；;、()（）/\\\-]+", "", str(s or "").upper())
 
@@ -199,6 +225,6 @@ def class_name(class_code: str) -> str:
 
 
 __all__ = [
-    "normalize_un", "get_entry", "get_entries", "select_entry", "find_entry_by_name",
+    "normalize_un", "get_entry", "get_entries", "get_entries_by_class", "select_entry", "find_entry_by_name",
     "load_gb6944", "class_name",
 ]
