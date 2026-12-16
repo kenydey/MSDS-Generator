@@ -284,6 +284,7 @@ python example_export.py
 - **公开 OEL 补充**：内置 `chemical_database/oel_crosswalk_2026.json`（SmartQHSE, DOI 10.5281/zenodo.20446747, CC BY 4.0）；同时接入用户提供的 `oel_supplied_2026.json`、ACGIH 2024 TLV、DGUV DNEL、JT/T 617.3-2018 道路品名表、IATA 66 版增编与 UN 2013 危险货物一览表。具体来源、范围和限制见 `docs/data-sources.md`。
 - **审核签核**：自动检索窗口的“审核与签核”区会列出阻塞项、警告和提示。确认后，导出校验会校验评估指纹和表单指纹；评估或表单发生变化时旧签核自动失效。评估快照与签核记录随产品写入数据库，重开程序可恢复；批量导出遇到审核/签核错误时禁止绕过。
 - **敏感/暂定结论**：`estimated`、`provisional`、`unresolved` 以及 M 因子缺失等不会静默变成确认结论，而是进入审核报告。
+- **OSHA/NIOSH 自动同步**：`scripts/update_osha_oel.py`（或 `src/osha_oel_sync.py`）抓取 OSHA Annotated PEL Tables Z-1/Z-2/Z-3，清洗后写入 SQLite（默认 `chemical_database/oel_osha_annotated.sqlite3`），并提供 `--postgres-url` PostgreSQL 切换；工具菜单“更新 OSHA/NIOSH OEL 数据…”可调用同一流程。
 - **数据质量**：工具菜单“数据质量检查”或 `src.data_quality` 可检查 GB 12268 行数/UN 数/同 PG 变体、GB 6944 优先级矩阵、H/P 覆盖和 OEL 数据表。
 
 ## 测试

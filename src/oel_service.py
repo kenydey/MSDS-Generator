@@ -85,7 +85,7 @@ def build_oel_rows(
             return tuple(str(row.get(k) or "").strip().upper() for k in ("标准来源", "类型", "限值"))
 
         known_keys = {_row_key(r) for r in chosen if isinstance(r, dict)}
-        for module_name in ("oel_crosswalk", "oel_supplied", "acgih_library"):
+        for module_name in ("oel_crosswalk", "oel_supplied", "acgih_library", "oel_osha_store"):
             try:
                 mod = __import__(f"src.{module_name}", fromlist=["rows_for_component"])
                 for cr in mod.rows_for_component(cas, name):

@@ -105,3 +105,25 @@
 - 来源：用户提供的 `《国际海运危险货物规则》(IMDG CODE)修正案.pdf` 和 `国际海运危险货物规则.pdf`
 - MinerU 已解析，当前内容主要是修正案条款、有机过氧化物表及 UN 修改列表，不是完整 IMDG 危险货物一览表。
 - 未用其生成完整 `sea.json`，避免把修正案误当作完整海运表。
+
+
+## OSHA Annotated PEL Tables 自动同步脚本
+
+- 脚本：`scripts/update_osha_oel.py`
+- 核心模块：`src/osha_oel_sync.py`
+- 数据源：
+  - https://www.osha.gov/annotated-pels/table-z-1
+  - https://www.osha.gov/annotated-pels/table-z-2
+  - https://www.osha.gov/annotated-pels/table-z-3
+- 默认输出：`chemical_database/oel_osha_annotated.sqlite3`
+- 数据库表：
+  - `osha_raw`：原始行 JSON、来源 URL、抓取时间
+  - `oel_limits`：按来源拆分的 OSHA PEL / Cal/OSHA PEL / NIOSH REL 限值
+  - `meta`：来源和抓取时间
+- PostgreSQL 切换：
+  ```bash
+  python scripts/update_osha_oel.py --postgres-url "postgresql+psycopg2://user:password@host/db"
+  ```
+  需要 SQLAlchemy + psycopg2；SQLite 与 PostgreSQL 使用相同表结构。
+- 工具菜单增加“更新 OSHA/NIOSH OEL 数据…”动作，调用同一同步函数。
+- 注意：OSHA 页面的 ACGIH TLV 列是 ACGIH 链接/访问提示，不是数值；数值型 ACGIH TLV 使用单独的 `acgih_2024.json`。

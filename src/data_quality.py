@@ -254,6 +254,24 @@ def validate_un_tdg() -> Dict[str, Any]:
     return {"source": "un_tdg_2013_zh.json", "rows": len(rows), "issues": issues, "ok": not issues}
 
 
+def validate_osha_sqlite() -> Dict[str, Any]:
+    path = DB / "oel_osha_annotated.sqlite3"
+    if not path.exists():
+        return {"source": "oel_osha_annotated.sqlite3", "rows": 0, "issues": ["缺少 OSHA 数据"], "ok": False}
+    import sqlite3
+    try:
+        conn = sqlite3.connect(str(path))
+        raw = conn.execute("SELECT COUNT(*) FROM osha_raw").fetchone()[0]
+        limits = conn.execute("SELECT COUNT(*) FROM oel_limits").fetchone()[0]
+        conn.close()
+    except Exception as exc:
+        return {"source": "oel_osha_annotated.sqlite3", "rows": 0, "issues": [f"SQLite 读取失败: {exc}"], "ok": False}
+    issues: List[str] = []
+    if raw == 0 or limits == 0:
+        issues.append("OSHA 数据为空")
+    return {"source": "oel_osha_annotated.sqlite3", "rows": raw, "limits": limits, "issues": issues, "ok": not issues}
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
@@ -266,6 +284,7 @@ def summary() -> Dict[str, Any]:
         "dnel": validate_dnel(),
         "acgih": validate_acgih(),
         "un_tdg": validate_un_tdg(),
+        "osha_sqlite": validate_osha_sqlite(),
     }
     return {
         "checks": checks,
@@ -288,6 +307,7 @@ def summary_text() -> str:
     lines.append(f"- DNEL 数据：{c.get('dnel', {}).get('rows', 0)} 行（含数值 {c.get('dnel', {}).get('with_value', 0)} 行）")
     lines.append(f"- ACGIH TLV 数据：{c.get('acgih', {}).get('rows', 0)} 行")
     lines.append(f"- UN 危险货物表：{c.get('un_tdg', {}).get('rows', 0)} 行")
+    lines.append(f"- OSHA Annotated PELs：{c.get('osha_sqlite', {}).get('rows', 0)} 行 / {c.get('osha_sqlite', {}).get('limits', 0)} 限值")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)

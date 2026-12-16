@@ -158,6 +158,7 @@ class MSDSMainWindow(QMainWindow):
         tools_menu.addAction("混合物试验数据", self._show_physical_test_data)
         tools_menu.addAction("SDS一致性检查", self._show_consistency_check)
         tools_menu.addAction("数据质量检查", self._show_data_quality)
+        tools_menu.addAction("更新 OSHA/NIOSH OEL 数据…", self._update_osha_oel)
 
     def _new_file(self):
         self.load_form_data({
@@ -1257,6 +1258,24 @@ class MSDSMainWindow(QMainWindow):
             QMessageBox.information(self, "SDS一致性检查", report.summary_text())
         except Exception as e:
             QMessageBox.critical(self, "错误", f"SDS一致性检查失败：{e}")
+
+    def _update_osha_oel(self):
+        try:
+            from src.osha_oel_sync import sync
+            from src.oel_osha_store import clear_cache
+            summary = sync()
+            clear_cache()
+            tables = summary.get("tables") or {}
+            QMessageBox.information(
+                self, "OSHA/NIOSH OEL 更新",
+                "已抓取 OSHA Annotated PELs Z-1/Z-2/Z-3。\n"
+                f"Z-1: {tables.get('Z-1', {}).get('raw', 0)} 行; "
+                f"Z-2: {tables.get('Z-2', {}).get('raw', 0)} 行; "
+                f"Z-3: {tables.get('Z-3', {}).get('raw', 0)} 行。\n"
+                "已写入 local SQLite，重新检索后生效。",
+            )
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"更新 OSHA/NIOSH OEL 失败：{e}")
 
     def _show_data_quality(self):
         try:
