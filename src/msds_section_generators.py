@@ -270,6 +270,7 @@ def generate_section8(
     biological_limit: Optional[str] = None,
     monitoring: Optional[str] = None,
     p_codes: Optional[List[str]] = None,
+    exposure_controls: Optional[Dict[str, str]] = None,
 ) -> Dict[str, str]:
     """第八部分 - 接触控制和个体防护。输入：职业接触限值、生物限值、监测方法、P代码（个体防护）。"""
     oel_str = "见 GBZ 2.1 或 ACGIH。暂无数据时以工程控制与个体防护为主。" if not oel else str(oel)
@@ -278,7 +279,7 @@ def generate_section8(
     special_p = _filter_p_codes_for_section8_field(p_list, "特殊条件下的特殊防护措施")
     resp_text = format_p_statements_text_only(resp_p) if resp_p else ""
     special_text = format_p_statements_text_only(special_p) if special_p else ""
-    return {
+    out = {
         "工程控制": "生产过程密闭，局部排风。提供安全淋浴和洗眼设备。",
         "职业接触限值": oel_str,
         "个体防护设备": "防毒面具、防护眼镜、防护服、防护手套等。参见下方分类。",
@@ -288,6 +289,9 @@ def generate_section8(
         "皮肤和身体防护": "穿防毒物渗透工作服。",
         "特殊条件下的特殊防护措施": "高浓度或密闭空间作业须使用自给式呼吸器。" + (" " + special_text if special_text else ""),
     }
+    if exposure_controls:
+        out.update({k: v for k, v in exposure_controls.items() if v})
+    return out
 
 
 def generate_section10(
@@ -558,7 +562,14 @@ def generate_full_msds_from_ingredients(
             out[7] = generate_section7(ingredients, effective_p, physical_chemical)
     else:
         out[7] = generate_section7(ingredients, effective_p, physical_chemical)
-    out[8] = generate_section8(ingredients, None, None, None, effective_p)
+    controls = None
+    if assessment is not None:
+        try:
+            from src.exposure_controls import recommend_exposure_controls
+            controls = recommend_exposure_controls(assessment)
+        except Exception:
+            controls = None
+    out[8] = generate_section8(ingredients, None, None, None, effective_p, exposure_controls=controls)
     oel_rows = retrieval_data.get("oel_rows") or []
     if oel_rows:
         oel_val = "\n".join(

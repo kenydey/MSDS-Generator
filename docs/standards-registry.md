@@ -72,6 +72,9 @@
 - 审核/签核持久化：`src/msds_database.py`、`src/assessment_review.py`
 - SDS 跨章节一致性校验：`src/sds_consistency.py`、`src/msds_export_validator.py`
 - 审核中心/版本差异：`src/review_center.py`、`gui_pyside6/dialogs/review_center_dialog.py`
+- 外部运输方式规则表：`src/transport_modal_data.py`、`chemical_database/transport_modes/<mode>.json`
+- 暴露控制建议：`src/exposure_controls.py`、`src/msds_section_generators.py`
+- DNEL/PNEC 暴露数据：`src/exposure_data.py`
 - 旧接口适配：`src/classification/service.py`、`src/ghs_regulation_engine.py`
 - 第 8 部分 OEL：`src/oel_service.py`（GBZ/EH40 多来源，不计算混合物加权）
 - 第 14 部分运输：`src/transport_service.py`（GB 12268 变体 + GB 6944 基础规则）

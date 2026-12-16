@@ -129,12 +129,28 @@ def validate_oel() -> Dict[str, Any]:
     return {"source": "oel_gbz2_2019/oel_eh40", "counts": counts, "issues": issues, "ok": not issues}
 
 
+def validate_transport_modes() -> Dict[str, Any]:
+    """检查可选的外部运输方式规则表。缺少授权表不算错误。"""
+    from src.transport_modal_data import load_mode_table
+    counts: Dict[str, str] = {}
+    for mode in ("road", "rail", "sea", "air"):
+        table = load_mode_table(mode)
+        counts[mode] = f"{table.get('status')}/{len(table.get('rows') or [])} rows"
+    return {
+        "source": "chemical_database/transport_modes/*.json",
+        "modes": counts,
+        "issues": [],
+        "ok": True,
+    }
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
         "gb6944": validate_gb6944(),
         "hp": validate_hp_texts(),
         "oel": validate_oel(),
+        "transport_modes": validate_transport_modes(),
     }
     return {
         "checks": checks,
@@ -151,6 +167,7 @@ def summary_text() -> str:
     lines.append(f"- GB6944：{c['gb6944'].get('precedence_rows', 0)} 行 × {c['gb6944'].get('precedence_cols', 0)} 列")
     lines.append(f"- H/P：H {c['hp'].get('h_count', 0)} / P {c['hp'].get('p_count', 0)}")
     lines.append(f"- OEL：{c['oel'].get('counts', {})}")
+    lines.append(f"- 运输方式规则表：{c.get('transport_modes', {}).get('modes', {})}")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)

@@ -13,6 +13,9 @@ from src.classification.models import MixtureAssessment
 from src.transport_data_fetcher import _safe_float, parse_temperature_to_c
 from src.transport_database import find_entry_by_name, get_entries, get_entry, normalize_un
 from src.transport_regulations_mapper import IATA_TABLE, IMDG_TABLE, labels_from_classes
+from src.transport_modal_data import (
+    describe_mode_record, load_mode_table, lookup_mode_record,
+)
 
 
 def _component_fp_bp(per_ingredient_data: Optional[Sequence[Dict[str, Any]]]) -> Tuple[Optional[float], Optional[float]]:
@@ -501,6 +504,8 @@ def build_transport_info(
 
     iata = ""
     imdg = ""
+    modal_table = load_mode_table(mode_key)
+    modal_record = None
     if un_no:
         key = un_no
         pg_key = (pg or "").upper()
@@ -510,6 +515,17 @@ def build_transport_info(
         imdg_rec = IMDG_TABLE.get(key)
         if imdg_rec:
             imdg = f"EmS: {imdg_rec.get('EmS','—')}"
+        modal_record = lookup_mode_record(
+            mode_key, un_no, pg=pg, name=pref_name, state=state8,
+        )
+        modal_desc = describe_mode_record(modal_record or {})
+        if modal_record and modal_desc:
+            if mode_key == "air":
+                iata = modal_desc
+            elif mode_key == "sea":
+                imdg = modal_desc
+            else:
+                basis.append(f"{modal_table.get('authority') or mode_label} 规则：{modal_desc}")
     if mode_key == "air" and not iata:
         status = "provisional" if status == "confirmed" else status
         assumptions.append("空运 IATA 包装说明未完整收录，需按现行 IATA 规则核对")
@@ -545,6 +561,12 @@ def build_transport_info(
             "本结果基于当前成分数据，缺少混合物实测/运输数据时不得作为最终运输文件。"
         ),
         "规则版本": "GB 12268-2025 / GB 6944-2025",
+        "运输方式规则版本": (
+            f"{modal_table.get('authority') or mode_label} {modal_table.get('version') or ''}".strip()
+            if modal_table.get("status") != "missing"
+            else "未内置（仅 GB 12268/GB 6944 基础信息）"
+        ),
+        "运输方式规则状态": str(modal_table.get("status") or "missing"),
         "规则完整性": (
             "GB 12268/GB 6944 全量" if mode_key in ("road", "rail")
             else "GB 12268/GB 6944 全量；IATA/IMDG/JT/T 617 尚未完整收录，需按现行版本核对"

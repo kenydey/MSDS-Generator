@@ -1,0 +1,31 @@
+# -*- coding: utf-8 -*-
+"""外部运输方式规则表导入测试。"""
+
+import json
+
+from src.transport_modal_data import (
+    describe_mode_record, load_mode_table, lookup_mode_record, mode_table_status,
+)
+
+
+def test_mode_table_missing_is_reported_not_fabricated(tmp_path):
+    assert mode_table_status("air", base_dir=tmp_path) == "missing"
+    assert load_mode_table("air", base_dir=tmp_path)["rows"] == []
+    assert lookup_mode_record("air", "1993", base_dir=tmp_path) is None
+
+
+def test_mode_table_loader_and_lookup(tmp_path):
+    (tmp_path / "air.json").write_text(json.dumps({
+        "mode": "air", "authority": "IATA DGR", "version": "2026", "status": "complete",
+        "rows": [{
+            "un": "1993", "pg": "II", "psn": "FLAMMABLE LIQUID, N.O.S.",
+            "packing_instruction": "353/364", "special_provisions": "A3",
+            "limited_quantity": "1 L", "source_page": "123",
+        }],
+    }, ensure_ascii=False), encoding="utf-8")
+    table = load_mode_table("air", base_dir=tmp_path)
+    assert table["status"] == "complete"
+    rec = lookup_mode_record("air", "UN 1993", pg="II", base_dir=tmp_path)
+    assert rec and rec["packing_instruction"] == "353/364"
+    text = describe_mode_record(rec)
+    assert "包装说明" in text and "1 L" in text
