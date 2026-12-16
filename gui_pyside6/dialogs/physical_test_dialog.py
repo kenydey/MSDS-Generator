@@ -150,6 +150,20 @@ class PhysicalTestDialog(QDialog):
         g.addRow("急性水生 EC50", self._line("mixture_ec50_acute", "例如 0.5 mg/L"))
         g.addRow("慢性水生 NOEC", self._line("mixture_noec_chronic", "例如 0.2 mg/L"))
 
+        g = add_group("皮肤 / 眼试验")
+        g.addRow("皮肤腐蚀类别", self._combo("mixture_skin_corr_category", [
+            ("未填", ""), ("1A", "1A"), ("1B", "1B"), ("1C", "1C"),
+        ]))
+        g.addRow("皮肤刺激类别", self._combo("mixture_skin_irrit_category", [
+            ("未填", ""), ("类别 2", "2"),
+        ]))
+        g.addRow("眼损伤类别", self._combo("mixture_eye_dam_category", [
+            ("未填", ""), ("类别 1", "1"),
+        ]))
+        g.addRow("眼刺激类别", self._combo("mixture_eye_irrit_category", [
+            ("未填", ""), ("类别 2", "2"),
+        ]))
+
         g = add_group("数据来源与证据链")
         g.addRow("数据来源", self._line("source", "例如 混合物试验报告/实验室"))
         g.addRow("试验方法/标准", self._line("method", "例如 GB/T 21622"))

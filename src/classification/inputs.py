@@ -34,6 +34,8 @@ PHYSICAL_PROPERTY_KEYS = (
     # 混合物毒理/生态实测端点（优先于成分加和）
     "mixture_ld50_oral", "mixture_ld50_dermal", "mixture_lc50_inhalation",
     "mixture_inhalation_form", "mixture_ec50_acute", "mixture_noec_chronic",
+    "mixture_skin_corr_category", "mixture_skin_irrit_category",
+    "mixture_eye_dam_category", "mixture_eye_irrit_category",
     # 数据来源/证据元信息（不参与判定，但保留在 MixtureAssessment 中供审核）
     "source", "method", "test_date", "notes", "report_id", "laboratory", "attachment_path",
 )

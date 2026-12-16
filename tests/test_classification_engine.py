@@ -459,3 +459,14 @@ def test_mixture_measured_acute_and_ecotox_override_additivity():
     assert a.acute_toxicity["oral"]["mixture_test"] is True
     assert any(h.hazard_key == "aquatic_acute" and h.category == "1" for h in a.hazards)
     assert any(h.hazard_key == "aquatic_chronic" and h.category == "2" for h in a.hazards)
+
+
+def test_mixture_skin_eye_test_data_overrides_component_additivity():
+    a = _assess(
+        _component(classifications=["Skin Corr. 1B"], h_codes=["H314"]),
+        props={"mixture_skin_corr_category": "1A", "source": "试验报告"},
+    )
+    corr = [h for h in a.hazards if h.hazard_key == "skin_corr"]
+    assert corr and corr[0].category == "1A" and corr[0].confidence == "observed"
+    assert any(h.hazard_key == "eye_dam" and h.category == "1" for h in a.hazards)
+    assert any("混合物实测" in b for h in corr for b in h.basis)

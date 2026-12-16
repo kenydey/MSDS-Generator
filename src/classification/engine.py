@@ -602,7 +602,11 @@ def _assess_acute(
     return results, detail
 
 
-def _assess_skin_eye(components: List[ComponentProfile]) -> List[HazardResult]:
+def _assess_skin_eye(
+    components: List[ComponentProfile],
+    mixture_properties: Optional[Dict[str, Any]] = None,
+) -> List[HazardResult]:
+    props = mixture_properties if isinstance(mixture_properties, dict) else {}
     skin_corr = 0.0
     skin_irrit = 0.0
     eye_dam = 0.0
@@ -649,6 +653,32 @@ def _assess_skin_eye(components: List[ComponentProfile]) -> List[HazardResult]:
             "eye_irrit", "Eye Irrit. 2", "2", ["H319"],
             [f"GB 30000.20：10×(皮肤腐蚀+眼损伤) + 眼刺激 = {10.0 * eye_source + eye_irrit:.2f}% ≥ 10%"],
             [{"skin_corr_percent": skin_corr, "eye_dam_percent": eye_dam, "eye_irrit_percent": eye_irrit}],
+        ))
+    # 混合物皮肤/眼试验数据优先于成分加和结果。
+    direct = {
+        "skin_corr": (str(props.get("mixture_skin_corr_category") or "").strip().upper(), "Skin Corr.", "H314"),
+        "skin_irrit": (str(props.get("mixture_skin_irrit_category") or "").strip().upper(), "Skin Irrit.", "H315"),
+        "eye_dam": (str(props.get("mixture_eye_dam_category") or "").strip().upper(), "Eye Dam.", "H318"),
+        "eye_irrit": (str(props.get("mixture_eye_irrit_category") or "").strip().upper(), "Eye Irrit.", "H319"),
+    }
+    if direct["skin_corr"][0] and not direct["eye_dam"][0]:
+        # 皮肤腐蚀类别 1 本身也满足严重眼损伤的判断。
+        direct["eye_dam"] = ("1", "Eye Dam.", "H318")
+    valid_cats = {
+        "skin_corr": ("1", "1A", "1B", "1C"),
+        "skin_irrit": ("2",),
+        "eye_dam": ("1",),
+        "eye_irrit": ("2",),
+    }
+    for key, (cat, prefix, h) in direct.items():
+        if not cat or cat not in valid_cats[key]:
+            continue
+        out = [x for x in out if x.hazard_key != key]
+        out.append(_hazard_result(
+            key, f"{prefix} {cat}", cat, [h],
+            [f"混合物实测/试验判定：{prefix} {cat}"],
+            [{"mixture_test": True, "category": cat}],
+            confidence="observed",
         ))
     return out
 
@@ -1311,7 +1341,7 @@ def assess_mixture(
         acute_results, acute_detail = _assess_acute(components, warnings, mixture_properties)
         assessment.acute_toxicity = acute_detail
         assessment.hazards.extend(acute_results)
-        assessment.hazards.extend(_assess_skin_eye(components))
+        assessment.hazards.extend(_assess_skin_eye(components, mixture_properties))
         assessment.hazards.extend(_assess_cmr(components))
         assessment.hazards.extend(_assess_stot_sens_asp(components, mixture_properties))
         aquatic_results, eco_detail = _assess_aquatic(components, warnings, mixture_properties)
