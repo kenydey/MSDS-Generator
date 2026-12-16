@@ -75,6 +75,8 @@
 - 外部运输方式规则表：`src/transport_modal_data.py`、`chemical_database/transport_modes/<mode>.json`
 - 暴露控制建议：`src/exposure_controls.py`、`src/msds_section_generators.py`
 - DNEL/PNEC 暴露数据：`src/exposure_data.py`
+- 公开 OEL 交叉数据：`src/oel_crosswalk.py`、`chemical_database/oel_crosswalk_2026.json`
+- 外部数据来源与导入说明：`docs/data-sources.md`
 - 旧接口适配：`src/classification/service.py`、`src/ghs_regulation_engine.py`
 - 第 8 部分 OEL：`src/oel_service.py`（GBZ/EH40 多来源，不计算混合物加权）
 - 第 14 部分运输：`src/transport_service.py`（GB 12268 变体 + GB 6944 基础规则）

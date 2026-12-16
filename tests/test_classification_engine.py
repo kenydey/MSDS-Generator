@@ -404,8 +404,11 @@ def test_oel_all_local_sources_are_listed_without_mixture_weighting():
         }],
         use_pubchem=False,
     )
-    assert {r["标准来源"] for r in rows} == {"GBZ 2.1-2019", "EH40 (UK)"}
-    assert {r["区域"] for r in rows} == {"中国", "英国"}
+    sources = {r["标准来源"] for r in rows}
+    assert {"GBZ 2.1-2019", "EH40 (UK)"} <= sources
+    assert "OSHA PEL" in sources  # 公开跨标准补充数据
+    regions = {r["区域"] for r in rows}
+    assert {"中国", "英国", "美国"} <= regions
     uk = build_oel_rows(
         [{"chinese_name": "氨", "cas_number": "7664-41-7"}],
         [{

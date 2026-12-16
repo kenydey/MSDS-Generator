@@ -80,6 +80,18 @@ def build_oel_rows(
                 chosen = fetch_pubchem_oel(cas or name, name) or []
             except Exception:
                 chosen = []
+        # 本地公开跨标准补充数据：OSHA/NIOSH/ACGIH/EH40/EU。
+        try:
+            from src.oel_crosswalk import rows_for_component
+            crosswalk_rows = rows_for_component(cas, name)
+            known_sources = {str(r.get("标准来源") or "").strip().upper() for r in chosen if isinstance(r, dict)}
+            for cr in crosswalk_rows:
+                src_key = str(cr.get("标准来源") or "").strip().upper()
+                if src_key and src_key not in known_sources:
+                    chosen.append(cr)
+                    known_sources.add(src_key)
+        except Exception:
+            pass
 
         if not chosen:
             rows.append({
@@ -115,7 +127,7 @@ def build_oel_rows(
                 source = "PubChem/国外限值"
             r["标准来源"] = source
             r["区域"] = _region_for_source(source)
-            r["标准版本"] = _version_for_source(source)
+            r["标准版本"] = str(r.get("标准版本") or _version_for_source(source))
             if region and r["区域"] and r["区域"] != region:
                 continue
             r["类型"] = str(r.get("类型") or "")
