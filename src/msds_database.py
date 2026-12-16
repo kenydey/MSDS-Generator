@@ -34,6 +34,8 @@ def _default_record() -> Dict[str, Any]:
         "production_date": "",
         "production_batch": "",
         "physical_test_data": {},
+        "assessment_snapshot": {},
+        "review_approval": {},
         "status": "draft",
         "workflow_log": [],
     }
@@ -107,6 +109,10 @@ def _normalize_record(rec: Dict[str, Any]) -> Dict[str, Any]:
     out["production_batch"] = str(rec.get("production_batch") or "").strip()
     phys = rec.get("physical_test_data")
     out["physical_test_data"] = dict(phys) if isinstance(phys, dict) else {}
+    snapshot = rec.get("assessment_snapshot")
+    out["assessment_snapshot"] = dict(snapshot) if isinstance(snapshot, dict) else {}
+    approval = rec.get("review_approval")
+    out["review_approval"] = dict(approval) if isinstance(approval, dict) else {}
     ingredients = rec.get("ingredients")
     if isinstance(ingredients, list):
         out["ingredients"] = list(ingredients)
@@ -134,6 +140,8 @@ def record_to_form_data(rec: Dict[str, Any]) -> Dict[str, Any]:
         "production_date": rec.get("production_date") or "",
         "production_batch": rec.get("production_batch") or "",
         "physical_test_data": rec.get("physical_test_data") or {},
+        "assessment_snapshot": rec.get("assessment_snapshot") or {},
+        "review_approval": rec.get("review_approval") or {},
     }
 
 
@@ -158,6 +166,8 @@ def form_data_to_record(form_data: Dict[str, Any]) -> Dict[str, Any]:
         "production_date": form_data.get("production_date") or "",
         "production_batch": form_data.get("production_batch") or "",
         "physical_test_data": form_data.get("physical_test_data") or {},
+        "assessment_snapshot": form_data.get("assessment_snapshot") or {},
+        "review_approval": form_data.get("review_approval") or {},
     })
 
 

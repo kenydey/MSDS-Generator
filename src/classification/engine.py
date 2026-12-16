@@ -436,9 +436,33 @@ def _category_ate(route: str, form: str, category: str) -> Optional[float]:
     return None
 
 
+def _mixture_acute_endpoints(
+    mixture_properties: Optional[Dict[str, Any]],
+    warnings: List[str],
+) -> List[Dict[str, Any]]:
+    """读取混合物实测急性毒性端点；存在时优先于成分加和。"""
+    props = mixture_properties if isinstance(mixture_properties, dict) else {}
+    raw: Dict[str, Any] = {}
+    if props.get("mixture_ld50_oral") not in (None, ""):
+        raw["ld50_oral"] = props.get("mixture_ld50_oral")
+    if props.get("mixture_ld50_dermal") not in (None, ""):
+        raw["ld50_dermal"] = props.get("mixture_ld50_dermal")
+    if props.get("mixture_lc50_inhalation") not in (None, ""):
+        val = str(props.get("mixture_lc50_inhalation"))
+        form = str(props.get("mixture_inhalation_form") or "").strip().lower()
+        if form and not any(k in val.lower() for k in ("gas", "vapor", "dust", "mist", "气体", "蒸气", "粉尘", "烟雾")):
+            val += f" {form}"
+        raw["lc50_inhalation"] = val
+    if not raw:
+        return []
+    state = str(props.get("mixture_physical_state") or "").strip().lower()
+    return _parse_acute_endpoints(raw, state, warnings)
+
+
 def _assess_acute(
     components: List[ComponentProfile],
     warnings: List[str],
+    mixture_properties: Optional[Dict[str, Any]] = None,
 ) -> Tuple[List[HazardResult], Dict[str, Any]]:
     results: List[HazardResult] = []
     detail: Dict[str, Any] = {
@@ -447,7 +471,52 @@ def _assess_acute(
         "inhalation": {"gas": None, "vapor": None, "dust_mist": None},
     }
 
+    mixture_endpoints = _mixture_acute_endpoints(mixture_properties, warnings)
+
     def _evaluate(route: str, form: str = "") -> None:
+        # 混合物实测终点优先；有实测值时不再用成分加和覆盖。
+        mix_ep = None
+        for ep in mixture_endpoints:
+            if ep.get("route") != route:
+                continue
+            if route == "inhalation" and ep.get("form") != form:
+                continue
+            mix_ep = ep
+            break
+        if mix_ep is not None:
+            ate = float(mix_ep.get("value") or 0)
+            category = acute_category_from_ate(ate, route, form)
+            h = acute_h_from_category(route, category) if category else ""
+            if category and h:
+                route_label = {"oral": "经口", "dermal": "经皮", "inhalation": "吸入"}[route]
+                if route == "inhalation":
+                    route_label += f"（{ {'gas':'气体','vapor':'蒸气','dust_mist':'粉尘/烟雾'}.get(form, form) }）"
+                unit = mix_ep.get("unit") or ("mg/L" if route == "inhalation" else "mg/kg")
+                results.append(_hazard_result(
+                    "acute", f"Acute Tox. {category}", category, [h],
+                    [f"混合物实测 {route_label} 终点 {ate:g} {unit} → Acute Tox. {category}"],
+                    [{"mixture_test": True, "ate": ate, "unit": unit, "source": mix_ep.get("source") or "mixture_test"}],
+                    route=route, form=form, confidence="observed",
+                    notes=["分类依据为混合物实测终点，不使用成分加和"],
+                ))
+                info = {
+                    "ate": ate,
+                    "unit": unit,
+                    "classification": f"Acute Tox. {category}",
+                    "category": category,
+                    "h_code": h,
+                    "route": route,
+                    "form": form,
+                    "mixture_test": True,
+                    "contributions": [{"source": mix_ep.get("source") or "mixture_test"}],
+                }
+                if route == "inhalation":
+                    detail["inhalation"][form] = info
+                else:
+                    detail[route] = info
+            else:
+                warnings.append(f"混合物实测 {route}/{form or ''} 终点未落入 ATE 1–4 阈值，未用于分类")
+            return
         sum_ci_atei = 0.0
         contributions: List[Dict[str, Any]] = []
         unit = "mg/kg"
@@ -729,7 +798,30 @@ def _assess_stot_sens_asp(components: List[ComponentProfile], mixture_properties
     return out
 
 
-def _assess_aquatic(components: List[ComponentProfile], warnings: List[str]) -> Tuple[List[HazardResult], Dict[str, Any]]:
+def _assess_aquatic(
+    components: List[ComponentProfile],
+    warnings: List[str],
+    mixture_properties: Optional[Dict[str, Any]] = None,
+) -> Tuple[List[HazardResult], Dict[str, Any]]:
+    props = mixture_properties if isinstance(mixture_properties, dict) else {}
+    direct_acute = ""
+    direct_chronic = ""
+    for key, target in (("mixture_ec50_acute", "acute"), ("mixture_noec_chronic", "chronic")):
+        value = props.get(key)
+        if value in (None, ""):
+            continue
+        num, unit = _parse_number_unit(value, "mg/L")
+        if num is None or unit != "mg/L":
+            warnings.append(f"混合物 {key} 单位不是 mg/L，未用于分类")
+            continue
+        if target == "acute":
+            direct_acute = "1" if num <= 1 else "2" if num <= 10 else "3" if num <= 100 else ""
+            if direct_acute:
+                warnings.append(f"混合物水生急性类别由实测终点 {num:g} mg/L 推导")
+        else:
+            direct_chronic = "1" if num <= 0.1 else "2" if num <= 1 else "3" if num <= 10 else "4" if num <= 100 else ""
+            if direct_chronic:
+                warnings.append(f"混合物水生慢性类别由实测 NOEC {num:g} mg/L 推导")
     acute = {"1": 0.0, "2": 0.0, "3": 0.0}
     chronic = {"1": 0.0, "2": 0.0, "3": 0.0, "4": 0.0}
     m_used = False
@@ -785,6 +877,27 @@ def _assess_aquatic(components: List[ComponentProfile], warnings: List[str]) -> 
                                   ["GB 30000.28：100×Σ(C1×M)+10×ΣC2+ΣC3 ≥ 25%"], [{"sums": chronic}],
                                   confidence="derived"))
     detail["chronic"].update({"w2": chronic_2, "w3": chronic_3})
+    # 混合物实测生态数据优先于成分加和结果。
+    if direct_acute:
+        out = [h for h in out if h.hazard_key != "aquatic_acute"]
+        h = {"1": "H400", "2": "H401", "3": "H402"}[direct_acute]
+        out.append(_hazard_result(
+            "aquatic_acute", f"Aquatic Acute {direct_acute}", direct_acute, [h],
+            [f"混合物实测急性水生毒性终点判定为类别 {direct_acute}"],
+            [{"mixture_test": True, "category": direct_acute}],
+            confidence="observed",
+        ))
+        detail["acute"]["mixture_test"] = direct_acute
+    if direct_chronic:
+        out = [h for h in out if h.hazard_key != "aquatic_chronic"]
+        h = {"1": "H410", "2": "H411", "3": "H412", "4": "H413"}[direct_chronic]
+        out.append(_hazard_result(
+            "aquatic_chronic", f"Aquatic Chronic {direct_chronic}", direct_chronic, [h],
+            [f"混合物实测慢性水生毒性终点判定为类别 {direct_chronic}"],
+            [{"mixture_test": True, "category": direct_chronic}],
+            confidence="observed",
+        ))
+        detail["chronic"]["mixture_test"] = direct_chronic
     detail["components"] = [
         {
             "name": c.chinese_name or c.english_name or c.cas,
@@ -1195,13 +1308,13 @@ def assess_mixture(
         assessment.input_valid = False
 
     if components:
-        acute_results, acute_detail = _assess_acute(components, warnings)
+        acute_results, acute_detail = _assess_acute(components, warnings, mixture_properties)
         assessment.acute_toxicity = acute_detail
         assessment.hazards.extend(acute_results)
         assessment.hazards.extend(_assess_skin_eye(components))
         assessment.hazards.extend(_assess_cmr(components))
         assessment.hazards.extend(_assess_stot_sens_asp(components, mixture_properties))
-        aquatic_results, eco_detail = _assess_aquatic(components, warnings)
+        aquatic_results, eco_detail = _assess_aquatic(components, warnings, mixture_properties)
         assessment.hazards.extend(aquatic_results)
         assessment.ecotoxicity = eco_detail
         assessment.hazards.extend(_assess_physical(components, mixture_properties, warnings))

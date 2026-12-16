@@ -38,7 +38,7 @@ class PhysicalTestDialog(QDialog):
         parent: Optional[QWidget] = None,
     ):
         super().__init__(parent)
-        self.setWindowTitle("混合物物理试验数据")
+        self.setWindowTitle("混合物试验数据（物理/毒理/生态）")
         self.resize(760, 760)
         self._data = dict(data or {})
         self._widgets: Dict[str, QWidget] = {}
@@ -68,12 +68,12 @@ class PhysicalTestDialog(QDialog):
 
     def _build_ui(self) -> None:
         main = QVBoxLayout(self)
-        title = QLabel("混合物物理试验/实测数据")
+        title = QLabel("混合物物理、毒理与生态试验数据")
         title.setStyleSheet("font-weight: bold; font-size: 12pt;")
         main.addWidget(title)
         hint = QLabel(
             "仅填写有试验或实测依据的项目；未填写不会被自动推断为“无危害”。"
-            "闪点/初沸点也可从第 9 节读取，但本页填写值优先。"
+            "混合物实测毒理/生态端点会优先于成分加和结果；闪点/初沸点也可从第 9 节读取，但本页填写值优先。"
         )
         hint.setWordWrap(True)
         hint.setStyleSheet("color: #64748b;")
@@ -140,10 +140,23 @@ class PhysicalTestDialog(QDialog):
         ]))
         g.addRow("可能腐蚀金属", self._check("corrosive_to_metals"))
 
-        g = add_group("数据来源与备注")
+        g = add_group("混合物急性毒理 / 生态毒性实测")
+        g.addRow("经口 LD50", self._line("mixture_ld50_oral", "例如 300 mg/kg"))
+        g.addRow("经皮 LD50", self._line("mixture_ld50_dermal", "例如 1000 mg/kg"))
+        g.addRow("吸入 LC50", self._line("mixture_lc50_inhalation", "例如 500 ppmV 或 2 mg/L"))
+        g.addRow("吸入形态", self._combo("mixture_inhalation_form", [
+            ("未填", ""), ("气体", "gas"), ("蒸气", "vapor"), ("粉尘/烟雾", "dust_mist"),
+        ]))
+        g.addRow("急性水生 EC50", self._line("mixture_ec50_acute", "例如 0.5 mg/L"))
+        g.addRow("慢性水生 NOEC", self._line("mixture_noec_chronic", "例如 0.2 mg/L"))
+
+        g = add_group("数据来源与证据链")
         g.addRow("数据来源", self._line("source", "例如 混合物试验报告/实验室"))
         g.addRow("试验方法/标准", self._line("method", "例如 GB/T 21622"))
         g.addRow("试验日期", self._line("test_date", "YYYY-MM-DD；可选"))
+        g.addRow("试验报告编号", self._line("report_id", "报告编号；可选"))
+        g.addRow("实验室", self._line("laboratory", "实验室/检测机构；可选"))
+        g.addRow("附件/报告路径", self._line("attachment_path", "本地 PDF/报告路径；可选"))
         g.addRow("备注", self._line("notes", "可选"))
 
         scroll.setWidget(content)

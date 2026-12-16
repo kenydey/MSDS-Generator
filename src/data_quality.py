@@ -1,0 +1,162 @@
+# -*- coding: utf-8 -*-
+"""本地标准数据表质量检查。
+
+所有检查只读 chemical_database 下的 JSON，不修改数据，不访问网络。
+用于升级、导入或打包前的常规回归。
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Dict, List
+
+BASE = Path(__file__).resolve().parent.parent
+DB = BASE / "chemical_database"
+
+
+def _load(name: str) -> Any:
+    path = DB / name
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def validate_gb12268() -> Dict[str, Any]:
+    data = _load("gb12268_2025.json") or {}
+    rows = data.get("rows") or []
+    entries = data.get("entries") or {}
+    un_set = {str(r.get("un") or "") for r in rows if isinstance(r, dict)}
+    un_set.discard("")
+    groups: Dict[tuple, int] = {}
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        key = (str(r.get("un") or ""), str(r.get("pg") or "").upper())
+        groups[key] = groups.get(key, 0) + 1
+    same_pg_variants = sum(1 for n in groups.values() if n > 1)
+    issues: List[str] = []
+    if not rows:
+        issues.append("GB12268 rows 为空")
+    if len(un_set) < 2000:
+        issues.append(f"GB12268 唯一 UN 数量异常：{len(un_set)}")
+    if not entries:
+        issues.append("GB12268 entries 兼容视图为空")
+    for r in rows[:]:
+        if not isinstance(r, dict):
+            issues.append("GB12268 存在非对象行")
+            break
+        if not r.get("un") or not r.get("name_cn"):
+            issues.append(f"GB12268 存在缺少 UN/中文名的行：{r.get('un')}")
+            break
+        if not r.get("class"):
+            issues.append(f"GB12268 UN {r.get('un')} 缺少类别")
+            break
+    return {
+        "source": "gb12268_2025.json",
+        "rows": len(rows),
+        "unique_un": len(un_set),
+        "entries": len(entries),
+        "same_pg_variant_groups": same_pg_variants,
+        "issues": issues,
+        "ok": not issues,
+    }
+
+
+def validate_gb6944() -> Dict[str, Any]:
+    data = _load("gb6944_2025.json") or {}
+    prec = data.get("precedence") or {}
+    matrix = prec.get("matrix") or {}
+    rows = matrix.get("rows") or []
+    cols = matrix.get("columns") or []
+    issues: List[str] = []
+    if not prec.get("table_html"):
+        issues.append("GB6944 缺少 precedence.table_html")
+    if not rows or not cols:
+        issues.append("GB6944 precedence.matrix 缺少行/列")
+    else:
+        if len(cols) != 15:
+            issues.append(f"GB6944 precedence 列数异常：{len(cols)}")
+        for r in rows:
+            if len(r.get("values") or []) != len(cols):
+                issues.append(f"GB6944 precedence 行 {r.get('class')}/{r.get('pg')} 列数不匹配")
+                break
+    return {
+        "source": "gb6944_2025.json",
+        "precedence_rows": len(rows),
+        "precedence_cols": len(cols),
+        "html_present": bool(prec.get("table_html")),
+        "issues": issues,
+        "ok": not issues,
+    }
+
+
+def validate_hp_texts() -> Dict[str, Any]:
+    h = _load("hazard_statements.json") or {}
+    p = _load("precaution_statements.json") or {}
+    hs = h.get("statements") if isinstance(h, dict) else []
+    ps = p.get("statements") if isinstance(p, dict) else []
+    issues: List[str] = []
+    if not hs:
+        issues.append("hazard_statements.json 缺少 statements")
+    if not ps:
+        issues.append("precaution_statements.json 缺少 statements")
+    return {
+        "source": "hazard_statements/precaution_statements",
+        "h_count": len(hs or []),
+        "p_count": len(ps or []),
+        "issues": issues,
+        "ok": not issues,
+    }
+
+
+def validate_oel() -> Dict[str, Any]:
+    issues: List[str] = []
+    counts: Dict[str, int] = {}
+    for name in ("oel_gbz2_2019.json", "oel_eh40.json"):
+        data = _load(name)
+        rows = []
+        if isinstance(data, dict):
+            rows = data.get("rows") or data.get("records") or data.get("items") or data.get("data") or []
+        elif isinstance(data, list):
+            rows = data
+        counts[name] = len(rows or [])
+        if not rows:
+            issues.append(f"{name} 为空或格式无法识别")
+    return {"source": "oel_gbz2_2019/oel_eh40", "counts": counts, "issues": issues, "ok": not issues}
+
+
+def summary() -> Dict[str, Any]:
+    checks = {
+        "gb12268": validate_gb12268(),
+        "gb6944": validate_gb6944(),
+        "hp": validate_hp_texts(),
+        "oel": validate_oel(),
+    }
+    return {
+        "checks": checks,
+        "ok": all(c.get("ok") for c in checks.values()),
+        "issues": [issue for c in checks.values() for issue in (c.get("issues") or [])],
+    }
+
+
+def summary_text() -> str:
+    result = summary()
+    lines = ["本地标准数据质量检查：" + ("通过" if result["ok"] else "存在问题")]
+    c = result["checks"]
+    lines.append(f"- GB12268：{c['gb12268'].get('rows', 0)} 行 / {c['gb12268'].get('unique_un', 0)} UN / {c['gb12268'].get('same_pg_variant_groups', 0)} 组同 PG 变体")
+    lines.append(f"- GB6944：{c['gb6944'].get('precedence_rows', 0)} 行 × {c['gb6944'].get('precedence_cols', 0)} 列")
+    lines.append(f"- H/P：H {c['hp'].get('h_count', 0)} / P {c['hp'].get('p_count', 0)}")
+    lines.append(f"- OEL：{c['oel'].get('counts', {})}")
+    for issue in result["issues"]:
+        lines.append(f"- 问题：{issue}")
+    return "\n".join(lines)
+
+
+__all__ = [
+    "validate_gb12268", "validate_gb6944", "validate_hp_texts",
+    "validate_oel", "summary", "summary_text",
+]

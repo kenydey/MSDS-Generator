@@ -21,12 +21,36 @@ def _normalize_name(row: Dict[str, Any], component_name: str) -> Dict[str, Any]:
     return out
 
 
+def _region_for_source(source: str) -> str:
+    s = (source or "").upper()
+    if "GBZ" in s or "CHINA" in s:
+        return "中国"
+    if "EH40" in s:
+        return "英国"
+    if "ACGIH" in s or "OSHA" in s or "NIOSH" in s:
+        return "美国"
+    if "EU" in s or "EUROPEAN" in s:
+        return "欧盟"
+    if "PUBCHEM" in s or "国外" in s:
+        return "国际/国外"
+    return ""
+
+
+def _version_for_source(source: str) -> str:
+    s = source or ""
+    for token in ("GBZ 2.1-2019", "EH40", "ACGIH", "OSHA", "NIOSH"):
+        if token in s.upper() or token in s:
+            return token
+    return ""
+
+
 def build_oel_rows(
     ingredients: Sequence[Dict[str, Any]],
     prefetched: Optional[Sequence[Dict[str, Any]]] = None,
     *,
     use_pubchem: bool = True,
     include_all_sources: bool = True,
+    region: Optional[str] = None,
 ) -> List[Dict[str, str]]:
     """按配方顺序生成组分 OEL 行。
 
@@ -62,6 +86,8 @@ def build_oel_rows(
                 "组分名称": name or cas,
                 "CAS No.": cas,
                 "标准来源": "",
+                "区域": region or "",
+                "标准版本": "",
                 "类型": "",
                 "限值": "无资料",
                 "临界效应": "",
@@ -88,6 +114,10 @@ def build_oel_rows(
             elif not source:
                 source = "PubChem/国外限值"
             r["标准来源"] = source
+            r["区域"] = _region_for_source(source)
+            r["标准版本"] = _version_for_source(source)
+            if region and r["区域"] and r["区域"] != region:
+                continue
             r["类型"] = str(r.get("类型") or "")
             r["限值"] = str(r.get("限值") or "")
             r["临界效应"] = str(r.get("临界效应") or "")

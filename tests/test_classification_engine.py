@@ -405,3 +405,57 @@ def test_oel_all_local_sources_are_listed_without_mixture_weighting():
         use_pubchem=False,
     )
     assert {r["标准来源"] for r in rows} == {"GBZ 2.1-2019", "EH40 (UK)"}
+    assert {r["区域"] for r in rows} == {"中国", "英国"}
+    uk = build_oel_rows(
+        [{"chinese_name": "氨", "cas_number": "7664-41-7"}],
+        [{
+            "gbz_rows": [{"标准来源": "GBZ 2.1-2019", "类型": "PC-TWA", "限值": "20 mg/m³"}],
+            "eh40_rows": [{"标准来源": "EH40 (UK)", "类型": "TWA", "限值": "18 mg/m³"}],
+        }],
+        use_pubchem=False, region="英国",
+    )
+    assert [r["区域"] for r in uk] == ["英国"]
+
+
+def test_transport_variants_same_pg_use_name_or_state_and_mode_status():
+    from src.transport_database import select_entry
+    rec, rows, ambiguous = select_entry(
+        "2031", "II", name="硝酸，发红烟的除外，含硝酸低于65%",
+    )
+    assert rec and "低于65%" in rec["name_cn"] and not ambiguous
+    rec, rows, ambiguous = select_entry("2215", "III", state="liquid")
+    assert rec and "熔融" in rec["name_cn"] and not ambiguous
+    rec, rows, ambiguous = select_entry("2215", "III", state="solid")
+    assert rec and "熔融" not in rec["name_cn"] and not ambiguous
+    rec, rows, ambiguous = select_entry("2031", "II", name="硝酸")
+    assert rec is None and ambiguous
+
+    from src.transport_service import build_transport_info
+    a = _assess(_component("Ethanol", "64-17-5", 100.0, ["Flam. Liq. 2"], ["H225"]))
+    road = build_transport_info(
+        a, [], [], {"flash_point_c": 10, "boiling_point_c": 50},
+        preferred_un="1993", mode="road",
+    )
+    assert road["运输方式"] == "道路"
+    assert road["规则完整性"] == "GB 12268/GB 6944 全量"
+    assert road["状态"] == "confirmed"
+
+
+def test_mixture_measured_acute_and_ecotox_override_additivity():
+    a = _assess(
+        _component(classifications=["Acute Tox. 4"], h_codes=["H302"]),
+        props={
+            "mixture_ld50_oral": "4 mg/kg",
+            "mixture_ec50_acute": "0.5 mg/L",
+            "mixture_noec_chronic": "0.5 mg/L",
+            "source": "混合物试验报告",
+            "report_id": "R-001",
+        },
+    )
+    oral = a.hazard_results("acute")
+    assert oral and oral[0].category == "1"
+    assert oral[0].confidence == "observed"
+    assert "混合物实测" in oral[0].basis[0]
+    assert a.acute_toxicity["oral"]["mixture_test"] is True
+    assert any(h.hazard_key == "aquatic_acute" and h.category == "1" for h in a.hazards)
+    assert any(h.hazard_key == "aquatic_chronic" and h.category == "2" for h in a.hazards)

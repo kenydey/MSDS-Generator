@@ -41,8 +41,9 @@ try:
 except ImportError:
     get_default_renderer = None
 
-# 双引擎：Refinery + core_engine（RuleBasedEngine / CalcEngineAdapter），可选启用
-USE_CORE_ENGINE = True
+# 旧 core_engine 双引擎路径已退出 GUI 主流程；保留仅为外部兼容适配器，
+# 新流程统一使用 classification.assess_mixture / transport_service。
+USE_CORE_ENGINE = False
 try:
     from src.core_engine import run_core_engine, generate_transport_info_from_core
     _CORE_ENGINE_AVAILABLE = True

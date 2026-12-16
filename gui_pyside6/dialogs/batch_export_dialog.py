@@ -320,7 +320,8 @@ class BatchExportDialog(QDialog):
         errors = 0
         warns = 0
         lines: List[str] = []
-        for key in self._selected_keys[:20]:
+        review_errors = 0
+        for key in self._selected_keys:
             pid = (key.get("product_id") or key.get("产品ID") or "").strip()
             company = (key.get("company") or key.get("公司名称") or "").strip()
             rows = db.get_by_product_id(pid, company=company) if pid else []
@@ -330,15 +331,27 @@ class BatchExportDialog(QDialog):
             if not rows:
                 continue
             fd = record_to_form_data(rows[0])
-            vr = validate_msds_for_export(fd, fd.get("ingredients") or [])
+            from src.classification.models import MixtureAssessment
+            snapshot = fd.get("assessment_snapshot") or {}
+            assessment = MixtureAssessment.from_dict(snapshot) if isinstance(snapshot, dict) and snapshot else None
+            vr = validate_msds_for_export(
+                fd, fd.get("ingredients") or [],
+                assessment=assessment,
+                review_ack=fd.get("review_approval") or None,
+            )
             errors += len(vr.errors)
+            review_errors += sum(1 for i in vr.errors if i.field in ("签核", "阻塞项", "审核"))
             warns += len(vr.warnings)
             if vr.issues:
                 name = fd.get("productName") or pid
                 lines.append(f"{name}: {len(vr.errors)} 错误, {len(vr.warnings)} 警告")
         if not lines:
             return 0
-        summary = "导出预检（抽样）:\n" + "\n".join(lines[:10])
+        summary = "导出预检：\n" + "\n".join(lines[:10])
+        if review_errors:
+            summary += f"\n\n共 {review_errors} 项审核/签核错误，必须先完成审核确认，不能继续批量导出。"
+            QMessageBox.critical(self, "导出预检", summary)
+            return -1
         if errors:
             summary += f"\n\n共 {errors} 项错误。"
             if QMessageBox.question(

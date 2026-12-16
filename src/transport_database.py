@@ -71,16 +71,68 @@ def get_entries(un_number: Any) -> List[Dict[str, Any]]:
     return list(_load_entries().get(normalize_un(un_number), []))
 
 
-def get_entry(un_number: Any, pg: Optional[str] = None) -> Optional[Dict[str, Any]]:
+def get_entry(
+    un_number: Any,
+    pg: Optional[str] = None,
+    name: str = "",
+    state: str = "",
+) -> Optional[Dict[str, Any]]:
+    rec, _, _ = select_entry(un_number, pg=pg, name=name, state=state)
+    return dict(rec) if rec is not None else None
+
+
+def select_entry(
+    un_number: Any,
+    pg: Optional[str] = None,
+    name: str = "",
+    state: str = "",
+) -> tuple[Optional[Dict[str, Any]], List[Dict[str, Any]], bool]:
+    """在同一 UN 的多个条目中选择，并返回是否仍存在歧义。
+
+    只按 PG 选择不足以处理 UN 2031（浓度）和 UN 2215（熔融/固体）等
+    同一 PG 下名称/状态不同的条目。无法唯一确定时返回 None + ambiguous=True，
+    调用方必须保留候选并标记为暂定。
+    """
     rows = _load_entries().get(normalize_un(un_number), [])
     if not rows:
-        return None
+        return None, [], False
+    candidates = list(rows)
     pg_norm = str(pg or "").strip().upper()
     if pg_norm:
-        for rec in rows:
-            if str(rec.get("pg") or "").strip().upper() == pg_norm:
-                return dict(rec)
-    return dict(rows[0])
+        narrowed = [r for r in candidates if str(r.get("pg") or "").strip().upper() == pg_norm]
+        if narrowed:
+            candidates = narrowed
+    if len(candidates) == 1:
+        return dict(candidates[0]), candidates, False
+
+    name_norm = _norm_name(name)
+    state_l = str(state or "").strip().lower()
+    scores: List[tuple[int, Dict[str, Any]]] = []
+    for rec in candidates:
+        cn = _norm_name(rec.get("name_cn"))
+        en = _norm_name(rec.get("name_en"))
+        score = 0
+        if name_norm and (name_norm == cn or name_norm == en):
+            score += 100
+        elif name_norm and (name_norm in cn or cn in name_norm or name_norm in en or en in name_norm):
+            score += 40
+        if state_l:
+            text = f"{cn} {en}"
+            if state_l in ("liquid", "液体") and any(k in text for k in ("熔融", "MOLTEN", "液体", "LIQUID")):
+                score += 20
+            if state_l in ("solid", "固体") and "熔融" not in text and "MOLTEN" not in text:
+                score += 20
+        scores.append((score, rec))
+    if name_norm or state_l:
+        best = max(x[0] for x in scores)
+        top = [r for sc, r in scores if sc == best]
+        if best > 0 and len(top) == 1:
+            return dict(top[0]), candidates, False
+        if best <= 0:
+            return None, candidates, True
+        return None, top, True
+    # 无名称/状态可区分时不能静默取首条。
+    return None, candidates, True
 
 
 def _norm_name(s: Any) -> str:
@@ -114,9 +166,12 @@ def _name_index() -> Dict[str, str]:
     return index
 
 
-def find_entry_by_name(name: str, pg: Optional[str] = None) -> Optional[Dict[str, Any]]:
+def find_entry_by_name(name: str, pg: Optional[str] = None, state: str = "") -> Optional[Dict[str, Any]]:
     un = _name_index().get(_norm_name(name))
-    return get_entry(un, pg=pg) if un else None
+    if not un:
+        return None
+    rec, _, _ = select_entry(un, pg=pg, name=name, state=state)
+    return dict(rec) if rec is not None else None
 
 
 @lru_cache(maxsize=1)
@@ -144,6 +199,6 @@ def class_name(class_code: str) -> str:
 
 
 __all__ = [
-    "normalize_un", "get_entry", "get_entries", "find_entry_by_name",
+    "normalize_un", "get_entry", "get_entries", "select_entry", "find_entry_by_name",
     "load_gb6944", "class_name",
 ]

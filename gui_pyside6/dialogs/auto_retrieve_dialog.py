@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QProgressBar,
     QCheckBox,
+    QComboBox,
 )
 from PySide6.QtCore import Qt, QThread, Signal, QTimer, QSize
 from PySide6.QtGui import QPixmap, QImage, QPainter
@@ -84,6 +85,8 @@ class RetrieveWorker(QThread):
         oel_prefetch: List[Dict[str, Any]],
         use_cache: bool = True,
         mixture_properties: Optional[Dict[str, Any]] = None,
+        transport_mode: str = "road",
+        oel_region: str = "",
     ):
         super().__init__()
         self.identifiers = identifiers
@@ -91,6 +94,8 @@ class RetrieveWorker(QThread):
         self.oel_prefetch = oel_prefetch
         self.use_cache = use_cache
         self.mixture_properties = dict(mixture_properties or {})
+        self.transport_mode = str(transport_mode or "road")
+        self.oel_region = str(oel_region or "")
 
     def run(self):
         try:
@@ -269,7 +274,10 @@ class RetrieveWorker(QThread):
                 ghs_list = list(legacy.get("ghs_classification") or [])
                 try:
                     from src.oel_service import build_oel_rows
-                    oel_rows = build_oel_rows(current_ingredients, self.oel_prefetch)
+                    oel_rows = build_oel_rows(
+                        current_ingredients, self.oel_prefetch,
+                        region=self.oel_region or None,
+                    )
                     assessment.oel_rows = oel_rows
                 except Exception:
                     oel_rows = []
@@ -282,6 +290,7 @@ class RetrieveWorker(QThread):
                         assessment, current_ingredients, per_ingredient_data,
                         mixture_properties=self.mixture_properties or None,
                         preferred_un=preferred_un,
+                        mode=self.transport_mode,
                     )
                     assessment.transport = transport_info
                 except Exception as ex:
@@ -402,9 +411,17 @@ class AutoRetrieveDialog(QDialog):
 
         oel_group = QGroupBox("职业接触限值列表")
         oel_layout = QVBoxLayout(oel_group)
+        region_row = QHBoxLayout()
+        region_row.addWidget(QLabel("区域筛选："))
+        self._oel_region_cb = QComboBox()
+        for label, value in (("全部", ""), ("中国", "中国"), ("英国", "英国"), ("美国", "美国"), ("欧盟", "欧盟"), ("国际/国外", "国际/国外")):
+            self._oel_region_cb.addItem(label, value)
+        region_row.addWidget(self._oel_region_cb)
+        region_row.addStretch()
+        oel_layout.addLayout(region_row)
         self._oel_table = QTableWidget()
-        self._oel_table.setColumnCount(7)
-        self._oel_table.setHorizontalHeaderLabels(["组分名称", "CAS No.", "标准来源", "类型", "限值", "临界效应", "备注"])
+        self._oel_table.setColumnCount(8)
+        self._oel_table.setHorizontalHeaderLabels(["组分名称", "CAS No.", "区域", "标准来源", "类型", "限值", "临界效应", "备注"])
         self._oel_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self._oel_table.setMaximumHeight(120)
         oel_layout.addWidget(self._oel_table)
@@ -451,10 +468,18 @@ class AutoRetrieveDialog(QDialog):
         content_layout.addLayout(tox_eco)
 
         transport_group = QGroupBox("运输信息")
+        mode_row = QHBoxLayout()
+        mode_row.addWidget(QLabel("运输方式："))
+        self._transport_mode_cb = QComboBox()
+        for label, value in (("道路", "road"), ("铁路", "rail"), ("海运", "sea"), ("空运", "air")):
+            self._transport_mode_cb.addItem(label, value)
+        mode_row.addWidget(self._transport_mode_cb)
+        mode_row.addStretch()
         self._transport_text = QTextEdit()
         self._transport_text.setReadOnly(True)
         self._transport_text.setMaximumHeight(180)
         transport_layout = QVBoxLayout(transport_group)
+        transport_layout.addLayout(mode_row)
         transport_layout.addWidget(self._transport_text)
         content_layout.addWidget(transport_group)
 
@@ -654,6 +679,8 @@ class AutoRetrieveDialog(QDialog):
             oel_prefetch,
             use_cache=not self._skip_cache_cb.isChecked(),
             mixture_properties=self._collect_mixture_properties(),
+            transport_mode=str(self._transport_mode_cb.currentData() or "road"),
+            oel_region=str(self._oel_region_cb.currentData() or ""),
         )
         self._worker.progress.connect(self._on_worker_progress)
         self._worker.finished.connect(self._on_retrieve_done)
@@ -795,11 +822,12 @@ class AutoRetrieveDialog(QDialog):
             for row, r in enumerate(oel_rows):
                 self._oel_table.setItem(row, 0, QTableWidgetItem(r.get("组分名称", "")))
                 self._oel_table.setItem(row, 1, QTableWidgetItem(r.get("CAS No.", "")))
-                self._oel_table.setItem(row, 2, QTableWidgetItem(r.get("标准来源", "")))
-                self._oel_table.setItem(row, 3, QTableWidgetItem(r.get("类型", "")))
-                self._oel_table.setItem(row, 4, QTableWidgetItem(r.get("限值", "")))
-                self._oel_table.setItem(row, 5, QTableWidgetItem(r.get("临界效应", "")))
-                self._oel_table.setItem(row, 6, QTableWidgetItem(r.get("备注", "")))
+                self._oel_table.setItem(row, 2, QTableWidgetItem(r.get("区域", "")))
+                self._oel_table.setItem(row, 3, QTableWidgetItem(r.get("标准来源", "")))
+                self._oel_table.setItem(row, 4, QTableWidgetItem(r.get("类型", "")))
+                self._oel_table.setItem(row, 5, QTableWidgetItem(r.get("限值", "")))
+                self._oel_table.setItem(row, 6, QTableWidgetItem(r.get("临界效应", "")))
+                self._oel_table.setItem(row, 7, QTableWidgetItem(r.get("备注", "")))
         except RuntimeError:
             pass
         try:
@@ -855,6 +883,8 @@ class AutoRetrieveDialog(QDialog):
             "not_determinable": "数据不足，无法判定",
         }.get(str(transport_info.get("状态") or ""), str(transport_info.get("状态") or "未提供"))
         transport_lines = [
+            f"运输方式: {transport_info.get('运输方式', '道路')}",
+            f"规则完整性: {transport_info.get('规则完整性', '')}",
             f"状态: {transport_status}",
             f"联合国危险货物运输编号 (UN No.): {transport_info.get('UN编号', '无资料')}",
             f"联合国运输名称 (PSN): {transport_info.get('运输名称', '无资料')}",
@@ -918,6 +948,11 @@ class AutoRetrieveDialog(QDialog):
             self._main._assessment_review_ack = make_review_ack(
                 report, note=self._review_note or "自动检索弹窗审核确认", form_data=fd,
             )
+            if hasattr(self._main, "_form_data") and isinstance(self._main._form_data, dict):
+                self._main._form_data["review_approval"] = dict(self._main._assessment_review_ack or {})
+                assessment = res.get("assessment")
+                if assessment is not None and hasattr(assessment, "to_dict"):
+                    self._main._form_data["assessment_snapshot"] = assessment.to_dict()
         except Exception:
             pass
         try:
@@ -940,7 +975,10 @@ class AutoRetrieveDialog(QDialog):
             return
         res = self._main._auto_retrieve_dialog_result
         ingredients = res.get("ingredients") or []
-        self._main._last_assessment = res.get("assessment")
+        assessment_for_save = res.get("assessment")
+        self._main._last_assessment = assessment_for_save
+        if assessment_for_save is not None and hasattr(assessment_for_save, "to_dict") and hasattr(self._main, "_form_data"):
+            self._main._form_data["assessment_snapshot"] = assessment_for_save.to_dict()
         if self._review_confirmed and self._review_report is not None:
             try:
                 from src.assessment_review import make_review_ack
@@ -951,6 +989,8 @@ class AutoRetrieveDialog(QDialog):
                 self._main._assessment_review_ack = None
         else:
             self._main._assessment_review_ack = None
+            if hasattr(self._main, "_form_data") and isinstance(self._main._form_data, dict):
+                self._main._form_data["review_approval"] = {}
         try:
             from src.msds_section_generators import generate_full_msds_from_ingredients
             sections_data = generate_full_msds_from_ingredients(ingredients, res, options={})
@@ -974,6 +1014,10 @@ class AutoRetrieveDialog(QDialog):
                         note=self._review_note or "自动检索弹窗审核确认",
                         form_data=fd,
                     )
+                    if hasattr(self._main, "_form_data") and isinstance(self._main._form_data, dict):
+                        self._main._form_data["review_approval"] = dict(self._main._assessment_review_ack or {})
+                        if assessment_for_save is not None and hasattr(assessment_for_save, "to_dict"):
+                            self._main._form_data["assessment_snapshot"] = assessment_for_save.to_dict()
                 except Exception:
                     pass
             if filled_parts:

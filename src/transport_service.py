@@ -138,6 +138,7 @@ def build_transport_info(
     per_ingredient_data: Optional[Sequence[Dict[str, Any]]] = None,
     mixture_properties: Optional[Dict[str, Any]] = None,
     preferred_un: Optional[str] = None,
+    mode: str = "road",
 ) -> Dict[str, Any]:
     pg3, fp, bp, fp_estimated = _class3(assessment, per_ingredient_data, mixture_properties)
     pg8, pg8_estimated = _class8(assessment)
@@ -147,6 +148,10 @@ def build_transport_info(
     marine = environmental  # 生态危害分类作为海洋污染物标记的保守依据；需按 IMDG 最终核对
     state8 = _mixture_state_for_class8(assessment)
     route61 = routes61[0] if routes61 else ""
+    mode_key = str(mode or "road").strip().lower()
+    if mode_key not in ("road", "rail", "sea", "air"):
+        mode_key = "road"
+    mode_label = {"road": "道路", "rail": "铁路", "sea": "海运", "air": "空运"}[mode_key]
 
     basis: List[str] = []
     assumptions: List[str] = []
@@ -327,17 +332,30 @@ def build_transport_info(
     table_from_explicit = False
     table_variant_ambiguous = False
     pref = normalize_un(preferred_un)
+    pref_name = ""
+    pref_state = ""
+    if len(assessment.components) == 1:
+        c0 = assessment.components[0]
+        pref_name = c0.chinese_name or c0.english_name or ""
+        pref_state = c0.physical_state or ""
     if pref:
+        from src.transport_database import select_entry
         variants = get_entries(pref)
-        table_record = get_entry(pref, pg=pg) or get_entry(pref)
-        if len(variants) > 1:
-            if len([r for r in variants if str(r.get("pg") or "") == str(pg or "")]) > 1:
-                table_variant_ambiguous = True
-                assumptions.append(
-                    f"GB 12268-2025 UN {pref} 存在多个同类条目（浓度/形态/包装差异），已按当前 PG 取首条，需按实际品名核对"
-                )
-            else:
-                assumptions.append(f"GB 12268-2025 UN {pref} 存在多个包装类别/形态条目，已按当前评估 PG 选择")
+        selected, candidates, ambiguous = select_entry(
+            pref, pg=pg, name=pref_name, state=pref_state,
+        )
+        if selected is None and ambiguous and candidates:
+            # 保留候选并标记暂定，绝不静默把首条当成唯一解。
+            selected = candidates[0]
+            table_variant_ambiguous = True
+            names = [str(r.get("name_cn") or r.get("name_en") or "") for r in candidates[:4]]
+            assumptions.append(
+                f"GB 12268-2025 UN {pref} 存在多个无法唯一确定的条目，已暂取首条；候选："
+                + "；".join(names)
+            )
+        table_record = selected
+        if len(variants) > 1 and not table_variant_ambiguous:
+            assumptions.append(f"GB 12268-2025 UN {pref} 存在多个包装类别/形态条目，已按当前评估 PG/名称/状态选择")
         if table_record is not None:
             table_un = pref
             table_from_explicit = True
@@ -346,7 +364,7 @@ def build_transport_info(
         for nm in (comp.chinese_name, comp.english_name):
             if not nm:
                 continue
-            rec = find_entry_by_name(nm, pg=pg)
+            rec = find_entry_by_name(nm, pg=pg, state=comp.physical_state or "")
             if rec is not None:
                 table_record = rec
                 table_un = normalize_un(rec.get("un"))
@@ -402,6 +420,12 @@ def build_transport_info(
         imdg_rec = IMDG_TABLE.get(key)
         if imdg_rec:
             imdg = f"EmS: {imdg_rec.get('EmS','—')}"
+    if mode_key == "air" and not iata:
+        status = "provisional" if status == "confirmed" else status
+        assumptions.append("空运 IATA 包装说明未完整收录，需按现行 IATA 规则核对")
+    if mode_key == "sea" and not imdg:
+        status = "provisional" if status == "confirmed" else status
+        assumptions.append("海运 IMDG 信息未完整收录，需按现行 IMDG 规则核对")
 
     return {
         "UN编号": un_no or "无法判定",
@@ -428,7 +452,12 @@ def build_transport_info(
             "本结果基于当前成分数据，缺少混合物实测/运输数据时不得作为最终运输文件。"
         ),
         "规则版本": "GB 12268-2025 / GB 6944-2025",
-        "规则完整性": "GB 12268/GB 6944 全量；IATA/IMDG/JT/T 617 尚未完整收录，国际运输需按现行版本核对",
+        "规则完整性": (
+            "GB 12268/GB 6944 全量" if mode_key in ("road", "rail")
+            else "GB 12268/GB 6944 全量；IATA/IMDG/JT/T 617 尚未完整收录，需按现行版本核对"
+        ),
+        "运输方式": mode_label,
+        "运输方式代码": mode_key,
         "状态": status,
         "分类依据": basis,
         "假设": assumptions,

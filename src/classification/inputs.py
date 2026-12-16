@@ -31,8 +31,11 @@ PHYSICAL_PROPERTY_KEYS = (
     "water_reactive_category", "water_react_category",
     "corrosive_to_metals", "corr_metals",
     "gas_under_pressure", "gas_pressure", "gas_pressure_type",
-    # 数据来源元信息（不参与判定，但保留在 MixtureAssessment 中供审核）
-    "source", "method", "test_date", "notes",
+    # 混合物毒理/生态实测端点（优先于成分加和）
+    "mixture_ld50_oral", "mixture_ld50_dermal", "mixture_lc50_inhalation",
+    "mixture_inhalation_form", "mixture_ec50_acute", "mixture_noec_chronic",
+    # 数据来源/证据元信息（不参与判定，但保留在 MixtureAssessment 中供审核）
+    "source", "method", "test_date", "notes", "report_id", "laboratory", "attachment_path",
 )
 
 

@@ -108,6 +108,39 @@ class MixtureAssessment:
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
+    @classmethod
+    def from_dict(cls, data: Any) -> Optional["MixtureAssessment"]:
+        """从 to_dict() 快照恢复，用于审核签核/数据库持久化。"""
+        if not isinstance(data, dict):
+            return None
+        def _filter(obj: Any, klass: Any) -> Dict[str, Any]:
+            if not isinstance(obj, dict):
+                return {}
+            names = set(getattr(klass, "__dataclass_fields__", {}).keys())
+            return {k: v for k, v in obj.items() if k in names}
+        try:
+            components = [ComponentProfile(**_filter(c, ComponentProfile)) for c in data.get("components") or [] if isinstance(c, dict)]
+            hazards = [HazardResult(**_filter(h, HazardResult)) for h in data.get("hazards") or [] if isinstance(h, dict)]
+            label = LabelSet(**_filter(data.get("label"), LabelSet))
+            return cls(
+                profile_id=str(data.get("profile_id") or "CN_GB30000"),
+                rules_version=str(data.get("rules_version") or "2026.1"),
+                components=components,
+                hazards=hazards,
+                label=label,
+                acute_toxicity=dict(data.get("acute_toxicity") or {}),
+                ecotoxicity=dict(data.get("ecotoxicity") or {}),
+                oel_rows=list(data.get("oel_rows") or []),
+                transport=dict(data.get("transport") or {}),
+                physical_properties=dict(data.get("physical_properties") or {}),
+                warnings=list(data.get("warnings") or []),
+                unresolved=list(data.get("unresolved") or []),
+                input_valid=bool(data.get("input_valid", True)),
+                concentration_sum=float(data.get("concentration_sum") or 0.0),
+            )
+        except Exception:
+            return None
+
     def hazard_results(self, hazard_key: str) -> List[HazardResult]:
         return [h for h in self.hazards if h.hazard_key == hazard_key]
 

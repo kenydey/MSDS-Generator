@@ -94,3 +94,41 @@ def test_auto_retrieve_dialog_collects_saved_physical_data_with_section9_fallbac
     assert props["flash_point_c"] == "12 ℃"
     assert props["initial_boiling_point_c"] == "78 ℃"
     dlg.close()
+
+
+def test_assessment_snapshot_survives_database_round_trip():
+    from src.classification import assess_mixture
+    from src.classification.models import MixtureAssessment
+    from src.msds_database import form_data_to_record, record_to_form_data
+
+    a = assess_mixture(
+        [{"chinese_name": "X", "concentration": "100"}],
+        [{"raw": {"h_codes": ["H302"]}}],
+    )
+    snapshot = a.to_dict()
+    restored = MixtureAssessment.from_dict(snapshot)
+    assert restored is not None
+    assert restored.label.h_codes == a.label.h_codes
+    assert restored.input_valid == a.input_valid
+    fd = {
+        "productName": "X",
+        "sections": {},
+        "assessment_snapshot": snapshot,
+        "review_approval": {"fingerprint": "abc", "form_fingerprint": "def"},
+    }
+    rec = form_data_to_record(fd)
+    back = record_to_form_data(rec)
+    restored2 = MixtureAssessment.from_dict(back.get("assessment_snapshot") or {})
+    assert restored2 is not None
+    assert "H302" in restored2.label.h_codes
+    assert back["review_approval"]["fingerprint"] == "abc"
+
+
+def test_local_standard_data_quality_summary():
+    from src.data_quality import summary
+    result = summary()
+    assert result["checks"]["gb12268"]["rows"] >= 2800
+    assert result["checks"]["gb12268"]["unique_un"] >= 2000
+    assert result["checks"]["gb6944"]["precedence_rows"] >= 19
+    assert result["checks"]["hp"]["h_count"] > 0
+    assert result["ok"], result["issues"]
