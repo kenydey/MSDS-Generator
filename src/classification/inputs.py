@@ -36,6 +36,10 @@ PHYSICAL_PROPERTY_KEYS = (
     "mixture_inhalation_form", "mixture_ec50_acute", "mixture_noec_chronic",
     "mixture_skin_corr_category", "mixture_skin_irrit_category",
     "mixture_eye_dam_category", "mixture_eye_irrit_category",
+    "mixture_stot_se_category", "mixture_stot_re_category",
+    "mixture_skin_sens_category", "mixture_resp_sens_category",
+    "mixture_carc_category", "mixture_muta_category", "mixture_repr_category",
+    "mixture_aspiration_category",
     # 数据来源/证据元信息（不参与判定，但保留在 MixtureAssessment 中供审核）
     "source", "method", "test_date", "notes", "report_id", "laboratory", "attachment_path",
 )

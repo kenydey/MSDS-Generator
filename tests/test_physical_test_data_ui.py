@@ -132,3 +132,18 @@ def test_local_standard_data_quality_summary():
     assert result["checks"]["gb6944"]["precedence_rows"] >= 19
     assert result["checks"]["hp"]["h_count"] > 0
     assert result["ok"], result["issues"]
+
+
+def test_exposure_rows_preserve_dnel_pnec_sources():
+    from src.exposure_data import build_exposure_rows
+    rows = build_exposure_rows(
+        [{"chinese_name": "X", "cas_number": "1-1-1"}],
+        [{
+            "component_name": "X", "cas_number": "1-1-1",
+            "dnel_rows": [{"endpoint": "吸入", "value": "1", "unit": "mg/m³", "source": "X"}],
+            "pnec_rows": [{"media": "水", "value": "0.1", "unit": "mg/L", "source": "Y"}],
+        }],
+    )
+    assert len(rows) == 2
+    assert {r["数据类型"] for r in rows} == {"DNEL", "PNEC"}
+    assert rows[0]["来源"] in ("X", "Y")

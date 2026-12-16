@@ -164,6 +164,32 @@ class PhysicalTestDialog(QDialog):
             ("未填", ""), ("类别 2", "2"),
         ]))
 
+        g = add_group("其他健康危害试验")
+        g.addRow("STOT SE 类别", self._combo("mixture_stot_se_category", [
+            ("未填", ""), ("类别 1", "1"), ("类别 2", "2"), ("类别 3", "3"),
+        ]))
+        g.addRow("STOT RE 类别", self._combo("mixture_stot_re_category", [
+            ("未填", ""), ("类别 1", "1"), ("类别 2", "2"),
+        ]))
+        g.addRow("皮肤致敏类别", self._combo("mixture_skin_sens_category", [
+            ("未填", ""), ("1", "1"), ("1A", "1A"), ("1B", "1B"),
+        ]))
+        g.addRow("呼吸致敏类别", self._combo("mixture_resp_sens_category", [
+            ("未填", ""), ("1", "1"), ("1A", "1A"), ("1B", "1B"),
+        ]))
+        g.addRow("致癌性类别", self._combo("mixture_carc_category", [
+            ("未填", ""), ("1A", "1A"), ("1B", "1B"), ("2", "2"),
+        ]))
+        g.addRow("致突变性类别", self._combo("mixture_muta_category", [
+            ("未填", ""), ("1A", "1A"), ("1B", "1B"), ("2", "2"),
+        ]))
+        g.addRow("生殖毒性类别", self._combo("mixture_repr_category", [
+            ("未填", ""), ("1A", "1A"), ("1B", "1B"), ("2", "2"),
+        ]))
+        g.addRow("吸入危害类别", self._combo("mixture_aspiration_category", [
+            ("未填", ""), ("类别 1", "1"),
+        ]))
+
         g = add_group("数据来源与证据链")
         g.addRow("数据来源", self._line("source", "例如 混合物试验报告/实验室"))
         g.addRow("试验方法/标准", self._line("method", "例如 GB/T 21622"))

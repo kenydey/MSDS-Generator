@@ -228,6 +228,7 @@ class RetrieveWorker(QThread):
             self.progress.emit(n_ids, total_phases, "计算统一混合物评估…")
             mixture_h, mixture_p = [], []
             oel_rows = []
+            exposure_rows = []
             ghs_classification_text = ""
             ghs_pictogram_paths = []
             all_pictogram_codes = []
@@ -282,6 +283,12 @@ class RetrieveWorker(QThread):
                 except Exception:
                     oel_rows = []
                 try:
+                    from src.exposure_data import build_exposure_rows
+                    exposure_rows = build_exposure_rows(current_ingredients, self.oel_prefetch)
+                    assessment.exposure_rows = exposure_rows
+                except Exception:
+                    exposure_rows = []
+                try:
                     from src.transport_service import build_transport_info
                     preferred_un = ""
                     if len(current_ingredients) == 1 and per_ingredient_data:
@@ -311,6 +318,7 @@ class RetrieveWorker(QThread):
                 "mixture_h_codes": mixture_h,
                 "mixture_p_codes": mixture_p,
                 "oel_rows": oel_rows,
+                "exposure_rows": exposure_rows,
                 "ghs_classification_text": ghs_classification_text,
                 "ghs_pictogram_paths": ghs_pictogram_paths,
                 "ghs_pictogram_codes": all_pictogram_codes,
@@ -426,6 +434,18 @@ class AutoRetrieveDialog(QDialog):
         self._oel_table.setMaximumHeight(120)
         oel_layout.addWidget(self._oel_table)
         content_layout.addWidget(oel_group)
+
+        exposure_group = QGroupBox("DNEL / PNEC 暴露数据")
+        exposure_layout = QVBoxLayout(exposure_group)
+        self._exposure_table = QTableWidget()
+        self._exposure_table.setColumnCount(7)
+        self._exposure_table.setHorizontalHeaderLabels(
+            ["组分名称", "CAS No.", "数据类型", "终点", "数值", "单位", "来源"]
+        )
+        self._exposure_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self._exposure_table.setMaximumHeight(100)
+        exposure_layout.addWidget(self._exposure_table)
+        content_layout.addWidget(exposure_group)
 
         ghs_group = QGroupBox("GHS 分类与象形图")
         ghs_layout = QHBoxLayout(ghs_group)
@@ -828,6 +848,14 @@ class AutoRetrieveDialog(QDialog):
                 self._oel_table.setItem(row, 5, QTableWidgetItem(r.get("限值", "")))
                 self._oel_table.setItem(row, 6, QTableWidgetItem(r.get("临界效应", "")))
                 self._oel_table.setItem(row, 7, QTableWidgetItem(r.get("备注", "")))
+        except RuntimeError:
+            pass
+        exposure_rows = result.get("exposure_rows") or []
+        try:
+            self._exposure_table.setRowCount(len(exposure_rows))
+            for row, r in enumerate(exposure_rows):
+                for col, key in enumerate(("组分名称", "CAS No.", "数据类型", "终点", "数值", "单位", "来源")):
+                    self._exposure_table.setItem(row, col, QTableWidgetItem(str(r.get(key, ""))))
         except RuntimeError:
             pass
         try:

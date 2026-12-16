@@ -470,3 +470,42 @@ def test_mixture_skin_eye_test_data_overrides_component_additivity():
     assert corr and corr[0].category == "1A" and corr[0].confidence == "observed"
     assert any(h.hazard_key == "eye_dam" and h.category == "1" for h in a.hazards)
     assert any("混合物实测" in b for h in corr for b in h.basis)
+
+
+def test_physical_transport_candidates_cover_class_2_4_5_with_provisional_status():
+    from src.transport_service import build_transport_info
+    a = _assess(_component("X", "1-1-1", 100.0, [], []))
+    t = build_transport_info(a, [], [], {"flammable_solid_category": "1"}, mode="road")
+    assert t["UN编号"] == "UN 1325" and t["运输危险类别"] == "4.1"
+    assert t["状态"] == "provisional"
+    t = build_transport_info(
+        a, [], [], {"oxidizing_category": "2", "oxidizing_form": "液体"}, mode="road",
+    )
+    assert t["UN编号"] == "UN 3139" and t["运输危险类别"] == "5.1"
+    t = build_transport_info(a, [], [], {"aerosol_category": "1"}, mode="air")
+    assert t["UN编号"] == "UN 1950" and t["运输危险类别"] == "2"
+    t = build_transport_info(a, [], [], {"explosive_division": "1.1"}, mode="road")
+    assert t["状态"] == "not_determinable"
+
+
+def test_mixture_stot_cmr_sensitization_and_aspiration_override():
+    a = _assess(_component("X", "1-1-1", 100.0, ["Carc. 1A"], ["H350"]),
+                props={
+                    "mixture_stot_se_category": "1",
+                    "mixture_stot_re_category": "2",
+                    "mixture_skin_sens_category": "1A",
+                    "mixture_resp_sens_category": "1B",
+                    "mixture_carc_category": "2",
+                    "mixture_muta_category": "1A",
+                    "mixture_repr_category": "2",
+                    "mixture_aspiration_category": "1",
+                })
+    by_key = {h.hazard_key: h for h in a.hazards}
+    assert by_key["stot_se"].category == "1" and by_key["stot_se"].confidence == "observed"
+    assert by_key["stot_re"].category == "2"
+    assert by_key["skin_sens"].category == "1A"
+    assert by_key["resp_sens"].category == "1B"
+    assert by_key["carc"].category == "2"
+    assert by_key["muta"].category == "1A"
+    assert by_key["repr"].category == "2"
+    assert by_key["asp"].category == "1"

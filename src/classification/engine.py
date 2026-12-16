@@ -694,7 +694,11 @@ def _has_entry(c: ComponentProfile, key: str, categories: Optional[Iterable[str]
     return None
 
 
-def _assess_cmr(components: List[ComponentProfile]) -> List[HazardResult]:
+def _assess_cmr(
+    components: List[ComponentProfile],
+    mixture_properties: Optional[Dict[str, Any]] = None,
+) -> List[HazardResult]:
+    props = mixture_properties if isinstance(mixture_properties, dict) else {}
     out: List[HazardResult] = []
     specs = [
         ("carc", "Carc.", "H350", "H351", 0.1, 1.0),
@@ -738,10 +742,27 @@ def _assess_cmr(components: List[ComponentProfile]) -> List[HazardResult]:
                 [f"GB 30000：{prefix}类别2组分合计 {cat2:.2f}% ≥ {cut2}%"],
                 [{"class_1_percent": cat1, "class_2_percent": cat2}],
             ))
+    direct_specs = (
+        ("carc", "mixture_carc_category", "Carc.", {"1A": "H350", "1B": "H350", "2": "H351"}),
+        ("muta", "mixture_muta_category", "Muta.", {"1A": "H340", "1B": "H340", "2": "H341"}),
+        ("repr", "mixture_repr_category", "Repr.", {"1A": "H360", "1B": "H360", "2": "H361"}),
+    )
+    for key, prop_key, prefix, hmap in direct_specs:
+        cat = str(props.get(prop_key) or "").strip().upper()
+        if cat not in hmap:
+            continue
+        out = [x for x in out if x.hazard_key != key]
+        out.append(_hazard_result(
+            key, f"{prefix} {cat}", cat, [hmap[cat]],
+            [f"混合物实测/试验判定：{prefix} {cat}"],
+            [{"mixture_test": True, "category": cat}],
+            confidence="observed",
+        ))
     return out
 
 
 def _assess_stot_sens_asp(components: List[ComponentProfile], mixture_properties: Optional[Dict[str, Any]]) -> List[HazardResult]:
+    props = mixture_properties if isinstance(mixture_properties, dict) else {}
     out: List[HazardResult] = []
     # STOT SE 1/2、STOT RE 1/2：类别 1/2 组分合计 ≥1%。
     for key, prefix in (("stot_se", "STOT SE"), ("stot_re", "STOT RE")):
@@ -825,6 +846,29 @@ def _assess_stot_sens_asp(components: List[ComponentProfile], mixture_properties
         else:
             # 不满足黏度条件，不分类。
             pass
+    # 混合物实测目标器官/致敏/吸入危害数据优先于成分加和。
+    direct_specs = (
+        ("stot_se", "mixture_stot_se_category", "STOT SE",
+         {"1": "H370", "2": "H371", "3": "H335"}),
+        ("stot_re", "mixture_stot_re_category", "STOT RE",
+         {"1": "H372", "2": "H373"}),
+        ("skin_sens", "mixture_skin_sens_category", "Skin Sens.",
+         {"1": "H317", "1A": "H317", "1B": "H317"}),
+        ("resp_sens", "mixture_resp_sens_category", "Resp. Sens.",
+         {"1": "H334", "1A": "H334", "1B": "H334"}),
+        ("asp", "mixture_aspiration_category", "Asp. Tox.", {"1": "H304"}),
+    )
+    for key, prop_key, prefix, hmap in direct_specs:
+        cat = str(props.get(prop_key) or "").strip().upper()
+        if cat not in hmap:
+            continue
+        out = [x for x in out if x.hazard_key != key]
+        out.append(_hazard_result(
+            key, f"{prefix} {cat}", cat, [hmap[cat]],
+            [f"混合物实测/试验判定：{prefix} {cat}"],
+            [{"mixture_test": True, "category": cat}],
+            confidence="observed",
+        ))
     return out
 
 
@@ -1342,7 +1386,7 @@ def assess_mixture(
         assessment.acute_toxicity = acute_detail
         assessment.hazards.extend(acute_results)
         assessment.hazards.extend(_assess_skin_eye(components, mixture_properties))
-        assessment.hazards.extend(_assess_cmr(components))
+        assessment.hazards.extend(_assess_cmr(components, mixture_properties))
         assessment.hazards.extend(_assess_stot_sens_asp(components, mixture_properties))
         aquatic_results, eco_detail = _assess_aquatic(components, warnings, mixture_properties)
         assessment.hazards.extend(aquatic_results)

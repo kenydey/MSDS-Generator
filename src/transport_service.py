@@ -127,6 +127,80 @@ def _class61(assessment: MixtureAssessment) -> Tuple[Optional[str], List[str]]:
     return pg, routes
 
 
+def _physical_transport_candidate(
+    assessment: MixtureAssessment,
+    mixture_properties: Optional[Dict[str, Any]],
+) -> Optional[Dict[str, Any]]:
+    """从混合物试验数据得到 Class 2/4/5 候选。
+
+    这些类别的运输 PG/UN 仍受 GB 12268/GB 6944 特殊规定和试验方法影响，
+    这里只提供可解释的候选，并强制返回 provisional/not_determinable。
+    """
+    props = mixture_properties if isinstance(mixture_properties, dict) else {}
+    def txt(key: str) -> str:
+        return str(props.get(key) or "").strip().upper()
+
+    if txt("aerosol_category"):
+        return {
+            "class": "2", "pg": "", "un": "UN 1950", "psn": "AEROSOLS",
+            "status": "provisional", "basis": "混合物气溶胶试验数据",
+            "assumption": "Class 2 气溶胶需按喷雾/非喷雾及现行运输规则确认 UN 1950 包装与标签",
+        }
+    flammable_solid = txt("flammable_solid_category")
+    if flammable_solid:
+        pg = "II" if flammable_solid in ("1", "2") else "III"
+        return {
+            "class": "4.1", "pg": pg, "un": "UN 1325",
+            "psn": "FLAMMABLE SOLID, ORGANIC, N.O.S.", "status": "provisional",
+            "basis": f"混合物易燃固体试验类别 {flammable_solid}",
+            "assumption": "Class 4.1 PG 需按燃烧速率试验确认，当前为暂定候选",
+        }
+    self_heating = txt("self_heating_category")
+    if self_heating:
+        pg = "II" if self_heating in ("1", "2") else "III"
+        return {
+            "class": "4.2", "pg": pg, "un": "UN 3088",
+            "psn": "SELF-HEATING SOLID, ORGANIC, N.O.S.", "status": "provisional",
+            "basis": f"混合物自热试验类别 {self_heating}",
+            "assumption": "Class 4.2 PG 需按自热试验/包装体积确认，当前为暂定候选",
+        }
+    water_reactive = txt("water_reactive_category")
+    if water_reactive:
+        pg = {"1": "I", "2": "II", "3": "III"}.get(water_reactive, "II")
+        return {
+            "class": "4.3", "pg": pg, "un": "UN 2813",
+            "psn": "WATER-REACTIVE SOLID, N.O.S.", "status": "provisional",
+            "basis": f"混合物遇水反应试验类别 {water_reactive}",
+            "assumption": "Class 4.3 UN/PSN 与副危险性需按具体物质核对，当前为暂定候选",
+        }
+    oxidizing = txt("oxidizing_category")
+    if oxidizing:
+        form = txt("oxidizing_form")
+        pg = "II" if oxidizing in ("1", "2") else "III"
+        if "液体" in form or "LIQUID" in form or form == "L":
+            un, psn = "UN 3139", "OXIDIZING LIQUID, N.O.S."
+        else:
+            un, psn = "UN 1479", "OXIDIZING SOLID, N.O.S."
+        return {
+            "class": "5.1", "pg": pg, "un": un, "psn": psn,
+            "status": "provisional",
+            "basis": f"混合物氧化性试验类别 {oxidizing}（形态 {form or '未填'}）",
+            "assumption": "Class 5.1 PG 与形态条目需按现行运输规则确认，当前为暂定候选",
+        }
+    for key, cls in (
+        ("explosive_division", "1"), ("self_reactive_category", "4.1"),
+        ("organic_peroxide_category", "5.2"),
+        ("pyrophoric_liquid", "4.2"), ("pyrophoric_solid", "4.2"),
+    ):
+        if txt(key):
+            return {
+                "class": cls, "pg": "", "un": "", "psn": "",
+                "status": "not_determinable", "basis": f"存在 {key} 数据",
+                "assumption": f"Class {cls} 需要专门 UN/包装/试验数据，当前无法自动给出运输条目",
+            }
+    return None
+
+
 def _mixture_state_for_class8(assessment: MixtureAssessment) -> str:
     states = {str(c.physical_state or "").strip().lower() for c in assessment.components if c.physical_state}
     return "solid" if states == {"solid"} else "liquid"
@@ -171,6 +245,11 @@ def build_transport_info(
         assumptions.append("皮肤腐蚀无 1A/1B/1C 子类，Class 8 PG 暂按 II，需按运输暴露时间确认")
     if fp_estimated:
         assumptions.append("闪点/沸点由组分最低值估计，需混合物实测确认")
+
+    physical_transport = _physical_transport_candidate(assessment, mixture_properties)
+    if physical_transport:
+        assumptions.append(str(physical_transport.get("assumption") or ""))
+        basis.append(str(physical_transport.get("basis") or ""))
 
     # 危险类别优先级：先按已知危险货物的 PG 严重度；无法区分时按 3→8→6.1。
     candidates: List[Tuple[str, str]] = []
@@ -300,6 +379,17 @@ def build_transport_info(
             un_no = "UN 2810"
             main_class = "6.1"
             psn = "TOXIC LIQUID, ORGANIC, N.O.S."
+    elif physical_transport and physical_transport.get("un"):
+        un_no = str(physical_transport.get("un") or "")
+        psn = str(physical_transport.get("psn") or "")
+        main_class = str(physical_transport.get("class") or "")
+        pg = str(physical_transport.get("pg") or "")
+        status = str(physical_transport.get("status") or "provisional")
+        if environmental:
+            assumptions.append("同时存在水生环境危害，需按运输规则确认海洋污染物/环境危害标记")
+    elif physical_transport:
+        status = "not_determinable"
+        assumptions.append(str(physical_transport.get("assumption") or "运输条目无法自动判定"))
     elif environmental:
         state = "liquid"
         states = {c.physical_state for c in assessment.components if c.physical_state}
@@ -427,6 +517,9 @@ def build_transport_info(
         status = "provisional" if status == "confirmed" else status
         assumptions.append("海运 IMDG 信息未完整收录，需按现行 IMDG 规则核对")
 
+    if physical_transport and candidates:
+        status = "provisional" if status == "confirmed" else status
+        assumptions.append("同时存在 Class 3/8/6.1 与 Class 2/4/5 候选，需按复合危险性/优先表专项确认")
     return {
         "UN编号": un_no or "无法判定",
         # 中文 SDS 优先显示 GB 12268 中文正式运输名称；英文名称另存字段。
