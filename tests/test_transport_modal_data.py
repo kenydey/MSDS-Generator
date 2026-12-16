@@ -29,3 +29,21 @@ def test_mode_table_loader_and_lookup(tmp_path):
     assert rec and rec["packing_instruction"] == "353/364"
     text = describe_mode_record(rec)
     assert "包装说明" in text and "1 L" in text
+
+
+def test_builtin_jtt617_road_and_iata_amendment_tables():
+    from src.transport_modal_data import load_mode_table
+    road = load_mode_table("road")
+    assert len(road["rows"]) > 2500
+    assert road["authority"].startswith("JT/T 617.3")
+    air = load_mode_table("air")
+    assert len(air["rows"]) >= 1
+    assert air["status"] == "amendment"
+
+
+def test_un_tdg_table_was_built_from_mineru():
+    import json
+    from pathlib import Path
+    data = json.loads(Path("chemical_database/un_tdg_2013_zh.json").read_text(encoding="utf-8"))
+    assert len(data["rows"]) > 2500
+    assert data["rows"][0]["un"] == "0004"

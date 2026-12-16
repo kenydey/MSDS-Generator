@@ -49,3 +49,59 @@
 - IATA DGR、IMDG、JT/T 617 的完整版权表；
 - 无授权来源的 ACGIH TLV 全量数据；
 - 任何无法追溯来源或未经核对的 OEL、DNEL/PNEC 数值。
+
+
+## 用户本轮提供并已接入的数据
+
+### OEL 对照表（OSHA / NIOSH / ACGIH / GBZ）
+
+- 文件：`OEL_Comparison_ACGIH_OSHA_NIOSH_GBZ2.1.xlsx`、`OSHA_NIOSH_OEL_Tables.xlsx`
+- 处理结果：`chemical_database/oel_supplied_2026.json`（397 行）
+- 来源/类型/限值保留原始文本；包含 OSHA PEL、NIOSH REL、ACGIH TLV、GBZ 2.1-2019。
+- 注意：表格中的数值为原始文本，使用前必须按现行标准核对。
+
+### ACGIH 2024 TLV
+
+- 来源：用户提供的 `ACGIH-2024-TLV-Book.pdf`
+- MinerU 解析页：第 31-90 页（Adopted Values — Chemical Substances）
+- 处理结果：`chemical_database/acgih_2024.json`（830 行，691 个 CAS）
+- 仅包含 TWA/STEL/Ceiling 的已采纳化学物质值；未包含 Intended Changes、生物限值附录。
+- 代码入口：`src/acgih_library.py`。
+
+### DGUV DNEL 列表
+
+- 来源：用户提供的 `dnel-substance-list.xlsx`（DNEL-list）
+- 处理结果：`chemical_database/dnel_dguv_2026.json`（6032 行）
+- 提取字段：Name、CAS、EC、DNEL inhalation local/systemic、TRGS900/MAK/EU 标记。
+- 代码入口：`src/dnel_library.py`、`src/exposure_data.py`。
+- 这是吸入 DNEL 列表，不是 PNEC 完整库。
+
+### JT/T 617.3-2018 道路品名表
+
+- 来源：用户提供的 JT/T 617.3-2018 扫描 PDF
+- MinerU 解析：440 页，全部切片
+- 处理结果：
+  - `chemical_database/jtt617_3_2018.json`（2901 行，2309 个 UN）
+  - `chemical_database/transport_modes/road.json`（装载为道路模式补充表）
+- 字段：中文/英文名称、类别、分类代码、PG、特殊规定、有限/例外数量、包装、罐体、运输类别、装卸/操作、危险性识别号等。
+- 状态：`partial`（扫描解析结果需与 GB 12268-2025 核对）。
+
+### IATA DGR 66 版中文增编
+
+- 来源：用户提供的 `IATA 危险品规则.pdf`
+- 实际内容：28 页增编，不是完整 DGR 表；已解析其中第 18/19 页的增编条目。
+- 处理结果：`chemical_database/transport_modes/air.json`，状态 `amendment`，11 行。
+- 不能把它当作完整 IATA DGR；空运缺少的条目继续标记暂定。
+
+### 联合国《第 3 部分危险货物一览表》
+
+- 来源：用户提供的 2013 年中文危险货物一览表 PDF
+- MinerU 解析：166 页
+- 处理结果：`chemical_database/un_tdg_2013_zh.json`（2819 行）
+- 仅作历史对照/候选检索，不作为现行版本；当前运输判定仍以 GB 12268-2025 / GB 6944-2025 为准。
+
+### IMDG 修正案与 42-24 修正案
+
+- 来源：用户提供的 `《国际海运危险货物规则》(IMDG CODE)修正案.pdf` 和 `国际海运危险货物规则.pdf`
+- MinerU 已解析，当前内容主要是修正案条款、有机过氧化物表及 UN 修改列表，不是完整 IMDG 危险货物一览表。
+- 未用其生成完整 `sea.json`，避免把修正案误当作完整海运表。

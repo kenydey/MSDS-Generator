@@ -44,7 +44,26 @@ def build_exposure_rows(
             continue
         rows.extend(_rows_from_item(item, "dnel"))
         rows.extend(_rows_from_item(item, "pnec"))
-    return rows
+    # 本地 DGUV DNEL 数据：按 CAS/名称匹配；只保留有数值的吸入 DNEL。
+    try:
+        from src.dnel_library import rows_for_component as local_dnel_rows
+        for ing in ingredients or []:
+            if not isinstance(ing, dict):
+                continue
+            cas = str(ing.get("cas_number") or ing.get("cas") or "")
+            name = str(ing.get("chinese_name") or ing.get("english_name") or "")
+            rows.extend(local_dnel_rows(cas, name))
+    except Exception:
+        pass
+    seen = set()
+    out: List[Dict[str, str]] = []
+    for row in rows:
+        key = tuple(str(row.get(k) or "") for k in ("组分名称", "CAS No.", "数据类型", "终点", "数值", "单位", "来源"))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(row)
+    return out
 
 
 __all__ = ["build_exposure_rows"]

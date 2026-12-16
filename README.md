@@ -281,7 +281,7 @@ python example_export.py
 - **外部运输规则表**：授权后的 IATA/IMDG/JT/T 617 规则可放入 `chemical_database/transport_modes/<mode>.json`，由 `src/transport_modal_data.py` 加载；缺少授权文件时明确标记未收录，不伪造完整规则。
 - **暴露控制**：第 8 部分根据统一评估中的腐蚀、易燃、粉尘、吸入毒性、致敏等危害生成工程控制、呼吸/眼睛/手/身体防护建议。
 - **DNEL/PNEC**：自动检索窗口提供 DNEL/PNEC 暴露数据表；当前本地库无完整数据时保持为空，不伪造限值。
-- **公开 OEL 补充**：内置 `chemical_database/oel_crosswalk_2026.json`（SmartQHSE, DOI 10.5281/zenodo.20446747, CC BY 4.0），包含 28 种常见物质的 OSHA/NIOSH/ACGIH/EH40/EU OEL 交叉数据；来源与导入边界见 `docs/data-sources.md`。
+- **公开 OEL 补充**：内置 `chemical_database/oel_crosswalk_2026.json`（SmartQHSE, DOI 10.5281/zenodo.20446747, CC BY 4.0）；同时接入用户提供的 `oel_supplied_2026.json`、ACGIH 2024 TLV、DGUV DNEL、JT/T 617.3-2018 道路品名表、IATA 66 版增编与 UN 2013 危险货物一览表。具体来源、范围和限制见 `docs/data-sources.md`。
 - **审核签核**：自动检索窗口的“审核与签核”区会列出阻塞项、警告和提示。确认后，导出校验会校验评估指纹和表单指纹；评估或表单发生变化时旧签核自动失效。评估快照与签核记录随产品写入数据库，重开程序可恢复；批量导出遇到审核/签核错误时禁止绕过。
 - **敏感/暂定结论**：`estimated`、`provisional`、`unresolved` 以及 M 因子缺失等不会静默变成确认结论，而是进入审核报告。
 - **数据质量**：工具菜单“数据质量检查”或 `src.data_quality` 可检查 GB 12268 行数/UN 数/同 PG 变体、GB 6944 优先级矩阵、H/P 覆盖和 OEL 数据表。

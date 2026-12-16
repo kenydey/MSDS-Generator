@@ -168,6 +168,92 @@ def validate_oel_crosswalk() -> Dict[str, Any]:
     return {"source": "oel_crosswalk_2026.json", "rows": len(rows), "issues": issues, "ok": not issues}
 
 
+def validate_oel_supplied() -> Dict[str, Any]:
+    import json
+    path = DB / "oel_supplied_2026.json"
+    if not path.exists():
+        return {"source": "oel_supplied_2026.json", "rows": 0, "issues": ["缺少用户 OEL 对照数据"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "oel_supplied_2026.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rows = data.get("rows") or []
+    issues: List[str] = []
+    if not rows:
+        issues.append("rows 为空")
+    for r in rows:
+        if not isinstance(r, dict):
+            issues.append("存在非对象行")
+            break
+        if not (r.get("组分名称") or r.get("CAS No.")):
+            issues.append("存在缺少名称/CAS 的行")
+            break
+        if not r.get("标准来源") or not r.get("限值"):
+            issues.append("存在缺少来源或限值的行")
+            break
+    return {"source": "oel_supplied_2026.json", "rows": len(rows), "issues": issues, "ok": not issues}
+
+
+def validate_dnel() -> Dict[str, Any]:
+    import json
+    path = DB / "dnel_dguv_2026.json"
+    if not path.exists():
+        return {"source": "dnel_dguv_2026.json", "rows": 0, "issues": ["缺少 DNEL 数据"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "dnel_dguv_2026.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rows = data.get("rows") or []
+    issues: List[str] = []
+    if not rows:
+        issues.append("rows 为空")
+    with_value = 0
+    for r in rows:
+        if isinstance(r, dict) and (r.get("DNEL inhalation local") or r.get("DNEL inhalation systemic")):
+            with_value += 1
+    if with_value == 0:
+        issues.append("没有可用 DNEL 数值")
+    return {"source": "dnel_dguv_2026.json", "rows": len(rows), "with_value": with_value, "issues": issues, "ok": not issues}
+
+
+def validate_acgih() -> Dict[str, Any]:
+    import json
+    path = DB / "acgih_2024.json"
+    if not path.exists():
+        return {"source": "acgih_2024.json", "rows": 0, "issues": ["缺少 ACGIH 数据"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "acgih_2024.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rows = data.get("rows") or []
+    issues: List[str] = []
+    if not rows:
+        issues.append("rows 为空")
+    for r in rows:
+        if not isinstance(r, dict) or not r.get("CAS No.") or not r.get("限值"):
+            issues.append("存在缺少 CAS/限值的行")
+            break
+    return {"source": "acgih_2024.json", "rows": len(rows), "issues": issues, "ok": not issues}
+
+
+def validate_un_tdg() -> Dict[str, Any]:
+    import json
+    path = DB / "un_tdg_2013_zh.json"
+    if not path.exists():
+        return {"source": "un_tdg_2013_zh.json", "rows": 0, "issues": ["缺少 UN 危险货物表"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "un_tdg_2013_zh.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rows = data.get("rows") or []
+    issues: List[str] = []
+    if not rows:
+        issues.append("rows 为空")
+    if not data.get("source"):
+        issues.append("缺少来源说明")
+    return {"source": "un_tdg_2013_zh.json", "rows": len(rows), "issues": issues, "ok": not issues}
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
@@ -176,6 +262,10 @@ def summary() -> Dict[str, Any]:
         "oel": validate_oel(),
         "transport_modes": validate_transport_modes(),
         "oel_crosswalk": validate_oel_crosswalk(),
+        "oel_supplied": validate_oel_supplied(),
+        "dnel": validate_dnel(),
+        "acgih": validate_acgih(),
+        "un_tdg": validate_un_tdg(),
     }
     return {
         "checks": checks,
@@ -194,6 +284,10 @@ def summary_text() -> str:
     lines.append(f"- OEL：{c['oel'].get('counts', {})}")
     lines.append(f"- 运输方式规则表：{c.get('transport_modes', {}).get('modes', {})}")
     lines.append(f"- 公开 OEL 交叉数据集：{c.get('oel_crosswalk', {}).get('rows', 0)} 行")
+    lines.append(f"- 用户提供 OEL 对照数据：{c.get('oel_supplied', {}).get('rows', 0)} 行")
+    lines.append(f"- DNEL 数据：{c.get('dnel', {}).get('rows', 0)} 行（含数值 {c.get('dnel', {}).get('with_value', 0)} 行）")
+    lines.append(f"- ACGIH TLV 数据：{c.get('acgih', {}).get('rows', 0)} 行")
+    lines.append(f"- UN 危险货物表：{c.get('un_tdg', {}).get('rows', 0)} 行")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)

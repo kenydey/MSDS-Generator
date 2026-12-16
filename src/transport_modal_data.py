@@ -108,8 +108,10 @@ def lookup_mode_record(
     best_row: Optional[Dict[str, Any]] = None
     for r in candidates:
         psn = _norm_name(r.get("psn") or r.get("proper_shipping_name") or "")
+        cn = _norm_name(r.get("name_cn") or "")
+        en = _norm_name(r.get("name_en") or "")
         score = 0
-        if name_norm and (name_norm == psn or name_norm in psn or psn in name_norm):
+        if name_norm and any(n and (name_norm == n or name_norm in n or n in name_norm) for n in (psn, cn, en)):
             score += 50
         if state_l:
             text = f"{psn} {_norm_name(r.get('name_cn') or '')}"
@@ -133,6 +135,12 @@ def describe_mode_record(record: Dict[str, Any]) -> str:
         ("excepted_quantity", "例外数量"),
         ("ems", "EmS"),
         ("mfag", "MFAG"),
+        ("transport_category", "运输类别"),
+        ("transport_special_package", "运输特殊规定(包件)"),
+        ("transport_special_bulk", "运输特殊规定(散装)"),
+        ("loading", "装卸"),
+        ("handling", "操作"),
+        ("hazard_id", "危险性识别号"),
     ):
         value = record.get(key)
         if value not in (None, ""):

@@ -417,7 +417,7 @@ def test_oel_all_local_sources_are_listed_without_mixture_weighting():
         }],
         use_pubchem=False, region="英国",
     )
-    assert [r["区域"] for r in uk] == ["英国"]
+    assert uk and all(r["区域"] == "英国" for r in uk)
 
 
 def test_transport_variants_same_pg_use_name_or_state_and_mode_status():

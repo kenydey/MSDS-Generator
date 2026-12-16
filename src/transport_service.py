@@ -541,12 +541,16 @@ def build_transport_info(
                 imdg = modal_desc
             else:
                 basis.append(f"{modal_table.get('authority') or mode_label} 规则：{modal_desc}")
+    if mode_key in ("air", "sea") and str(modal_table.get("status") or "missing") != "complete":
+        status = "provisional" if status == "confirmed" else status
+        assumptions.append(
+            f"{mode_label}规则表状态为 {modal_table.get('status') or 'missing'}，"
+            "不是完整授权表，需按现行规则核对"
+        )
     if mode_key == "air" and not iata:
-        status = "provisional" if status == "confirmed" else status
-        assumptions.append("空运 IATA 包装说明未完整收录，需按现行 IATA 规则核对")
+        assumptions.append("空运 IATA 包装说明未收录")
     if mode_key == "sea" and not imdg:
-        status = "provisional" if status == "confirmed" else status
-        assumptions.append("海运 IMDG 信息未完整收录，需按现行 IMDG 规则核对")
+        assumptions.append("海运 IMDG 信息未收录")
 
     if physical_transport and candidates:
         status = "provisional" if status == "confirmed" else status
@@ -582,6 +586,14 @@ def build_transport_info(
             else "未内置（仅 GB 12268/GB 6944 基础信息）"
         ),
         "运输方式规则状态": str(modal_table.get("status") or "missing"),
+        "JT617运输类别": str((modal_record or {}).get("transport_category") or ""),
+        "JT617运输特殊规定(包件)": str((modal_record or {}).get("transport_special_package") or ""),
+        "JT617运输特殊规定(散装)": str((modal_record or {}).get("transport_special_bulk") or ""),
+        "JT617装卸": str((modal_record or {}).get("loading") or ""),
+        "JT617操作": str((modal_record or {}).get("handling") or ""),
+        "JT617危险性识别号": str((modal_record or {}).get("hazard_id") or ""),
+        "JT617包装指南": str((modal_record or {}).get("packing_instruction") or ""),
+        "JT617特殊规定": str((modal_record or {}).get("special_provisions") or ""),
         "规则完整性": (
             "GB 12268/GB 6944 全量" if mode_key in ("road", "rail")
             else "GB 12268/GB 6944 全量；IATA/IMDG/JT/T 617 尚未完整收录，需按现行版本核对"

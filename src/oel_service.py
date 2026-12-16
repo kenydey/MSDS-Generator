@@ -80,18 +80,21 @@ def build_oel_rows(
                 chosen = fetch_pubchem_oel(cas or name, name) or []
             except Exception:
                 chosen = []
-        # 本地公开跨标准补充数据：OSHA/NIOSH/ACGIH/EH40/EU。
-        try:
-            from src.oel_crosswalk import rows_for_component
-            crosswalk_rows = rows_for_component(cas, name)
-            known_sources = {str(r.get("标准来源") or "").strip().upper() for r in chosen if isinstance(r, dict)}
-            for cr in crosswalk_rows:
-                src_key = str(cr.get("标准来源") or "").strip().upper()
-                if src_key and src_key not in known_sources:
-                    chosen.append(cr)
-                    known_sources.add(src_key)
-        except Exception:
-            pass
+        # 本地公开/用户提供的跨标准补充数据：OSHA/NIOSH/ACGIH/EH40/EU。
+        def _row_key(row: Dict[str, Any]) -> tuple:
+            return tuple(str(row.get(k) or "").strip().upper() for k in ("标准来源", "类型", "限值"))
+
+        known_keys = {_row_key(r) for r in chosen if isinstance(r, dict)}
+        for module_name in ("oel_crosswalk", "oel_supplied", "acgih_library"):
+            try:
+                mod = __import__(f"src.{module_name}", fromlist=["rows_for_component"])
+                for cr in mod.rows_for_component(cas, name):
+                    key = _row_key(cr)
+                    if key not in known_keys:
+                        chosen.append(cr)
+                        known_keys.add(key)
+            except Exception:
+                pass
 
         if not chosen:
             rows.append({
