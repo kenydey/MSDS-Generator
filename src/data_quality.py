@@ -272,6 +272,35 @@ def validate_osha_sqlite() -> Dict[str, Any]:
     return {"source": "oel_osha_annotated.sqlite3", "rows": raw, "limits": limits, "issues": issues, "ok": not issues}
 
 
+def validate_dataset_manifest() -> Dict[str, Any]:
+    try:
+        from src.dataset_registry import verify_manifest
+        result = verify_manifest()
+        return {"source": "dataset_manifest.json", "count": result.get("count", 0),
+                "generated_at": result.get("generated_at", ""), "issues": result.get("issues") or [],
+                "ok": bool(result.get("ok"))}
+    except Exception as exc:
+        return {"source": "dataset_manifest.json", "count": 0, "issues": [str(exc)], "ok": False}
+
+
+def validate_pnec() -> Dict[str, Any]:
+    import json
+    path = DB / "pnec_norman_2026.json"
+    if not path.exists():
+        return {"source": "pnec_norman_2026.json", "rows": 0, "issues": ["缺少 PNEC 数据"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "pnec_norman_2026.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rows = data.get("rows") or []
+    issues: List[str] = []
+    if not rows:
+        issues.append("rows 为空")
+    if not data.get("source"):
+        issues.append("缺少来源说明")
+    return {"source": "pnec_norman_2026.json", "rows": len(rows), "issues": issues, "ok": not issues}
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
@@ -283,8 +312,10 @@ def summary() -> Dict[str, Any]:
         "oel_supplied": validate_oel_supplied(),
         "dnel": validate_dnel(),
         "acgih": validate_acgih(),
+        "pnec": validate_pnec(),
         "un_tdg": validate_un_tdg(),
         "osha_sqlite": validate_osha_sqlite(),
+        "dataset_manifest": validate_dataset_manifest(),
     }
     return {
         "checks": checks,
@@ -306,8 +337,10 @@ def summary_text() -> str:
     lines.append(f"- 用户提供 OEL 对照数据：{c.get('oel_supplied', {}).get('rows', 0)} 行")
     lines.append(f"- DNEL 数据：{c.get('dnel', {}).get('rows', 0)} 行（含数值 {c.get('dnel', {}).get('with_value', 0)} 行）")
     lines.append(f"- ACGIH TLV 数据：{c.get('acgih', {}).get('rows', 0)} 行")
+    lines.append(f"- PNEC 数据：{c.get('pnec', {}).get('rows', 0)} 行")
     lines.append(f"- UN 危险货物表：{c.get('un_tdg', {}).get('rows', 0)} 行")
     lines.append(f"- OSHA Annotated PELs：{c.get('osha_sqlite', {}).get('rows', 0)} 行 / {c.get('osha_sqlite', {}).get('limits', 0)} 限值")
+    lines.append(f"- 数据版本清单：{c.get('dataset_manifest', {}).get('count', 0)} 个数据集")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)

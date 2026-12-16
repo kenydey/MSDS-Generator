@@ -17,6 +17,28 @@ def _norm(s: Any) -> str:
     return re.sub(r"[\s\-_/]+", "", str(s or "").strip().upper())
 
 
+def _norm_name(s: Any) -> str:
+    s = re.sub(r"[\-_/]+", " ", str(s or "").strip().lower())
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _name_matches(name_n: str, rname: str) -> bool:
+    if not name_n or not rname or len(name_n) < 3:
+        return False
+    if name_n == rname or name_n in rname or rname in name_n:
+        return True
+    # 去掉 Z-2/Z-3 名称中的脚注/括号说明后再比较。
+    base = re.sub(r"\([^)]*\)", " ", rname)
+    base = re.sub(r"\s+", " ", base).strip()
+    if base and (base == name_n or base in name_n or name_n in base):
+        return True
+    # 中英文并列传入时，取较长的英文词做回退匹配。
+    for token in re.split(r"[^a-z0-9]+", name_n):
+        if len(token) >= 4 and token in rname:
+            return True
+    return False
+
+
 @lru_cache(maxsize=1)
 def _meta() -> Dict[str, str]:
     if not DB_PATH.exists():
@@ -63,19 +85,19 @@ def dataset_summary() -> Dict[str, Any]:
 
 def rows_for_component(cas: str = "", name: str = "") -> List[Dict[str, str]]:
     cas_n = _norm(cas)
-    name_n = _norm(name)
+    name_n = _norm_name(name)
     out: List[Dict[str, str]] = []
     for row in _load():
         rcas = _norm(row.get("cas"))
-        rname = _norm(row.get("substance"))
-        if cas_n and rcas and cas_n == rcas:
-            match = True
-        elif not cas_n and name_n and rname and (name_n == rname or name_n in rname or rname in name_n):
-            match = True
-        else:
-            match = False
+        rname = _norm_name(row.get("substance"))
+        cas_match = bool(cas_n and rcas and cas_n == rcas)
+        cas_conflict = bool(cas_n and rcas and cas_n != rcas)
+        name_match = _name_matches(name_n, rname)
+        # Z-2/Z-3 表没有 CAS 列；此时即使配方有 CAS，也必须按名称回退匹配。
+        match = cas_match or (name_match and not cas_conflict)
         if not match:
             continue
+        fetched = _meta().get("fetched_at", "")
         out.append({
             "组分名称": str(row.get("substance") or name),
             "CAS No.": str(row.get("cas") or cas),
@@ -85,7 +107,7 @@ def rows_for_component(cas: str = "", name: str = "") -> List[Dict[str, str]]:
             "类型": str(row.get("limit_type") or ""),
             "限值": str(row.get("limit_text") or ""),
             "临界效应": "",
-            "备注": f"{row.get('table_name') or ''} 表；{row.get('source_url') or ''}",
+            "备注": f"{row.get('table_name') or ''} 表；抓取 {fetched}；{row.get('source_url') or ''}",
         })
     return out
 

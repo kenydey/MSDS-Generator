@@ -50,3 +50,13 @@ def test_acgih_tlv_library_has_twa_and_stel_rows():
     assert info["rows"] > 200
     rows = rows_for_component("67-64-1", "丙酮")
     assert rows and {r["类型"] for r in rows} & {"TWA", "STEL", "Ceiling"}
+
+
+def test_pnec_library_populates_exposure_rows():
+    from src.exposure_data import build_exposure_rows
+    rows = build_exposure_rows(
+        [{"chinese_name": "磺胺甲基嘧啶", "english_name": "Sulfamerazine", "cas_number": "127-79-7"}], [],
+    )
+    pnec = [r for r in rows if r["数据类型"] == "PNEC"]
+    assert pnec and all(r["来源"] for r in pnec)
+    assert {r["终点"] for r in pnec} >= {"淡水", "海水", "沉积物"}

@@ -34,8 +34,8 @@ def build_exposure_rows(
 ) -> List[Dict[str, str]]:
     """从预取的 DNEL/PNEC 数据生成显示行。
 
-    当前本地数据源没有 DNEL/PNEC 库，因此默认返回空列表；当上游
-    prefetch 或本地扩展库提供 dnel/pnec 行时原样保留并附来源。
+    优先保留上游 prefetch 的 dnel/pnec 行，并合并本地 DGUV DNEL、
+    NORMAN PNEC 数据；没有数值时保持为空，不猜测。
     """
     rows: List[Dict[str, str]] = []
     items = list(prefetch or [])
@@ -44,17 +44,20 @@ def build_exposure_rows(
             continue
         rows.extend(_rows_from_item(item, "dnel"))
         rows.extend(_rows_from_item(item, "pnec"))
-    # 本地 DGUV DNEL 数据：按 CAS/名称匹配；只保留有数值的吸入 DNEL。
-    try:
-        from src.dnel_library import rows_for_component as local_dnel_rows
-        for ing in ingredients or []:
-            if not isinstance(ing, dict):
-                continue
-            cas = str(ing.get("cas_number") or ing.get("cas") or "")
-            name = str(ing.get("chinese_name") or ing.get("english_name") or "")
-            rows.extend(local_dnel_rows(cas, name))
-    except Exception:
-        pass
+    # 本地数据：DGUV DNEL 吸入 + NORMAN PNEC；中英文名称一起用于匹配。
+    for ing in ingredients or []:
+        if not isinstance(ing, dict):
+            continue
+        cas = str(ing.get("cas_number") or ing.get("cas") or "")
+        cn_name = str(ing.get("chinese_name") or "")
+        en_name = str(ing.get("english_name") or "")
+        name = " ".join(x for x in (cn_name, en_name) if x).strip()
+        for module_name in ("dnel_library", "pnec_library"):
+            try:
+                mod = __import__(f"src.{module_name}", fromlist=["rows_for_component"])
+                rows.extend(mod.rows_for_component(cas, name))
+            except Exception:
+                pass
     seen = set()
     out: List[Dict[str, str]] = []
     for row in rows:

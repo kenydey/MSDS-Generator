@@ -127,3 +127,28 @@
   需要 SQLAlchemy + psycopg2；SQLite 与 PostgreSQL 使用相同表结构。
 - 工具菜单增加“更新 OSHA/NIOSH OEL 数据…”动作，调用同一同步函数。
 - 注意：OSHA 页面的 ACGIH TLV 列是 ACGIH 链接/访问提示，不是数值；数值型 ACGIH TLV 使用单独的 `acgih_2024.json`。
+
+
+## PNEC 与经口/经皮 DNEL
+
+- PNEC：`chemical_database/pnec_norman_2026.json`，来自 NORMAN Ecotoxicology Database — Lowest PNECs（1317 行，包含淡水、海水、沉积物、鱼类、软体动物等）；为优先排序用途的 Lowest PNEC，使用前按权威 PNEC 核对。
+- 代码入口：`src/pnec_library.py`。
+- 经口/经皮 DNEL：`src/dnel_library.py` 已支持读取 `chemical_database/dnel_extra_2026.json` 的可选补充数据；当前用户提供的 DGUV 文件只有吸入 DNEL。
+- 自动检索的 DNEL/PNEC 表现在会同时显示：
+  - DGUV 吸入 DNEL（局部/系统）；
+  - NORMAN PNEC（淡水/海水/沉积物/生物）；
+  - 上游预取的 DNEL/PNEC（如有）。
+
+## JT/T 617 分册解析覆盖
+
+- `chemical_database/jtt617_sections_2018.json` 记录 JT/T 617.1 ~ 617.7 的 MinerU 解析表数量和文本块数量。
+- 当前运行时主要使用 JT/T 617.3 的品名/运输要求；其余分册已解析为后续分类、包装、托运和运输条件规则的数据基础。
+- `src/transport_gap_report.py` 生成 `chemical_database/transport_gap_report.json`，对比 GB 12268、JT/T 617.3、UN 2013 和各运输方式规则表覆盖。
+
+## 数据版本、备份与审计
+
+- 数据集清单位于 `chemical_database/dataset_manifest.json`。
+- 清单记录每个数据集的路径、大小、SHA-256、行数、来源/版本等信息。
+- `src/dataset_registry.py` 提供 `build_manifest()`、`verify_manifest()` 和 `summary_text()`。
+- 备份清单已加入 OSHA SQLite、ACGIH、DNEL、PNEC、JT/T 617 和运输方式规则表。
+- OSHA 同步成功后会刷新数据清单并写入审计日志。

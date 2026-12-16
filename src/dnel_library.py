@@ -11,6 +11,7 @@ from typing import Any, Dict, List
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_PATH = BASE_DIR / "chemical_database" / "dnel_dguv_2026.json"
+EXTRA_PATH = BASE_DIR / "chemical_database" / "dnel_extra_2026.json"
 
 
 def _norm(s: Any) -> str:
@@ -23,6 +24,17 @@ def _load() -> Dict[str, Any]:
         return {}
     try:
         data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+@lru_cache(maxsize=1)
+def _load_extra() -> Dict[str, Any]:
+    if not EXTRA_PATH.exists():
+        return {}
+    try:
+        data = json.loads(EXTRA_PATH.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}
     return data if isinstance(data, dict) else {}
@@ -57,6 +69,30 @@ def rows_for_component(cas: str = "", name: str = "") -> List[Dict[str, str]]:
                 "数值": value,
                 "单位": "mg/m³",
                 "来源": "DGUV DNEL list (2026-11)",
+            })
+    # 可选补充：经口 / 经皮 DNEL（ECHA 等来源可写入 dnel_extra_2026.json）。
+    for row in _load_extra().get("rows") or []:
+        if not isinstance(row, dict):
+            continue
+        row_cas = _norm(row.get("CAS") or row.get("cas"))
+        row_name = _norm(row.get("Name") or row.get("name"))
+        match = (cas_n and row_cas and cas_n == row_cas) or (
+            len(name_n) >= 3 and row_name and (name_n == row_name or name_n in row_name or row_name in name_n)
+        )
+        if not match:
+            continue
+        for key, label in (("DNEL oral", "经口"), ("DNEL dermal", "经皮")):
+            value = str(row.get(key) or "").strip()
+            if not value:
+                continue
+            out.append({
+                "组分名称": str(row.get("Name") or row.get("name") or name),
+                "CAS No.": str(row.get("CAS") or row.get("cas") or cas),
+                "数据类型": "DNEL",
+                "终点": label,
+                "数值": value,
+                "单位": str(row.get("unit") or "mg/kg bw/day"),
+                "来源": str(row.get("source") or "补充 DNEL"),
             })
     return out
 

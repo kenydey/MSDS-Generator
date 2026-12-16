@@ -1,0 +1,106 @@
+{
+  "source": "JT/T 617-2018 全部分册（用户提供，MinerU 解析）",
+  "parts": {
+    "JT/T 617.1-2018": {
+      "parsed": true,
+      "content_lists": 1,
+      "tables": 5,
+      "text_blocks": 650,
+      "types": {
+        "text": 650,
+        "header": 28,
+        "page_number": 25,
+        "ref_text": 22,
+        "table": 5
+      }
+    },
+    "JT/T 617.2-2018": {
+      "parsed": true,
+      "content_lists": 1,
+      "tables": 90,
+      "text_blocks": 1033,
+      "types": {
+        "text": 1033,
+        "header": 108,
+        "page_number": 107,
+        "table": 90,
+        "equation": 11,
+        "chart": 1,
+        "code": 1,
+        "image": 15,
+        "aside_text": 1,
+        "ref_text": 23
+      }
+    },
+    "JT/T 617.3-2018": {
+      "parsed": true,
+      "content_lists": 3,
+      "tables": 407,
+      "text_blocks": 756,
+      "types": {
+        "text": 756,
+        "header": 35,
+        "page_number": 34,
+        "image": 3,
+        "table": 407,
+        "ref_text": 78,
+        "equation": 1,
+        "aside_text": 2,
+        "footer": 1
+      }
+    },
+    "JT/T 617.4-2018": {
+      "parsed": true,
+      "content_lists": 1,
+      "tables": 171,
+      "text_blocks": 503,
+      "types": {
+        "text": 503,
+        "header": 115,
+        "footer": 1,
+        "page_number": 113,
+        "table": 171,
+        "equation": 11,
+        "image": 2,
+        "ref_text": 4
+      }
+    },
+    "JT/T 617.5-2018": {
+      "parsed": true,
+      "content_lists": 1,
+      "tables": 17,
+      "text_blocks": 371,
+      "types": {
+        "text": 371,
+        "header": 41,
+        "page_number": 39,
+        "image": 16,
+        "table": 17
+      }
+    },
+    "JT/T 617.6-2018": {
+      "parsed": true,
+      "content_lists": 1,
+      "tables": 0,
+      "text_blocks": 24,
+      "types": {
+        "text": 24,
+        "image": 3,
+        "header": 4,
+        "page_number": 2
+      }
+    },
+    "JT/T 617.7-2018": {
+      "parsed": true,
+      "content_lists": 1,
+      "tables": 2,
+      "text_blocks": 221,
+      "types": {
+        "text": 221,
+        "header": 11,
+        "page_number": 9,
+        "table": 2
+      }
+    }
+  }
+}

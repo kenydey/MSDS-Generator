@@ -87,6 +87,7 @@ class RetrieveWorker(QThread):
         mixture_properties: Optional[Dict[str, Any]] = None,
         transport_mode: str = "road",
         oel_region: str = "",
+        oel_source: str = "",
     ):
         super().__init__()
         self.identifiers = identifiers
@@ -96,6 +97,7 @@ class RetrieveWorker(QThread):
         self.mixture_properties = dict(mixture_properties or {})
         self.transport_mode = str(transport_mode or "road")
         self.oel_region = str(oel_region or "")
+        self.oel_source = str(oel_source or "")
 
     def run(self):
         try:
@@ -278,6 +280,7 @@ class RetrieveWorker(QThread):
                     oel_rows = build_oel_rows(
                         current_ingredients, self.oel_prefetch,
                         region=self.oel_region or None,
+                        source=self.oel_source or None,
                     )
                     assessment.oel_rows = oel_rows
                 except Exception:
@@ -425,6 +428,15 @@ class AutoRetrieveDialog(QDialog):
         for label, value in (("全部", ""), ("中国", "中国"), ("英国", "英国"), ("美国", "美国"), ("欧盟", "欧盟"), ("国际/国外", "国际/国外")):
             self._oel_region_cb.addItem(label, value)
         region_row.addWidget(self._oel_region_cb)
+        region_row.addWidget(QLabel("来源："))
+        self._oel_source_cb = QComboBox()
+        for label, value in (
+            ("全部", ""), ("OSHA PEL", "OSHA PEL"), ("Cal/OSHA PEL", "Cal/OSHA PEL"),
+            ("NIOSH REL", "NIOSH REL"), ("ACGIH TLV", "ACGIH TLV"),
+            ("GBZ 2.1-2019", "GBZ 2.1-2019"), ("EH40", "EH40"), ("EU IOELV", "EU IOELV"),
+        ):
+            self._oel_source_cb.addItem(label, value)
+        region_row.addWidget(self._oel_source_cb)
         region_row.addStretch()
         oel_layout.addLayout(region_row)
         self._oel_table = QTableWidget()
@@ -701,6 +713,7 @@ class AutoRetrieveDialog(QDialog):
             mixture_properties=self._collect_mixture_properties(),
             transport_mode=str(self._transport_mode_cb.currentData() or "road"),
             oel_region=str(self._oel_region_cb.currentData() or ""),
+            oel_source=str(self._oel_source_cb.currentData() or ""),
         )
         self._worker.progress.connect(self._on_worker_progress)
         self._worker.finished.connect(self._on_retrieve_done)

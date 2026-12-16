@@ -1,0 +1,171 @@
+{
+  "schema": "msds-dataset-manifest",
+  "version": 1,
+  "generated_at": "2026-12-16T22:33:22",
+  "datasets": {
+    "oel_osha_sqlite": {
+      "name": "oel_osha_sqlite",
+      "path": "chemical_database/oel_osha_annotated.sqlite3",
+      "kind": "sqlite",
+      "exists": true,
+      "size": 544768,
+      "sha256": "a99a71121a0d40c2080dc47fd03848aedcd8098756dfc0b3a431301c47bd91bf",
+      "rows": 642,
+      "limits": 1607,
+      "source": "OSHA Annotated PEL Tables Z-1/Z-2/Z-3",
+      "fetched_at": "2026-12-16T21:52:35"
+    },
+    "oel_crosswalk": {
+      "name": "oel_crosswalk",
+      "path": "chemical_database/oel_crosswalk_2026.json",
+      "kind": "json",
+      "exists": true,
+      "size": 56789,
+      "sha256": "0d552862b92fea0b261a7a66dd01463e1f8adf9c15c833b291ebc5d1746a7a83",
+      "rows": 117,
+      "source": "Occupational Exposure Limits Crosswalk 2026 — SmartQHSE Ltd",
+      "version": "1.0.0",
+      "license": "CC BY 4.0"
+    },
+    "oel_supplied": {
+      "name": "oel_supplied",
+      "path": "chemical_database/oel_supplied_2026.json",
+      "kind": "json",
+      "exists": true,
+      "size": 135822,
+      "sha256": "abed4e10e968911d00e475b3fbc17e3c667653788e03fcafb704bc8d8fa30ff3",
+      "rows": 397,
+      "source": "用户提供的 OEL 对照表：OSHA_NIOSH_OEL_Tables.xlsx / OEL_Comparison_ACGIH_OSHA_NIOSH_GBZ2.1.xlsx",
+      "version": "2026",
+      "license": "用户提供，使用前请按现行法规/标准核对"
+    },
+    "acgih_2024": {
+      "name": "acgih_2024",
+      "path": "chemical_database/acgih_2024.json",
+      "kind": "json",
+      "exists": true,
+      "size": 277279,
+      "sha256": "f262f11b9938837285b7da6e09df68b44b6da0cae273075d7cf43045ebf650e9",
+      "rows": 830,
+      "source": "ACGIH 2024 TLVs and BEIs (user supplied PDF, MinerU parsed pages 31-90 adopted chemical values)",
+      "version": "2024",
+      "license": "用户提供；使用前按现行 ACGIH 出版物核对"
+    },
+    "dnel_dguv_2026": {
+      "name": "dnel_dguv_2026",
+      "path": "chemical_database/dnel_dguv_2026.json",
+      "kind": "json",
+      "exists": true,
+      "size": 2414016,
+      "sha256": "24ecc01a419bf4b6e1eb0bbbcc0ac744c4e2ea7f6695b65d7311bdc89c149d23",
+      "rows": 6032,
+      "source": "DGUV DNEL list (user supplied)",
+      "version": "November 2026",
+      "license": "用户提供；使用前按最新官方数据核对"
+    },
+    "pnec_norman_2026": {
+      "name": "pnec_norman_2026",
+      "path": "chemical_database/pnec_norman_2026.json",
+      "kind": "json",
+      "exists": true,
+      "size": 456398,
+      "sha256": "a2787667bc9186f6a7e528833ba84f5c2e4ec3fcfb3140454f5a674859a59d95",
+      "rows": 1317,
+      "source": "NORMAN Ecotoxicology Database — Lowest PNECs"
+    },
+    "jtt617_3_2018": {
+      "name": "jtt617_3_2018",
+      "path": "chemical_database/jtt617_3_2018.json",
+      "kind": "json",
+      "exists": true,
+      "size": 2282449,
+      "sha256": "77659a81b4bb8a1f00ed0b9d311471686097b0bfa58c6a823d115223665f3ec8",
+      "rows": 2901,
+      "source": "JT/T 617.3-2018 危险货物道路运输规则 第3部分：品名及运输要求索引（用户提供，MinerU 解析）",
+      "version": "2018",
+      "license": "用户提供；使用前按现行版本核对"
+    },
+    "jtt617_sections_2018": {
+      "name": "jtt617_sections_2018",
+      "path": "chemical_database/jtt617_sections_2018.json",
+      "kind": "json",
+      "exists": true,
+      "size": 2265,
+      "sha256": "06323f6237a1442dca5fb4643bd622f28bdec14c83ed87d1d8a22c53beec6318",
+      "rows": 0,
+      "source": "JT/T 617-2018 全部分册（用户提供，MinerU 解析）"
+    },
+    "un_tdg_2013_zh": {
+      "name": "un_tdg_2013_zh",
+      "path": "chemical_database/un_tdg_2013_zh.json",
+      "kind": "json",
+      "exists": true,
+      "size": 972075,
+      "sha256": "3ed6c40652c617814fc4127975ca1383233c9910ad67c5e66c5377d5c38f8f05",
+      "rows": 2819,
+      "source": "UN Model Regulations Part 3 Dangerous Goods List (Chinese, 2013) — user supplied PDF, MinerU parsed",
+      "version": "2013 / Rev.17",
+      "license": "用户提供；仅作历史对照，当前运输应以现行 GB 12268/GB 6944 为准"
+    },
+    "transport_modes": {
+      "name": "transport_modes",
+      "path": "chemical_database/transport_modes",
+      "kind": "dir",
+      "exists": true,
+      "size": 2500384,
+      "sha256": "acf5d3f5f0b65c58979ef75e541d1942526b21129458f1e9acc006e34e5bbc9d",
+      "files": [
+        "chemical_database\\transport_modes\\air.json",
+        "chemical_database\\transport_modes\\road.json"
+      ],
+      "rows": 0
+    },
+    "transport_gap_report": {
+      "name": "transport_gap_report",
+      "path": "chemical_database/transport_gap_report.json",
+      "kind": "json",
+      "exists": true,
+      "size": 2786,
+      "sha256": "aa65cbda6a7f5754e3727ebf2d0df8506f434db75be1f92eaf97c39b9b36f830",
+      "rows": 0
+    },
+    "gb12268_2025": {
+      "name": "gb12268_2025",
+      "path": "chemical_database/gb12268_2025.json",
+      "kind": "json",
+      "exists": true,
+      "size": 2449896,
+      "sha256": "fdf107971b0aa7417b26e4920b3d013f4e0eb517b10ae5e55eea10e82242b36e",
+      "rows": 2861
+    },
+    "gb6944_2025": {
+      "name": "gb6944_2025",
+      "path": "chemical_database/gb6944_2025.json",
+      "kind": "json",
+      "exists": true,
+      "size": 20210,
+      "sha256": "aa6aabdf05dd5354cab839ece6ebe372075b52109902f0eb92bfa1d9dd971221",
+      "rows": 0
+    },
+    "oel_gbz2_2019": {
+      "name": "oel_gbz2_2019",
+      "path": "chemical_database/oel_gbz2_2019.json",
+      "kind": "json",
+      "exists": true,
+      "size": 120007,
+      "sha256": "2e6e025811b577f147fb70a81a43411590d401c456e4ed79b657de7a3a394970",
+      "rows": 372,
+      "version": "1.0"
+    },
+    "oel_eh40": {
+      "name": "oel_eh40",
+      "path": "chemical_database/oel_eh40.json",
+      "kind": "json",
+      "exists": true,
+      "size": 118516,
+      "sha256": "8abe2ef8d156f5fae999d2492059541e066981a156c44b8533a4543f3a9169f7",
+      "rows": 445,
+      "version": "1.0"
+    }
+  }
+}

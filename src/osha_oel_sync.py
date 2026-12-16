@@ -318,6 +318,20 @@ def sync(sqlite_path: Optional[Path] = None, postgres_url: Optional[str] = None,
         summary["sqlite"] = {"path": str(sqlite_path or DEFAULT_SQLITE), "raw": raw_count, "limits": limit_count}
     if postgres_url:
         summary["postgres"] = {"url": postgres_url, "raw": write_postgres(tables, postgres_url)}
+    try:
+        from src.dataset_registry import build_manifest
+        manifest = build_manifest()
+        summary["manifest"] = {"generated_at": manifest.get("generated_at"), "datasets": len(manifest.get("datasets") or {})}
+    except Exception as exc:
+        summary["manifest_error"] = str(exc)
+    try:
+        from src.audit_log import append_audit
+        append_audit(
+            "data_sync", "osha_oel", "OSHA Annotated PEL Tables", "系统",
+            extra={"fetched_at": summary.get("fetched_at"), "tables": summary.get("tables")},
+        )
+    except Exception:
+        pass
     return summary
 
 

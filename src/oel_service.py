@@ -51,6 +51,7 @@ def build_oel_rows(
     use_pubchem: bool = True,
     include_all_sources: bool = True,
     region: Optional[str] = None,
+    source: Optional[str] = None,
 ) -> List[Dict[str, str]]:
     """按配方顺序生成组分 OEL 行。
 
@@ -62,7 +63,11 @@ def build_oel_rows(
     for i, ing in enumerate(ingredients or []):
         ing = ing or {}
         cas = str(ing.get("cas_number") or ing.get("cas") or "").strip()
-        name = str(ing.get("chinese_name") or ing.get("english_name") or "").strip()
+        cn_name = str(ing.get("chinese_name") or "").strip()
+        en_name = str(ing.get("english_name") or "").strip()
+        name = (cn_name or en_name).strip()
+        # 供机构表名称匹配使用中英文别名；显示仍使用 name。
+        match_name = " ".join(x for x in (cn_name, en_name) if x).strip() or name
         slot = prefetched[i] if prefetched and i < len(prefetched) else {}
         gbz_rows = list((slot or {}).get("gbz_rows") or [])
         eh40_rows = list((slot or {}).get("eh40_rows") or [])
@@ -88,7 +93,7 @@ def build_oel_rows(
         for module_name in ("oel_crosswalk", "oel_supplied", "acgih_library", "oel_osha_store"):
             try:
                 mod = __import__(f"src.{module_name}", fromlist=["rows_for_component"])
-                for cr in mod.rows_for_component(cas, name):
+                for cr in mod.rows_for_component(cas, match_name):
                     key = _row_key(cr)
                     if key not in known_keys:
                         chosen.append(cr)
@@ -114,25 +119,39 @@ def build_oel_rows(
             r = dict(row)
             r = _normalize_name(r, name)
             # 旧数据库行可能没有显式“标准来源”；不要在 UI 中把 EH40 当 GB。
-            source = str(r.get("标准来源") or "").strip()
+            row_source = str(r.get("标准来源") or "").strip()
             remark = str(r.get("备注") or "").strip()
-            if not source:
-                source = remark if remark and ("GBZ" in remark.upper() or "EH40" in remark.upper() or "ACGIH" in remark.upper() or "OSHA" in remark.upper() or "NIOSH" in remark.upper()) else ""
-            if "EH40" in source.upper() and "GB" in source.upper():
-                source = "EH40 (UK)"
-            if "GBZ" in source.upper() and "2.1" not in source:
-                source = "GBZ 2.1-2019"
-            if "EH40" in remark.upper() and not source:
-                source = "EH40 (UK)"
-            if not source and remark:
-                source = f"PubChem/国外限值（{remark}）"
-            elif not source:
-                source = "PubChem/国外限值"
-            r["标准来源"] = source
-            r["区域"] = _region_for_source(source)
-            r["标准版本"] = str(r.get("标准版本") or _version_for_source(source))
+            if not row_source:
+                row_source = remark if remark and ("GBZ" in remark.upper() or "EH40" in remark.upper() or "ACGIH" in remark.upper() or "OSHA" in remark.upper() or "NIOSH" in remark.upper()) else ""
+            if "EH40" in row_source.upper() and "GB" in row_source.upper():
+                row_source = "EH40 (UK)"
+            if "GBZ" in row_source.upper() and "2.1" not in row_source:
+                row_source = "GBZ 2.1-2019"
+            if "EH40" in remark.upper() and not row_source:
+                row_source = "EH40 (UK)"
+            if not row_source and remark:
+                row_source = f"PubChem/国外限值（{remark}）"
+            elif not row_source:
+                row_source = "PubChem/国外限值"
+            r["标准来源"] = row_source
+            r["区域"] = _region_for_source(row_source)
+            r["标准版本"] = str(r.get("标准版本") or _version_for_source(row_source))
             if region and r["区域"] and r["区域"] != region:
                 continue
+            if source:
+                src_u = row_source.upper()
+                want_u = str(source).upper()
+                if want_u == "GBZ 2.1-2019":
+                    if "GBZ" not in src_u:
+                        continue
+                elif want_u == "EH40":
+                    if "EH40" not in src_u:
+                        continue
+                elif want_u == "OSHA PEL":
+                    if "OSHA PEL" not in src_u or "CAL" in src_u:
+                        continue
+                elif want_u not in src_u:
+                    continue
             r["类型"] = str(r.get("类型") or "")
             r["限值"] = str(r.get("限值") or "")
             r["临界效应"] = str(r.get("临界效应") or "")

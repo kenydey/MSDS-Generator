@@ -238,6 +238,30 @@ def build_catalog(
               label="GB12268-2025", relative_path="chemical_database/gb12268_2025.json")
     _add_file(items, item_id="database.gb6944", category="database",
               label="GB6944-2025", relative_path="chemical_database/gb6944_2025.json")
+    _add_file(items, item_id="database.oel_osha", category="database",
+              label="OSHA Annotated PELs SQLite", relative_path="chemical_database/oel_osha_annotated.sqlite3")
+    _add_file(items, item_id="database.oel_crosswalk", category="database",
+              label="公开 OEL 交叉数据", relative_path="chemical_database/oel_crosswalk_2026.json")
+    _add_file(items, item_id="database.oel_supplied", category="database",
+              label="用户 OEL 对照数据", relative_path="chemical_database/oel_supplied_2026.json")
+    _add_file(items, item_id="database.acgih", category="database",
+              label="ACGIH TLV 2024", relative_path="chemical_database/acgih_2024.json")
+    _add_file(items, item_id="database.dnel", category="database",
+              label="DNEL 数据", relative_path="chemical_database/dnel_dguv_2026.json")
+    _add_file(items, item_id="database.pnec", category="database",
+              label="PNEC 数据", relative_path="chemical_database/pnec_norman_2026.json")
+    _add_file(items, item_id="database.jtt617", category="database",
+              label="JT/T 617.3 品名表", relative_path="chemical_database/jtt617_3_2018.json")
+    _add_file(items, item_id="database.jtt617_sections", category="database",
+              label="JT/T 617 分册解析摘要", relative_path="chemical_database/jtt617_sections_2018.json")
+    _add_file(items, item_id="database.un_tdg", category="database",
+              label="UN 危险货物表", relative_path="chemical_database/un_tdg_2013_zh.json")
+    _add_dir(items, item_id="database.transport_modes", category="database",
+             label="运输方式规则表", relative_path="chemical_database/transport_modes")
+    _add_file(items, item_id="database.dataset_manifest", category="database",
+              label="数据版本清单", relative_path="chemical_database/dataset_manifest.json")
+    _add_file(items, item_id="database.transport_gap_report", category="database",
+              label="运输数据缺口报告", relative_path="chemical_database/transport_gap_report.json")
 
     # ---------------- 配置文件 ----------------
     _add_file(items, item_id="config.keyword_map", category="config",

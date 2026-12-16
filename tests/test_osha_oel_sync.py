@@ -41,3 +41,29 @@ def test_osha_sqlite_store_matches_cas():
     rows = rows_for_component("75-07-0", "Acetaldehyde")
     assert rows
     assert {r["标准来源"] for r in rows} >= {"OSHA PEL", "Cal/OSHA PEL", "NIOSH REL"}
+
+
+def test_osha_z2_z3_name_fallback_with_cas_present():
+    from src.oel_osha_store import rows_for_component
+    z2 = rows_for_component("71-43-2", "苯 Benzene")
+    assert z2 and {"OSHA PEL", "NIOSH REL"} <= {r["标准来源"] for r in z2}
+    z3 = rows_for_component("14808-60-7", "Quartz")
+    assert z3 and any("OSHA PEL" in r["标准来源"] or "NIOSH REL" in r["标准来源"] for r in z3)
+
+
+def test_oel_source_filter():
+    from src.oel_service import build_oel_rows
+    rows = build_oel_rows(
+        [{"chinese_name": "丙酮", "english_name": "Acetone", "cas_number": "67-64-1"}],
+        [], use_pubchem=False, source="OSHA PEL",
+    )
+    assert rows and all("OSHA PEL" in r["标准来源"] for r in rows)
+
+
+def test_dataset_manifest_and_pnec_data():
+    from src.dataset_registry import verify_manifest, load_manifest
+    from src.pnec_library import dataset_summary
+    result = verify_manifest()
+    assert result["ok"], result["issues"]
+    assert "pnec_norman_2026" in (load_manifest().get("datasets") or {})
+    assert dataset_summary()["rows"] > 1000

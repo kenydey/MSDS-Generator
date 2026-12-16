@@ -47,3 +47,12 @@ def test_un_tdg_table_was_built_from_mineru():
     data = json.loads(Path("chemical_database/un_tdg_2013_zh.json").read_text(encoding="utf-8"))
     assert len(data["rows"]) > 2500
     assert data["rows"][0]["un"] == "0004"
+
+
+def test_transport_gap_report_marks_amendment_modes():
+    from src.transport_gap_report import build_report
+    report = build_report(write=True)
+    assert report["gb12268"]["unique_un"] > 2000
+    assert report["jtt617_3"]["rows"] > 2000
+    assert report["modes"]["air"]["status"] == "amendment"
+    assert report["modes"]["sea"]["status"] in ("missing", "amendment")

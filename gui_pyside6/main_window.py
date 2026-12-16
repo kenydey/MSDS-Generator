@@ -159,6 +159,8 @@ class MSDSMainWindow(QMainWindow):
         tools_menu.addAction("SDS一致性检查", self._show_consistency_check)
         tools_menu.addAction("数据质量检查", self._show_data_quality)
         tools_menu.addAction("更新 OSHA/NIOSH OEL 数据…", self._update_osha_oel)
+        tools_menu.addAction("数据版本检查", self._show_dataset_versions)
+        tools_menu.addAction("运输数据缺口报告", self._show_transport_gaps)
 
     def _new_file(self):
         self.load_form_data({
@@ -1258,6 +1260,20 @@ class MSDSMainWindow(QMainWindow):
             QMessageBox.information(self, "SDS一致性检查", report.summary_text())
         except Exception as e:
             QMessageBox.critical(self, "错误", f"SDS一致性检查失败：{e}")
+
+    def _show_transport_gaps(self):
+        try:
+            from src.transport_gap_report import summary_text
+            QMessageBox.information(self, "运输数据缺口报告", summary_text())
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"生成运输数据缺口报告失败：{e}")
+
+    def _show_dataset_versions(self):
+        try:
+            from src.dataset_registry import summary_text
+            QMessageBox.information(self, "数据版本检查", summary_text())
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"数据版本检查失败：{e}")
 
     def _update_osha_oel(self):
         try:
