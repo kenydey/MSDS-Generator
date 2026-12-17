@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-17T16:20:41",
+  "generated_at": "2026-12-17T16:29:50",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -118,15 +118,6 @@
         "chemical_database/transport_modes/air.json",
         "chemical_database/transport_modes/road.json"
       ],
-      "rows": 0
-    },
-    "transport_gap_report": {
-      "name": "transport_gap_report",
-      "path": "chemical_database/transport_gap_report.json",
-      "kind": "json",
-      "exists": true,
-      "size": 2652,
-      "sha256": "9d86ba6fc5034f4fabd27f2472fc910edbd2237215cadccb1fcaa8e56cc5bf9c",
       "rows": 0
     },
     "gb12268_2025": {

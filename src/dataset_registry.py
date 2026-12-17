@@ -33,7 +33,7 @@ DATASETS: Dict[str, tuple] = {
     "jtt617_sections_2018": ("chemical_database/jtt617_sections_2018.json", "json"),
     "un_tdg_2013_zh": ("chemical_database/un_tdg_2013_zh.json", "json"),
     "transport_modes": ("chemical_database/transport_modes", "dir"),
-    "transport_gap_report": ("chemical_database/transport_gap_report.json", "json"),
+    # transport_gap_report 是带时间戳的生成型报告，不入清单（否则每次重生成都误报变化）
     "gb12268_2025": ("chemical_database/gb12268_2025.json", "json"),
     "gb6944_2025": ("chemical_database/gb6944_2025.json", "json"),
     "oel_gbz2_2019": ("chemical_database/oel_gbz2_2019.json", "json"),
