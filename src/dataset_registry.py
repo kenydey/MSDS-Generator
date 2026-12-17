@@ -41,12 +41,16 @@ DATASETS: Dict[str, tuple] = {
 }
 
 
+_TEXT_SUFFIXES = {".json", ".csv", ".tsv", ".txt", ".md"}
+
+
 def _sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
+    """文件 sha256。文本文件先把 CRLF/CR 归一化为 LF 再算，
+    避免 Windows 工作区与仓库/CI 的换行差异导致清单校验误报。"""
+    data = path.read_bytes()
+    if path.suffix.lower() in _TEXT_SUFFIXES:
+        data = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    return hashlib.sha256(data).hexdigest()
 
 
 def _json_info(path: Path) -> Dict[str, Any]:

@@ -72,6 +72,7 @@ ctx-python>=0.1.0
 
 # 本地优先级联检索与 ECHA 校验（可选，用于 PubChem/ECHA 请求与重试）
 requests>=2.31.0
+beautifulsoup4>=4.12.0  # OSHA Annotated PEL HTML 解析（src/osha_oel_sync.py）
 tenacity>=8.2.0
 pydantic>=2.4.0
 # sqlalchemy>=2.0.0  # 仅当本地库改为 SQL 时启用
