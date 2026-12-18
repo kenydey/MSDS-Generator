@@ -165,6 +165,7 @@ class MSDSMainWindow(QMainWindow):
         tools_menu.addAction("JT/T 617 规则表", self._show_jtt617_rules)
         tools_menu.addAction("ADR 2025 Part 2", self._show_adr_part2)
         tools_menu.addAction("ADR 2025 类别阈值", self._show_adr_criteria)
+        tools_menu.addAction("ADR 2025 运输规则", self._show_adr_rules)
 
     def _new_file(self):
         self.load_form_data({
@@ -1264,6 +1265,13 @@ class MSDSMainWindow(QMainWindow):
             QMessageBox.information(self, "SDS一致性检查", report.summary_text())
         except Exception as e:
             QMessageBox.critical(self, "错误", f"SDS一致性检查失败：{e}")
+
+    def _show_adr_rules(self):
+        try:
+            from src.transport_classification.rule_engine import summary_text
+            QMessageBox.information(self, "ADR 2025 运输规则", summary_text())
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"读取 ADR 2025 运输规则失败：{e}")
 
     def _show_adr_criteria(self):
         try:

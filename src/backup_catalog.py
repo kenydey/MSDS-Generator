@@ -272,6 +272,8 @@ def build_catalog(
               label="ADR 2025 Part 2 分类规则文本", relative_path="chemical_database/adr_2025_part2.json")
     _add_file(items, item_id="database.adr_criteria", category="database",
               label="ADR 2025 类别阈值", relative_path="chemical_database/adr_2025_class_criteria.json")
+    _add_file(items, item_id="database.adr_transport_rules", category="database",
+              label="ADR 2025 运输规则表达式", relative_path="chemical_database/adr_2025_transport_rules.json")
     _add_dir(items, item_id="database.transport_modes", category="database",
              label="运输方式规则表", relative_path="chemical_database/transport_modes")
     _add_file(items, item_id="database.dataset_manifest", category="database",

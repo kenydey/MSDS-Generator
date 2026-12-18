@@ -295,3 +295,24 @@
   - 每项保留来源段落编号；
   - 查询服务 `src/adr_criteria.py`，包含 Class 3/6.1/8 的基础 PG 阈值函数。
 - ADR 候选的来源字段同时标注 `GB 6944-2025` 和 `ADR 2025 2.2.x`；Class 1/5.2/6.2/7 仍保留专门数据要求，不伪造自动结论。
+
+
+## ADR 2025 2.2 统一运输规则表达式
+
+- 构建脚本：`scripts/build_adr_transport_rules.py`
+- 数据：`chemical_database/adr_2025_transport_rules.json`
+- 规则引擎：`src/transport_classification/rule_engine.py`
+- 规则数：29 条，覆盖 Class 1/2/3/4.1/4.2/4.3/5.1/5.2/6.1/6.2/7/8/9。
+- 规则使用三值逻辑（True/False/None）：
+  - 缺失字段返回 None，不当成 False；
+  - `all` / `any` / `not`；
+  - 叶子条件支持 `eq/ne/lt/le/gt/ge/in/exists/missing/truthy`。
+- `TransportClassification.candidates` 现在主要由规则引擎生成；每个候选保留：
+  - `rule_id`
+  - `source`
+  - `basis`
+  - `status`
+  - `inputs`
+  - `assumptions`
+- Class 1/5.2/6.2/7 的规则只在存在专门输入时匹配，并明确返回 `not_determinable`，不自动猜 UN。
+- 规则输入来自现有统一评估：闪点/初沸点、ATE、皮肤腐蚀类别、混合物试验属性、水生环境危害等。

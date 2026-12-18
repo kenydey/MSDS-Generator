@@ -16,8 +16,76 @@ from .rules import (
     class3_candidate,
     class61_candidate,
     class8_candidate,
+    component_fp_bp,
     physical_transport_candidate,
 )
+from .rule_engine import match_rules
+
+
+def _rule_inputs(
+    assessment: MixtureAssessment,
+    per_ingredient_data: Optional[Sequence[Dict[str, Any]]] = None,
+    mixture_properties: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    props = mixture_properties if isinstance(mixture_properties, dict) else {}
+    fp = props.get("flash_point_c", props.get("flash_point"))
+    bp = props.get("initial_boiling_point_c", props.get("boiling_point_c", props.get("boiling_point")))
+    try:
+        fp = float(fp) if fp is not None else None
+    except (TypeError, ValueError):
+        fp = None
+    try:
+        bp = float(bp) if bp is not None else None
+    except (TypeError, ValueError):
+        bp = None
+    estimated = False
+    if fp is None or bp is None:
+        f2, b2 = component_fp_bp(per_ingredient_data)
+        if fp is None:
+            fp = f2
+            estimated = estimated or f2 is not None
+        if bp is None:
+            bp = b2
+            estimated = estimated or b2 is not None
+    acute = assessment.acute_toxicity or {}
+
+    def _ate(route: str, form: str = "") -> Optional[float]:
+        info = acute.get(route)
+        if not isinstance(info, dict):
+            return None
+        if form:
+            sub = info.get(form)
+            if isinstance(sub, dict) and sub.get("ate") is not None:
+                return sub.get("ate")
+        value = info.get("ate")
+        return value if isinstance(value, (int, float)) else None
+
+    skin = next((h for h in assessment.hazards if h.hazard_key == "skin_corr"), None)
+    inputs = {
+        "flash_point_c": fp,
+        "initial_boiling_point_c": bp,
+        "flash_point_estimated": estimated,
+        "oral_ld50_mg_kg": _ate("oral"),
+        "dermal_ld50_mg_kg": _ate("dermal"),
+        "inhalation_dust_mist_lc50_mg_l": _ate("inhalation", "dust_mist"),
+        "inhalation_vapor_lc50_ppmv": _ate("inhalation", "vapor"),
+        "skin_corr_category": str(skin.category or "").upper() if skin else "",
+        "flammable_solid_category": props.get("flammable_solid_category"),
+        "self_heating_category": props.get("self_heating_category"),
+        "water_reactive_category": props.get("water_reactive_category"),
+        "oxidizing_category": props.get("oxidizing_category"),
+        "oxidizing_form": props.get("oxidizing_form"),
+        "aerosol_category": props.get("aerosol_category"),
+        "gas_group": props.get("gas_group"),
+        "pyrophoric": bool(props.get("pyrophoric_liquid") or props.get("pyrophoric_solid")),
+        "explosive_division": props.get("explosive_division"),
+        "organic_peroxide_category": props.get("organic_peroxide_category"),
+        "infectious_category": props.get("infectious_category"),
+        "radionuclide_activity": props.get("radionuclide_activity"),
+        "aquatic_acute": any(h.hazard_key == "aquatic_acute" for h in assessment.hazards),
+        "aquatic_chronic": any(h.hazard_key == "aquatic_chronic" for h in assessment.hazards),
+    }
+    return inputs
 
 
 def classify_transport(

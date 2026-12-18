@@ -458,6 +458,25 @@ def validate_adr_precedence() -> Dict[str, Any]:
             "columns": len(matrix.get("columns") or []), "issues": issues, "ok": not issues}
 
 
+def validate_adr_rules() -> Dict[str, Any]:
+    import json
+    path = DB / "adr_2025_transport_rules.json"
+    if not path.exists():
+        return {"source": "adr_2025_transport_rules.json", "rows": 0, "issues": ["缺少 ADR 运输规则"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "adr_2025_transport_rules.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rules = data.get("rules") or []
+    classes = {str(r.get("hazard_class") or "") for r in rules if isinstance(r, dict)}
+    issues: List[str] = []
+    for cls in ("1", "2", "3", "4.1", "4.2", "4.3", "5.1", "5.2", "6.1", "6.2", "7", "8", "9"):
+        if cls not in classes:
+            issues.append(f"缺少 Class {cls} 规则")
+    return {"source": "adr_2025_transport_rules.json", "rows": len(rules),
+            "classes": len(classes), "issues": issues, "ok": not issues}
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
@@ -481,6 +500,7 @@ def summary() -> Dict[str, Any]:
         "adr_part2": validate_adr_part2(),
         "adr_criteria": validate_adr_criteria(),
         "adr_precedence": validate_adr_precedence(),
+        "adr_rules": validate_adr_rules(),
     }
     return {
         "checks": checks,
@@ -514,6 +534,7 @@ def summary_text() -> str:
     lines.append(f"- ADR 2025 Part 2：{c.get('adr_part2', {}).get('rows', 0)} 个段落")
     lines.append(f"- ADR 2025 类别阈值：{c.get('adr_criteria', {}).get('rows', 0)} 类 / {c.get('adr_criteria', {}).get('thresholds', 0)} 项")
     lines.append(f"- ADR 2025 优先顺序矩阵：{c.get('adr_precedence', {}).get('rows', 0)} 行 × {c.get('adr_precedence', {}).get('columns', 0)} 列")
+    lines.append(f"- ADR 2025 运输规则：{c.get('adr_rules', {}).get('rows', 0)} 条 / {c.get('adr_rules', {}).get('classes', 0)} 类")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)

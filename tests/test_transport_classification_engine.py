@@ -43,3 +43,23 @@ def test_transport_expert_classes_remain_not_determinable():
     info = build_transport_info(a, [], [], {"explosive_division": "1.1"})
     assert info["状态"] == "not_determinable"
     assert "候选" in " ".join(info["假设"])
+
+
+def test_rule_engine_matches_class_rules_and_explicit_unknowns():
+    from src.transport_classification.rule_engine import match_rules
+    m = match_rules({"flash_point_c": 10, "initial_boiling_point_c": 50})
+    assert any(x["hazard_class"] == "3" and x["pg"] == "II" for x in m)
+    m = match_rules({"oral_ld50_mg_kg": 10})
+    assert any(x["hazard_class"] == "6.1" and x["pg"] == "II" for x in m)
+    m = match_rules({"explosive_division": "1.1"})
+    assert any(x["hazard_class"] == "1" and x["status"] == "not_determinable" for x in m)
+    m = match_rules({"aerosol_category": "1"})
+    assert any(x["hazard_class"] == "2" and x["un"] == "UN 1950" for x in m)
+    m = match_rules({"flammable_solid_category": "1"})
+    assert any(x["hazard_class"] == "4.1" for x in m)
+    m = match_rules({"oxidizing_category": "2", "oxidizing_form": "solid"})
+    assert any(x["hazard_class"] == "5.1" and x["un"] == "UN 1479" for x in m)
+    m = match_rules({"skin_corr_category": "1A"})
+    assert any(x["hazard_class"] == "8" and x["pg"] == "I" for x in m)
+    m = match_rules({"aquatic_acute": True})
+    assert any(x["hazard_class"] == "9" for x in m)
