@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-18T21:41:02",
+  "generated_at": "2026-12-18T22:00:50",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -167,10 +167,21 @@
       "path": "chemical_database/adr_2025_part2.json",
       "kind": "json",
       "exists": true,
-      "size": 1030586,
-      "sha256": "68c19d49370e374d805b25958844a0573e28298332b42c84ffc7c92560eddeb2",
+      "size": 1094175,
+      "sha256": "b824734be278271f6ccd79096f994b5f4c8497d00346a5bb1013557f98a13fb4",
       "rows": 0,
       "source": "ADR 2025 Volume I, Part 2 — Classification procedures, test methods and criteria",
+      "version": "ADR 2025"
+    },
+    "adr_2025_class_criteria": {
+      "name": "adr_2025_class_criteria",
+      "path": "chemical_database/adr_2025_class_criteria.json",
+      "kind": "json",
+      "exists": true,
+      "size": 21185,
+      "sha256": "a3a91ed3b0d901ef5731dac676abbcf2367c74a41c91aa510b477a380651ff8f",
+      "rows": 0,
+      "source": "ADR 2025 Part 2, 2.2.1–2.2.9",
       "version": "ADR 2025"
     },
     "transport_modes": {

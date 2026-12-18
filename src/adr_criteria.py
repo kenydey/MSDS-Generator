@@ -1,0 +1,93 @@
+# -*- coding: utf-8 -*-
+"""ADR 2025 Part 2 类别阈值查询/基础判定函数。"""
+
+from __future__ import annotations
+
+import json
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_PATH = BASE_DIR / "chemical_database" / "adr_2025_class_criteria.json"
+
+
+@lru_cache(maxsize=1)
+def _load() -> Dict[str, Any]:
+    if not DATA_PATH.exists():
+        return {}
+    try:
+        data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def class_criteria(class_code: str) -> Dict[str, Any]:
+    return dict((_load().get("classes") or {}).get(str(class_code), {}))
+
+
+def thresholds(class_code: str) -> List[Dict[str, Any]]:
+    return list(class_criteria(class_code).get("thresholds") or [])
+
+
+def class3_pg(flash_point: Optional[float], boiling_point: Optional[float]) -> str:
+    """按 ADR 2.2.3.1.3 判定 Class 3 PG；数据不足时返回空。"""
+    if boiling_point is not None and boiling_point <= 35:
+        return "I"
+    if flash_point is None:
+        return ""
+    if flash_point < 23:
+        return "II"
+    if 23 <= flash_point <= 60:
+        return "III"
+    return ""
+
+
+def class61_pg(
+    oral: Optional[float] = None,
+    dermal: Optional[float] = None,
+    dust_mist: Optional[float] = None,
+    vapor: Optional[float] = None,
+) -> str:
+    """按 ADR 2.2.61.1.7/2.2.61.1.8 返回最严重 PG。"""
+    pgs: List[str] = []
+    if oral is not None:
+        pgs.append("I" if oral <= 5 else ("II" if oral <= 50 else ("III" if oral <= 300 else "")))
+    if dermal is not None:
+        pgs.append("I" if dermal <= 50 else ("II" if dermal <= 200 else ("III" if dermal <= 1000 else "")))
+    if dust_mist is not None:
+        pgs.append("I" if dust_mist <= 0.2 else ("II" if dust_mist <= 2 else ("III" if dust_mist <= 4 else "")))
+    if vapor is not None:
+        pgs.append("I" if vapor <= 1000 else ("II" if vapor <= 3000 else ("III" if vapor <= 5000 else "")))
+    valid = [p for p in pgs if p]
+    return min(valid, key=lambda p: {"I": 0, "II": 1, "III": 2}[p]) if valid else ""
+
+
+def class8_pg(exposure_minutes: Optional[float]) -> str:
+    """按 ADR 2.2.8.1.5.3 的暴露时间阈值判定 PG。"""
+    if exposure_minutes is None:
+        return ""
+    if exposure_minutes <= 3:
+        return "I"
+    if exposure_minutes <= 60:
+        return "II"
+    if exposure_minutes <= 240:
+        return "III"
+    return ""
+
+
+def summary_text() -> str:
+    data = _load()
+    classes = data.get("classes") or {}
+    return "\n".join([
+        "ADR 2025 2.2 类别阈值",
+        f"类别：{len(classes)}",
+        f"阈值/条件：{sum(len(v.get('thresholds') or []) for v in classes.values())}",
+    ])
+
+
+__all__ = [
+    "class_criteria", "thresholds", "class3_pg", "class61_pg",
+    "class8_pg", "summary_text",
+]

@@ -275,3 +275,23 @@
     ```
 - 查询服务：`src/adr_part2.py`；工具菜单新增“ADR 2025 Part 2”。
 - 注意：这是 Part 2 文本/规则索引，不是完整自动分类算法；Class 1/5.2/7 等仍需试验数据或主管机关批准。
+
+
+## ADR 2025 2.1.3.10 优先顺序矩阵与 2.2 阈值
+
+- `adr_2025_part2.json.precedence_matrix`：
+  - 22 个行标签、18 个列标签；
+  - 处理了第 127 页的旋转表格；
+  - `SOL LIQ` 单元格拆分为 solid/liquid 两个结果；
+  - `6.1` 的 DERMAL/ORAL/INHAL 通道保留原标签；
+  - `a` 脚注标记保留在 raw 中。
+- 查询服务 `src/adr_precedence.py`：
+  - `resolve_candidates`、`order_candidates`；
+  - ADR 运输模式中用于候选排序；
+  - `order_candidates` 在矩阵没有覆盖时使用 2.1.3.5.3 的保守等级作为回退。
+- `scripts/build_adr_class_criteria.py` → `adr_2025_class_criteria.json`：
+  - 13 个 Class（1、2、3、4.1、4.2、4.3、5.1、5.2、6.1、6.2、7、8、9）；
+  - 50 项阈值/条件；
+  - 每项保留来源段落编号；
+  - 查询服务 `src/adr_criteria.py`，包含 Class 3/6.1/8 的基础 PG 阈值函数。
+- ADR 候选的来源字段同时标注 `GB 6944-2025` 和 `ADR 2025 2.2.x`；Class 1/5.2/6.2/7 仍保留专门数据要求，不伪造自动结论。

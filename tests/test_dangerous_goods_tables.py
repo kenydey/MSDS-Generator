@@ -113,3 +113,23 @@ def test_adr_2025_part2_parse_has_precedence_and_class_criteria():
     data = json.loads(Path("chemical_database/adr_2025_part2.json").read_text(encoding="utf-8"))
     assert data["class_criteria"]["6.1"]["start_page"] == 206
     assert any(t["page"] == 127 and t["row_count"] >= 10 for t in data["tables"])
+
+
+def test_adr_precedence_matrix_and_2353_order():
+    from src.adr_precedence import resolve_candidates, order_candidates, precedence_order
+    assert len(precedence_order()) == 9
+    assert resolve_candidates(("3", "II"), ("8", "I"), "liquid") == ("8", "I")
+    assert resolve_candidates(("3", "I"), ("4.1", "II"), "solid") == ("4.1", "II")
+    assert resolve_candidates(("3", "I"), ("4.1", "II"), "liquid") == ("3", "I")
+    assert resolve_candidates(("6.1", "II"), ("8", "I"), "liquid") == ("8", "I")
+    assert order_candidates([("3", "II"), ("8", "I")], "liquid") == [("8", "I"), ("3", "II")]
+
+
+def test_adr_class_criteria_thresholds():
+    from src.adr_criteria import class3_pg, class61_pg, class8_pg, thresholds
+    assert class3_pg(10, 50) == "II"
+    assert class3_pg(30, 100) == "III"
+    assert class61_pg(oral=5, dermal=50, dust_mist=0.2) == "I"
+    assert class8_pg(2) == "I" and class8_pg(60) == "II" and class8_pg(240) == "III"
+    assert len(thresholds("6.1")) >= 10
+    assert len(thresholds("1")) >= 1

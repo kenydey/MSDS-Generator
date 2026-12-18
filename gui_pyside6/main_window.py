@@ -164,6 +164,7 @@ class MSDSMainWindow(QMainWindow):
         tools_menu.addAction("OEL多来源差异检查", self._show_oel_conflicts)
         tools_menu.addAction("JT/T 617 规则表", self._show_jtt617_rules)
         tools_menu.addAction("ADR 2025 Part 2", self._show_adr_part2)
+        tools_menu.addAction("ADR 2025 类别阈值", self._show_adr_criteria)
 
     def _new_file(self):
         self.load_form_data({
@@ -1263,6 +1264,13 @@ class MSDSMainWindow(QMainWindow):
             QMessageBox.information(self, "SDS一致性检查", report.summary_text())
         except Exception as e:
             QMessageBox.critical(self, "错误", f"SDS一致性检查失败：{e}")
+
+    def _show_adr_criteria(self):
+        try:
+            from src.adr_criteria import summary_text
+            QMessageBox.information(self, "ADR 2025 类别阈值", summary_text())
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"读取 ADR 2025 类别阈值失败：{e}")
 
     def _show_adr_part2(self):
         try:

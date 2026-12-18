@@ -420,6 +420,44 @@ def validate_adr_part2() -> Dict[str, Any]:
     return {"source": "adr_2025_part2.json", "rows": len(paragraphs), "issues": issues, "ok": not issues}
 
 
+def validate_adr_criteria() -> Dict[str, Any]:
+    import json
+    path = DB / "adr_2025_class_criteria.json"
+    if not path.exists():
+        return {"source": "adr_2025_class_criteria.json", "rows": 0, "issues": ["缺少 ADR 类别阈值"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "adr_2025_class_criteria.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    classes = data.get("classes") or {}
+    issues: List[str] = []
+    for cls in ("1", "2", "3", "4.1", "4.2", "4.3", "5.1", "5.2", "6.1", "6.2", "7", "8", "9"):
+        if cls not in classes:
+            issues.append(f"缺少 Class {cls}")
+    return {"source": "adr_2025_class_criteria.json", "rows": len(classes),
+            "thresholds": sum(len(v.get("thresholds") or []) for v in classes.values()),
+            "issues": issues, "ok": not issues}
+
+
+def validate_adr_precedence() -> Dict[str, Any]:
+    import json
+    path = DB / "adr_2025_part2.json"
+    if not path.exists():
+        return {"source": "adr_2025_part2.json", "rows": 0, "issues": ["缺少 ADR 优先顺序"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "adr_2025_part2.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    matrix = data.get("precedence_matrix") or {}
+    issues: List[str] = []
+    if not matrix.get("rows") or not matrix.get("columns"):
+        issues.append("优先顺序矩阵为空")
+    if len(data.get("precedence", {}).get("items") or []) != 9:
+        issues.append("2.1.3.5.3 优先顺序不是 9 项")
+    return {"source": "adr_2025_part2.json", "rows": len(matrix.get("rows") or []),
+            "columns": len(matrix.get("columns") or []), "issues": issues, "ok": not issues}
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
@@ -441,6 +479,8 @@ def summary() -> Dict[str, Any]:
         "adr_table": validate_adr_table(),
         "adr_trilingual": validate_adr_trilingual(),
         "adr_part2": validate_adr_part2(),
+        "adr_criteria": validate_adr_criteria(),
+        "adr_precedence": validate_adr_precedence(),
     }
     return {
         "checks": checks,
@@ -472,6 +512,8 @@ def summary_text() -> str:
     lines.append(f"- ADR 2025 Table A：{c.get('adr_table', {}).get('rows', 0)} 行")
     lines.append(f"- ADR 2025 三语表：{c.get('adr_trilingual', {}).get('rows', 0)} 行")
     lines.append(f"- ADR 2025 Part 2：{c.get('adr_part2', {}).get('rows', 0)} 个段落")
+    lines.append(f"- ADR 2025 类别阈值：{c.get('adr_criteria', {}).get('rows', 0)} 类 / {c.get('adr_criteria', {}).get('thresholds', 0)} 项")
+    lines.append(f"- ADR 2025 优先顺序矩阵：{c.get('adr_precedence', {}).get('rows', 0)} 行 × {c.get('adr_precedence', {}).get('columns', 0)} 列")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)

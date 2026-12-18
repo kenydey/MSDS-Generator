@@ -88,9 +88,13 @@ def extract_tables(doc: fitz.Document, start: int, end: int) -> List[Dict[str, A
     tables: List[Dict[str, Any]] = []
     for page_number in range(start, end + 1):
         page = doc[page_number - 1]
+        old_rotation = page.rotation
+        if page_number == 127:
+            page.set_rotation(90)
         try:
             found = page.find_tables()
         except Exception:
+            page.set_rotation(old_rotation)
             continue
         for table in found.tables:
             rows = table.extract()
@@ -108,7 +112,9 @@ def extract_tables(doc: fitz.Document, start: int, end: int) -> List[Dict[str, A
                 "rows": clean_rows,
                 "row_count": len(clean_rows),
                 "col_count": max(len(r) for r in clean_rows),
+                "rotated": page_number == 127,
             })
+        page.set_rotation(old_rotation)
     return tables
 
 
@@ -132,6 +138,91 @@ def extract_precedence(paragraphs: List[Dict[str, Any]]) -> Dict[str, Any]:
     }
 
 
+def _parse_class_pg(label: str):
+    text = clean_line(label)
+    m = re.match(r"^(\d+(?:\.\d+)?)\s*,\s*([IVX]+)(?:\s+([A-Z]+))?$", text)
+    if not m:
+        return "", "", ""
+    return m.group(1), m.group(2), (m.group(3) or "").upper()
+
+
+def _context_pg(cls: str, row_label: str, col_label: str) -> str:
+    for label in (row_label, col_label):
+        c, pg, _ = _parse_class_pg(label)
+        if c == cls and pg:
+            return pg
+    return ""
+
+
+def _pair(cls: str, pg: str, row_label: str, col_label: str) -> Dict[str, str]:
+    return {
+        "class": cls,
+        "pg": pg or _context_pg(cls, row_label, col_label),
+        "source": "ADR 2025 2.1.3.10",
+    }
+
+
+def _parse_precedence_cell(raw: str, row_label: str, col_label: str) -> Dict[str, Any]:
+    text = clean_line(raw)
+    if not text:
+        return {"raw": "", "winner": None}
+    text = re.sub(r"\s+a$", "", text).strip()
+    text = re.sub(r"^(\d+(?:\.\d+)?)\.([IVX]+)$", r"\1, \2", text)
+    if "SOL LIQ" in text:
+        rest = text.split("SOL LIQ", 1)[1].strip()
+        pairs = re.findall(r"(\d+(?:\.\d+)?)(?:\s*,\s*([IVX]+))?", rest)
+        if len(pairs) >= 2:
+            solid = _pair(pairs[0][0], pairs[0][1], row_label, col_label)
+            liquid = _pair(pairs[-1][0], pairs[-1][1], row_label, col_label)
+            return {"raw": clean_line(raw), "solid": solid, "liquid": liquid, "winner": None}
+    m = re.match(r"^(\d+(?:\.\d+)?)(?:\s*,\s*([IVX]+))?", text)
+    if m:
+        return {
+            "raw": clean_line(raw),
+            "winner": _pair(m.group(1), m.group(2) or "", row_label, col_label),
+        }
+    return {"raw": clean_line(raw), "winner": None}
+
+
+def extract_precedence_matrix(doc: fitz.Document) -> Dict[str, Any]:
+    # 该表在 PDF 中是横向排版的，必须旋转 90° 后才能按正常行列解析。
+    page = doc[126]
+    old_rotation = page.rotation
+    page.set_rotation(90)
+    try:
+        tables = page.find_tables().tables
+        if not tables:
+            return {"page": 127, "columns": [], "rows": [], "cells": {}}
+        data = tables[0].extract()
+    finally:
+        page.set_rotation(old_rotation)
+    if not data or len(data) < 2:
+        return {"page": 127, "columns": [], "rows": [], "cells": {}}
+    columns = [clean_line(x) for x in data[0][1:]]
+    rows: List[str] = []
+    cells: Dict[str, Dict[str, Any]] = {}
+    for raw_row in data[1:]:
+        if not raw_row:
+            continue
+        row_label = clean_line(raw_row[0])
+        if not row_label:
+            continue
+        rows.append(row_label)
+        row_cells: Dict[str, Any] = {}
+        for idx, col in enumerate(columns, start=1):
+            raw = raw_row[idx] if idx < len(raw_row) else ""
+            row_cells[col] = _parse_precedence_cell(raw, row_label, col)
+        cells[row_label] = row_cells
+    return {
+        "page": 127,
+        "source": "ADR 2025 2.1.3.10 Table of precedence of hazards",
+        "columns": columns,
+        "rows": rows,
+        "cells": cells,
+        "note": "SOL/LIQ 分别对应固体/液体；a 为原表脚注标记；6.1 的 DERMAL/ORAL/INHAL 保留原始标签。",
+    }
+
+
 def build(pdf: Path) -> Dict[str, Any]:
     doc = fitz.open(str(pdf))
     pages: List[Dict[str, Any]] = []
@@ -141,6 +232,7 @@ def build(pdf: Path) -> Dict[str, Any]:
     paragraphs = extract_paragraphs(pages)
     tables = extract_tables(doc, START_PAGE, END_PAGE)
     precedence = extract_precedence(paragraphs)
+    precedence_matrix = extract_precedence_matrix(doc)
 
     # ADR 的类编号不是简单的 2.2.4/2.2.5/2.2.6：
     # Class 4.1/4.2/4.3 用 2.2.41/42/43，Class 5.1/5.2 用 2.2.51/52，
@@ -177,6 +269,7 @@ def build(pdf: Path) -> Dict[str, Any]:
         "paragraphs": paragraphs,
         "tables": tables,
         "precedence": precedence,
+        "precedence_matrix": precedence_matrix,
         "class_criteria": class_criteria,
         "note": "Part 2 文本/规则索引；不是完整分类算法。Class 1/5.2/7 等仍需试验数据或主管机关批准。",
     }
@@ -192,6 +285,7 @@ def main() -> int:
     print("paragraphs", len(data["paragraphs"]))
     print("tables", len(data["tables"]))
     print("precedence items", len(data["precedence"]["items"]))
+    print("precedence matrix", len(data["precedence_matrix"].get("rows") or []), "rows")
     print("written", OUT)
     return 0
 

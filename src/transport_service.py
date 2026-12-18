@@ -291,8 +291,16 @@ def build_transport_info(
     labels: List[str] = []
 
     if candidates:
-        # 取最严重 PG；相同 PG 时 3 < 8 < 6.1 的顺序只是保守默认，最终按法规表核对。
-        candidates.sort(key=lambda x: (_pg_rank(x[1]), {"3": 0, "8": 1, "6.1": 2}.get(x[0], 9)))
+        # ADR 模式使用 2.1.3.10 优先顺序矩阵；其余模式保留 GB 保守排序。
+        if mode_key == "adr":
+            try:
+                from src.adr_precedence import order_candidates
+                candidates = order_candidates(candidates, phase=state8)
+            except Exception:
+                pass
+        if not (mode_key == "adr"):
+            # 取最严重 PG；相同 PG 时 3 < 8 < 6.1 的顺序只是保守默认，最终按法规表核对。
+            candidates.sort(key=lambda x: (_pg_rank(x[1]), {"3": 0, "8": 1, "6.1": 2}.get(x[0], 9)))
         primary_class, primary_pg = candidates[0]
         others = [c for c, _ in candidates[1:]]
         pg = primary_pg

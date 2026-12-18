@@ -2926,10 +2926,7 @@
       "page": 127,
       "rows": [
         [
-          "9",
-          "3, I",
-          "3, II",
-          "3, III",
+          "Class and packing group",
           "4.1, II",
           "4.1, III",
           "4.2, II",
@@ -2940,469 +2937,481 @@
           "5.1, I",
           "5.1, II",
           "5.1, III",
-          "6.1, I",
-          "6.1, I",
-          "6.1, II",
-          "6.1, II",
+          "6.1, I DERMAL",
+          "6.1, I ORAL",
           "6.1, II",
           "6.1, III",
           "8, I",
           "8, II",
-          "8, III"
+          "8, III",
+          "9"
         ],
         [
-          "8, III",
+          "3, I",
+          "SOL LIQ 4.1 3, I",
+          "SOL LIQ 4.1 3, I",
+          "SOL LIQ 4.2 3, I",
+          "SOL LIQ 4.2 3, I",
+          "4.3, I",
+          "4.3, I",
+          "4.3, I",
+          "SOL LIQ 5.1, I 3, I",
+          "SOL LIQ 5.1, I 3, I",
+          "SOL LIQ 5.1, I 3, I",
+          "3, I",
+          "3, I",
+          "3, I",
+          "3, I",
+          "3, I",
+          "3, I",
+          "3, I",
+          "3, I"
+        ],
+        [
+          "3, II",
+          "SOL LIQ 4.1 3, II",
+          "SOL LIQ 4.1 3, II",
+          "SOL LIQ 4.2 3, II",
+          "SOL LIQ 4.2 3, II",
+          "4.3, I",
+          "4.3, II",
+          "4.3, II",
+          "SOL LIQ 5.1, I 3, I",
+          "SOL LIQ 5.1, II 3, II",
+          "SOL LIQ 5.1, II 3, II",
+          "3, I",
           "3, I",
           "3, II",
+          "3, II",
+          "8, I",
+          "3, II",
+          "3, II",
+          "3, II"
+        ],
+        [
           "3, III",
-          "SOL LIQ 4.1, II 8, II",
-          "SOL LIQ 4.1, III 8, III",
-          "4.2, II",
-          "4.2, III",
+          "SOL LIQ 4.1 3, II",
+          "SOL LIQ 4.1 3, III",
+          "SOL LIQ 4.2 3, II",
+          "SOL LIQ 4.2 3, III",
           "4.3, I",
           "4.3, II",
           "4.3, III",
-          "5.1, I",
-          "5.1, II",
-          "5.1, III",
+          "SOL LIQ 5.1, I 3, I",
+          "SOL LIQ 5.1, II 3, II",
+          "SOL LIQ 5.1, III 3, III",
           "6.1, I",
           "6.1, I",
           "6.1, II",
-          "6.1, II",
-          "6.1, II",
-          "8, III",
-          "",
-          "",
-          ""
+          "3, III a",
+          "8, I",
+          "8, II",
+          "3, III",
+          "3, III"
         ],
         [
-          "8, II",
-          "3, I",
-          "3, II",
-          "8, II",
-          "SOL LIQ 4.1, II 8, II",
-          "8, II",
+          "4.1, II",
+          "",
+          "",
           "4.2, II",
-          "8, II",
+          "4.2, II",
           "4.3, I",
           "4.3, II",
-          "8, II",
+          "4.3, II",
           "5.1, I",
-          "5.1, II",
-          "8, II",
+          "4.1, II",
+          "4.1, II",
           "6.1, I",
           "6.1, I",
-          "6.1, II",
-          "SOL LIQ 6.1, II 8, II",
-          "SOL LIQ 6.1, II 8, II",
-          "8, II",
-          "",
-          "",
-          ""
-        ],
-        [
-          "8, I",
-          "3, I",
-          "8, I",
-          "8, I",
-          "8, I",
-          "8, I",
-          "8, I",
-          "8, I",
-          "4.3, I",
-          "8, I",
-          "8, I",
-          "5.1, I",
-          "8, I",
-          "8, I",
-          "SOL LIQ 6.1, I 8, I",
-          "SOL LIQ 6.1, I 8, I",
-          "SOL LIQ 6.1, I 8, I",
-          "SOL LIQ 6.1, I 8, I",
-          "8.I",
-          "8, I",
-          "",
-          "",
-          ""
-        ],
-        [
-          "6.1, III",
-          "3, I",
-          "3, II",
-          "a 3, III",
           "SOL LIQ 4.1, II 6.1, II",
-          "SOL LIQ 4.1, III 6.1, III",
+          "SOL LIQ 4.1, II 6.1, II",
+          "8, I",
+          "SOL LIQ 4.1, II 8, II",
+          "SOL LIQ 4.1, II 8, II",
+          "4.1, II"
+        ],
+        [
+          "4.1, III",
+          "",
+          "",
           "4.2, II",
           "4.2, III",
           "4.3, I",
           "4.3, II",
           "4.3, III",
           "5.1, I",
+          "4.1, II",
+          "4.1, III",
+          "6.1, I",
+          "6.1, I",
+          "6.1, II",
+          "SOL LIQ 4.1, III 6.1, III",
+          "8, I",
+          "8, II",
+          "SOL LIQ 4.1, III 8, III",
+          "4.1, III"
+        ],
+        [
+          "4.2, II",
+          "",
+          "",
+          "",
+          "",
+          "4.3, I",
+          "4.3, II",
+          "4.3, II",
+          "5.1, I",
+          "4.2, II",
+          "4.2, II",
+          "6.1, I",
+          "6.1, I",
+          "4.2, II",
+          "4.2, II",
+          "8, I",
+          "4.2, II",
+          "4.2, II",
+          "4.2, II"
+        ],
+        [
+          "4.2, III",
+          "",
+          "",
+          "",
+          "",
+          "4.3, I",
+          "4.3, II",
+          "4.3, III",
+          "5.1, I",
           "5.1, II",
+          "4.2, III",
+          "6.1, I",
+          "6.1, I",
+          "6.1, II",
+          "4.2, III",
+          "8, I",
+          "8, II",
+          "4.2, III",
+          "4.2, III"
+        ],
+        [
+          "4.3, I",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "5.1, I",
+          "4.3, I",
+          "4.3, I",
+          "6.1, I",
+          "4.3, I",
+          "4.3, I",
+          "4.3, I",
+          "4.3, I",
+          "4.3, I",
+          "4.3, I",
+          "4.3, I"
+        ],
+        [
+          "4.3, II",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "5.1, I",
+          "4.3, II",
+          "4.3, II",
+          "6.1, I",
+          "4.3, I",
+          "4.3, II",
+          "4.3, II",
+          "8, I",
+          "4.3, II",
+          "4.3, II",
+          "4.3, II"
+        ],
+        [
+          "4.3, III",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "5.1, I",
+          "5.1, II",
+          "4.3, III",
+          "6.1, I",
+          "6.1, I",
+          "6.1, II",
+          "4.3, III",
+          "8, I",
+          "8, II",
+          "4.3, III",
+          "4.3, III"
+        ],
+        [
+          "5.1, I",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "5.1, I",
+          "5.1, I",
+          "5.1, I",
+          "5.1, I",
+          "5.1, I",
+          "5.1, I",
+          "5.1, I",
+          "5.1, I"
+        ],
+        [
+          "5.1, II",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "6.1, I",
+          "5.1, I",
+          "5.1, II",
+          "5.1, II",
+          "8, I",
+          "5.1, II",
+          "5.1, II",
+          "5.1, II"
+        ],
+        [
           "5.1, III",
           "",
           "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "6.1, I",
+          "6.1, I",
+          "6.1, II",
+          "5.1, III",
+          "8, I",
+          "8, II",
+          "5.1, III",
+          "5.1, III"
+        ],
+        [
+          "6.1, I DERMAL",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "SOL LIQ 6.1, I 8, I",
+          "6.1, I",
+          "6.1, I",
+          "6.1, I"
+        ],
+        [
+          "6.1, I ORAL",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "SOL LIQ 6.1, I 8, I",
+          "6.1, I",
+          "6.1, I",
+          "6.1, I"
+        ],
+        [
+          "6.1, II INHAL",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "SOL LIQ 6.1, I 8, I",
+          "6.1, II",
+          "6.1, II",
+          "6.1, II"
+        ],
+        [
+          "6.1, II DERMAL",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "SOL LIQ 6.1, I 8, I",
+          "SOL LIQ 6.1, II 8, II",
+          "6.1, II",
+          "6.1, II"
+        ],
+        [
+          "6.1, II ORAL",
           "",
           "",
           "SOL = Solid substances and mixtures LIQ = Liquid substances, mixtures and solutions DERMAL = Dermal toxicity ORAL = Oral toxicity INHAL = Inhalation toxicity a Class 6.1 for pesticides",
           "",
           "",
           "",
-          ""
-        ],
-        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "8.I",
+          "SOL LIQ 6.1, II 8, II",
           "6.1, II",
-          "3, I",
-          "3, II",
-          "6.1, II",
-          "SOL LIQ 4.1, II 6.1, II",
-          "6.1, II",
-          "4.2, II",
-          "6.1, II",
-          "4.3, I",
-          "4.3, II",
-          "6.1, II",
-          "5.1, I",
-          "5.1, II",
-          "6.1, II",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          ""
+          "6.1, II"
         ],
         [
-          "6.1, I ORAL",
-          "3, I",
-          "3, I",
-          "6.1, I",
-          "6.1, I",
-          "6.1, I",
-          "6.1, I",
-          "6.1, I",
-          "4.3, I",
-          "4.3, I",
-          "6.1, I",
-          "5.1, I",
-          "5.1, I",
-          "6.1, I",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          ""
-        ],
-        [
-          "6.1, I DERMAL",
-          "3, I",
-          "3, I",
-          "6.1, I",
-          "6.1, I",
-          "6.1, I",
-          "6.1, I",
-          "6.1, I",
-          "6.1, I",
-          "6.1, I",
-          "6.1, I",
-          "5.1, I",
-          "6.1, I",
-          "6.1, I",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          ""
-        ],
-        [
-          "5.1, III",
-          "SOL LIQ 5.1, I 3, I",
-          "SOL LIQ 5.1, II 3, II",
-          "SOL LIQ 5.1, III 3, III",
-          "4.1, II",
-          "4.1, III",
-          "4.2, II",
-          "4.2, III",
-          "4.3, I",
-          "4.3, II",
-          "4.3, III",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          ""
-        ],
-        [
-          "5.1, II",
-          "SOL LIQ 5.1, I 3, I",
-          "SOL LIQ 5.1, II 3, II",
-          "SOL LIQ 5.1, II 3, II",
-          "4.1, II",
-          "4.1, II",
-          "4.2, II",
-          "5.1, II",
-          "4.3, I",
-          "4.3, II",
-          "5.1, II",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          ""
-        ],
-        [
-          "5.1, I",
-          "SOL LIQ 5.1, I 3, I",
-          "SOL LIQ 5.1, I 3, I",
-          "SOL LIQ 5.1, I 3, I",
-          "5.1, I",
-          "5.1, I",
-          "5.1, I",
-          "5.1, I",
-          "5.1, I",
-          "5.1, I",
-          "5.1, I",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          ""
-        ],
-        [
-          "4.3, III",
-          "4.3, I",
-          "4.3, II",
-          "4.3, III",
-          "4.3, II",
-          "4.3, III",
-          "4.3, II",
-          "4.3, III",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          ""
-        ],
-        [
-          "4.3, II",
-          "4.3, I",
-          "4.3, II",
-          "4.3, II",
-          "4.3, II",
-          "4.3, II",
-          "4.3, II",
-          "4.3, II",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          ""
-        ],
-        [
-          "4.3, I",
-          "4.3, I",
-          "4.3, I",
-          "4.3, I",
-          "4.3, I",
-          "4.3, I",
-          "4.3, I",
-          "4.3, I",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          ""
-        ],
-        [
-          "4.2, III",
-          "SOL LIQ 4.2 3, I",
-          "SOL LIQ 4.2 3, II",
-          "SOL LIQ 4.2 3, III",
-          "4.2, II",
-          "4.2, III",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          ""
-        ],
-        [
-          "4.2, II",
-          "SOL LIQ 4.2 3, I",
-          "SOL LIQ 4.2 3, II",
-          "SOL LIQ 4.2 3, II",
-          "4.2, II",
-          "4.2, II",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          ""
-        ],
-        [
-          "4.1, III",
-          "SOL LIQ 4.1 3, I",
-          "SOL LIQ 4.1 3, II",
-          "SOL LIQ 4.1 3, III",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          ""
-        ],
-        [
-          "4.1, II",
-          "SOL LIQ 4.1 3, I",
-          "SOL LIQ 4.1 3, II",
-          "SOL LIQ 4.1 3, II",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          ""
-        ],
-        [
-          "Class and packing group",
-          "3, I",
-          "3, II",
-          "3, III",
-          "4.1, II",
-          "4.1, III",
-          "4.2, II",
-          "4.2, III",
-          "4.3, I",
-          "4.3, II",
-          "4.3, III",
-          "5.1, I",
-          "5.1, II",
-          "5.1, III",
-          "6.1, I DERMAL",
-          "6.1, I ORAL",
-          "6.1, II INHAL",
-          "6.1, II DERMAL",
-          "6.1, II ORAL",
           "6.1, III",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
           "8, I",
           "8, II",
+          "8, III",
+          "6.1, III"
+        ],
+        [
+          "8, I",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "8, I"
+        ],
+        [
+          "8, II",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "8, II"
+        ],
+        [
+          "8, III",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
           "8, III"
         ]
       ],
-      "row_count": 19,
-      "col_count": 23
+      "row_count": 23,
+      "col_count": 19,
+      "rotated": true
     },
     {
       "page": 135,
@@ -3479,7 +3488,8 @@
         ]
       ],
       "row_count": 5,
-      "col_count": 12
+      "col_count": 12,
+      "rotated": false
     },
     {
       "page": 136,
@@ -3531,7 +3541,8 @@
         ]
       ],
       "row_count": 5,
-      "col_count": 7
+      "col_count": 7,
+      "rotated": false
     },
     {
       "page": 137,
@@ -3603,7 +3614,8 @@
         ]
       ],
       "row_count": 5,
-      "col_count": 11
+      "col_count": 11,
+      "rotated": false
     },
     {
       "page": 138,
@@ -3675,7 +3687,8 @@
         ]
       ],
       "row_count": 5,
-      "col_count": 11
+      "col_count": 11,
+      "rotated": false
     },
     {
       "page": 139,
@@ -3732,7 +3745,8 @@
         ]
       ],
       "row_count": 5,
-      "col_count": 8
+      "col_count": 8,
+      "rotated": false
     },
     {
       "page": 140,
@@ -3789,7 +3803,8 @@
         ]
       ],
       "row_count": 5,
-      "col_count": 8
+      "col_count": 8,
+      "rotated": false
     },
     {
       "page": 143,
@@ -3908,7 +3923,8 @@
         ]
       ],
       "row_count": 28,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 162,
@@ -3959,7 +3975,8 @@
         ]
       ],
       "row_count": 11,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 162,
@@ -3986,7 +4003,8 @@
         ]
       ],
       "row_count": 5,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 163,
@@ -4029,7 +4047,8 @@
         ]
       ],
       "row_count": 9,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 163,
@@ -4056,7 +4075,8 @@
         ]
       ],
       "row_count": 5,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 163,
@@ -4075,7 +4095,8 @@
         ]
       ],
       "row_count": 3,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 164,
@@ -4094,7 +4115,8 @@
         ]
       ],
       "row_count": 3,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 164,
@@ -4121,7 +4143,8 @@
         ]
       ],
       "row_count": 5,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 164,
@@ -4148,7 +4171,8 @@
         ]
       ],
       "row_count": 5,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 165,
@@ -4187,7 +4211,8 @@
         ]
       ],
       "row_count": 8,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 165,
@@ -4238,7 +4263,8 @@
         ]
       ],
       "row_count": 11,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 167,
@@ -4265,7 +4291,8 @@
         ]
       ],
       "row_count": 4,
-      "col_count": 3
+      "col_count": 3,
+      "rotated": false
     },
     {
       "page": 167,
@@ -4314,7 +4341,8 @@
         ]
       ],
       "row_count": 7,
-      "col_count": 4
+      "col_count": 4,
+      "rotated": false
     },
     {
       "page": 178,
@@ -4329,7 +4357,8 @@
         ]
       ],
       "row_count": 2,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 178,
@@ -4507,7 +4536,8 @@
         ]
       ],
       "row_count": 19,
-      "col_count": 7
+      "col_count": 7,
+      "rotated": false
     },
     {
       "page": 179,
@@ -4748,7 +4778,8 @@
         ]
       ],
       "row_count": 26,
-      "col_count": 7
+      "col_count": 7,
+      "rotated": false
     },
     {
       "page": 180,
@@ -4854,7 +4885,8 @@
         ]
       ],
       "row_count": 11,
-      "col_count": 7
+      "col_count": 7,
+      "rotated": false
     },
     {
       "page": 191,
@@ -4881,7 +4913,8 @@
         ]
       ],
       "row_count": 5,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 196,
@@ -5262,7 +5295,8 @@
         ]
       ],
       "row_count": 11,
-      "col_count": 32
+      "col_count": 32,
+      "rotated": false
     },
     {
       "page": 197,
@@ -5599,7 +5633,8 @@
         ]
       ],
       "row_count": 11,
-      "col_count": 28
+      "col_count": 28,
+      "rotated": false
     },
     {
       "page": 198,
@@ -5936,7 +5971,8 @@
         ]
       ],
       "row_count": 11,
-      "col_count": 28
+      "col_count": 28,
+      "rotated": false
     },
     {
       "page": 199,
@@ -6284,7 +6320,8 @@
         ]
       ],
       "row_count": 11,
-      "col_count": 29
+      "col_count": 29,
+      "rotated": false
     },
     {
       "page": 200,
@@ -6621,7 +6658,8 @@
         ]
       ],
       "row_count": 11,
-      "col_count": 28
+      "col_count": 28,
+      "rotated": false
     },
     {
       "page": 201,
@@ -6958,7 +6996,8 @@
         ]
       ],
       "row_count": 11,
-      "col_count": 28
+      "col_count": 28,
+      "rotated": false
     },
     {
       "page": 202,
@@ -7273,7 +7312,8 @@
         ]
       ],
       "row_count": 11,
-      "col_count": 26
+      "col_count": 26,
+      "rotated": false
     },
     {
       "page": 203,
@@ -7599,7 +7639,8 @@
         ]
       ],
       "row_count": 11,
-      "col_count": 27
+      "col_count": 27,
+      "rotated": false
     },
     {
       "page": 204,
@@ -7925,7 +7966,8 @@
         ]
       ],
       "row_count": 11,
-      "col_count": 27
+      "col_count": 27,
+      "rotated": false
     },
     {
       "page": 207,
@@ -7960,7 +8002,8 @@
         ]
       ],
       "row_count": 4,
-      "col_count": 5
+      "col_count": 5,
+      "rotated": false
     },
     {
       "page": 208,
@@ -7987,7 +8030,8 @@
         ]
       ],
       "row_count": 4,
-      "col_count": 3
+      "col_count": 3,
+      "rotated": false
     },
     {
       "page": 214,
@@ -8002,7 +8046,8 @@
         ]
       ],
       "row_count": 2,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 220,
@@ -8021,7 +8066,8 @@
         ]
       ],
       "row_count": 3,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 221,
@@ -8040,7 +8086,8 @@
         ]
       ],
       "row_count": 3,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 240,
@@ -8082,7 +8129,8 @@
         ]
       ],
       "row_count": 5,
-      "col_count": 5
+      "col_count": 5,
+      "rotated": false
     },
     {
       "page": 245,
@@ -8113,7 +8161,8 @@
         ]
       ],
       "row_count": 4,
-      "col_count": 4
+      "col_count": 4,
+      "rotated": false
     },
     {
       "page": 251,
@@ -8150,7 +8199,8 @@
         ]
       ],
       "row_count": 5,
-      "col_count": 4
+      "col_count": 4,
+      "rotated": false
     },
     {
       "page": 254,
@@ -8185,7 +8235,8 @@
         ]
       ],
       "row_count": 4,
-      "col_count": 5
+      "col_count": 5,
+      "rotated": false
     },
     {
       "page": 254,
@@ -8200,7 +8251,8 @@
         ]
       ],
       "row_count": 2,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 266,
@@ -8255,7 +8307,8 @@
         ]
       ],
       "row_count": 8,
-      "col_count": 4
+      "col_count": 4,
+      "rotated": false
     },
     {
       "page": 270,
@@ -8270,7 +8323,8 @@
         ]
       ],
       "row_count": 2,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 271,
@@ -8289,7 +8343,8 @@
         ]
       ],
       "row_count": 3,
-      "col_count": 2
+      "col_count": 2,
+      "rotated": false
     },
     {
       "page": 271,
@@ -8352,7 +8407,8 @@
         ]
       ],
       "row_count": 8,
-      "col_count": 5
+      "col_count": 5,
+      "rotated": false
     }
   ],
   "precedence": {
@@ -8397,6 +8453,2675 @@
       }
     ],
     "note": "原始顺序；Class 1/5.2/7 等仍需要专门输入/试验数据，不能仅由名称推导。"
+  },
+  "precedence_matrix": {
+    "page": 127,
+    "source": "ADR 2025 2.1.3.10 Table of precedence of hazards",
+    "columns": [
+      "4.1, II",
+      "4.1, III",
+      "4.2, II",
+      "4.2, III",
+      "4.3, I",
+      "4.3, II",
+      "4.3, III",
+      "5.1, I",
+      "5.1, II",
+      "5.1, III",
+      "6.1, I DERMAL",
+      "6.1, I ORAL",
+      "6.1, II",
+      "6.1, III",
+      "8, I",
+      "8, II",
+      "8, III",
+      "9"
+    ],
+    "rows": [
+      "3, I",
+      "3, II",
+      "3, III",
+      "4.1, II",
+      "4.1, III",
+      "4.2, II",
+      "4.2, III",
+      "4.3, I",
+      "4.3, II",
+      "4.3, III",
+      "5.1, I",
+      "5.1, II",
+      "5.1, III",
+      "6.1, I DERMAL",
+      "6.1, I ORAL",
+      "6.1, II INHAL",
+      "6.1, II DERMAL",
+      "6.1, II ORAL",
+      "6.1, III",
+      "8, I",
+      "8, II",
+      "8, III"
+    ],
+    "cells": {
+      "3, I": {
+        "4.1, II": {
+          "raw": "SOL LIQ 4.1 3, I",
+          "solid": {
+            "class": "4.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "SOL LIQ 4.1 3, I",
+          "solid": {
+            "class": "4.1",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "SOL LIQ 4.2 3, I",
+          "solid": {
+            "class": "4.2",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "SOL LIQ 4.2 3, I",
+          "solid": {
+            "class": "4.2",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.3, II": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.3, III": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, I": {
+          "raw": "SOL LIQ 5.1, I 3, I",
+          "solid": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "5.1, II": {
+          "raw": "SOL LIQ 5.1, I 3, I",
+          "solid": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "5.1, III": {
+          "raw": "SOL LIQ 5.1, I 3, I",
+          "solid": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "6.1, I DERMAL": {
+          "raw": "3, I",
+          "winner": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I ORAL": {
+          "raw": "3, I",
+          "winner": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, II": {
+          "raw": "3, I",
+          "winner": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, III": {
+          "raw": "3, I",
+          "winner": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, I": {
+          "raw": "3, I",
+          "winner": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, II": {
+          "raw": "3, I",
+          "winner": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, III": {
+          "raw": "3, I",
+          "winner": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "3, I",
+          "winner": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "3, II": {
+        "4.1, II": {
+          "raw": "SOL LIQ 4.1 3, II",
+          "solid": {
+            "class": "4.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "SOL LIQ 4.1 3, II",
+          "solid": {
+            "class": "4.1",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "SOL LIQ 4.2 3, II",
+          "solid": {
+            "class": "4.2",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "SOL LIQ 4.2 3, II",
+          "solid": {
+            "class": "4.2",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.3, II": {
+          "raw": "4.3, II",
+          "winner": {
+            "class": "4.3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.3, III": {
+          "raw": "4.3, II",
+          "winner": {
+            "class": "4.3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, I": {
+          "raw": "SOL LIQ 5.1, I 3, I",
+          "solid": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "5.1, II": {
+          "raw": "SOL LIQ 5.1, II 3, II",
+          "solid": {
+            "class": "5.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "5.1, III": {
+          "raw": "SOL LIQ 5.1, II 3, II",
+          "solid": {
+            "class": "5.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "6.1, I DERMAL": {
+          "raw": "3, I",
+          "winner": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I ORAL": {
+          "raw": "3, I",
+          "winner": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, II": {
+          "raw": "3, II",
+          "winner": {
+            "class": "3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, III": {
+          "raw": "3, II",
+          "winner": {
+            "class": "3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, I": {
+          "raw": "8, I",
+          "winner": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, II": {
+          "raw": "3, II",
+          "winner": {
+            "class": "3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, III": {
+          "raw": "3, II",
+          "winner": {
+            "class": "3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "3, II",
+          "winner": {
+            "class": "3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "3, III": {
+        "4.1, II": {
+          "raw": "SOL LIQ 4.1 3, II",
+          "solid": {
+            "class": "4.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "SOL LIQ 4.1 3, III",
+          "solid": {
+            "class": "4.1",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "SOL LIQ 4.2 3, II",
+          "solid": {
+            "class": "4.2",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "SOL LIQ 4.2 3, III",
+          "solid": {
+            "class": "4.2",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.3, II": {
+          "raw": "4.3, II",
+          "winner": {
+            "class": "4.3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.3, III": {
+          "raw": "4.3, III",
+          "winner": {
+            "class": "4.3",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, I": {
+          "raw": "SOL LIQ 5.1, I 3, I",
+          "solid": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "5.1, II": {
+          "raw": "SOL LIQ 5.1, II 3, II",
+          "solid": {
+            "class": "5.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "5.1, III": {
+          "raw": "SOL LIQ 5.1, III 3, III",
+          "solid": {
+            "class": "5.1",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "3",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "6.1, I DERMAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I ORAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, II": {
+          "raw": "6.1, II",
+          "winner": {
+            "class": "6.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, III": {
+          "raw": "3, III a",
+          "winner": {
+            "class": "3",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, I": {
+          "raw": "8, I",
+          "winner": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, II": {
+          "raw": "8, II",
+          "winner": {
+            "class": "8",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, III": {
+          "raw": "3, III",
+          "winner": {
+            "class": "3",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "3, III",
+          "winner": {
+            "class": "3",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "4.1, II": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "4.2, II",
+          "winner": {
+            "class": "4.2",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.2, III": {
+          "raw": "4.2, II",
+          "winner": {
+            "class": "4.2",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.3, I": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.3, II": {
+          "raw": "4.3, II",
+          "winner": {
+            "class": "4.3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.3, III": {
+          "raw": "4.3, II",
+          "winner": {
+            "class": "4.3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, I": {
+          "raw": "5.1, I",
+          "winner": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, II": {
+          "raw": "4.1, II",
+          "winner": {
+            "class": "4.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, III": {
+          "raw": "4.1, II",
+          "winner": {
+            "class": "4.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I DERMAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I ORAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, II": {
+          "raw": "SOL LIQ 4.1, II 6.1, II",
+          "solid": {
+            "class": "4.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "6.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "6.1, III": {
+          "raw": "SOL LIQ 4.1, II 6.1, II",
+          "solid": {
+            "class": "4.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "6.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "8, I": {
+          "raw": "8, I",
+          "winner": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, II": {
+          "raw": "SOL LIQ 4.1, II 8, II",
+          "solid": {
+            "class": "4.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "8",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "8, III": {
+          "raw": "SOL LIQ 4.1, II 8, II",
+          "solid": {
+            "class": "4.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "8",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "9": {
+          "raw": "4.1, II",
+          "winner": {
+            "class": "4.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "4.1, III": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "4.2, II",
+          "winner": {
+            "class": "4.2",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.2, III": {
+          "raw": "4.2, III",
+          "winner": {
+            "class": "4.2",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.3, I": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.3, II": {
+          "raw": "4.3, II",
+          "winner": {
+            "class": "4.3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.3, III": {
+          "raw": "4.3, III",
+          "winner": {
+            "class": "4.3",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, I": {
+          "raw": "5.1, I",
+          "winner": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, II": {
+          "raw": "4.1, II",
+          "winner": {
+            "class": "4.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, III": {
+          "raw": "4.1, III",
+          "winner": {
+            "class": "4.1",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I DERMAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I ORAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, II": {
+          "raw": "6.1, II",
+          "winner": {
+            "class": "6.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, III": {
+          "raw": "SOL LIQ 4.1, III 6.1, III",
+          "solid": {
+            "class": "4.1",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "6.1",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "8, I": {
+          "raw": "8, I",
+          "winner": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, II": {
+          "raw": "8, II",
+          "winner": {
+            "class": "8",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, III": {
+          "raw": "SOL LIQ 4.1, III 8, III",
+          "solid": {
+            "class": "4.1",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "8",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "9": {
+          "raw": "4.1, III",
+          "winner": {
+            "class": "4.1",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "4.2, II": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.3, II": {
+          "raw": "4.3, II",
+          "winner": {
+            "class": "4.3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.3, III": {
+          "raw": "4.3, II",
+          "winner": {
+            "class": "4.3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, I": {
+          "raw": "5.1, I",
+          "winner": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, II": {
+          "raw": "4.2, II",
+          "winner": {
+            "class": "4.2",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, III": {
+          "raw": "4.2, II",
+          "winner": {
+            "class": "4.2",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I DERMAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I ORAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, II": {
+          "raw": "4.2, II",
+          "winner": {
+            "class": "4.2",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, III": {
+          "raw": "4.2, II",
+          "winner": {
+            "class": "4.2",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, I": {
+          "raw": "8, I",
+          "winner": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, II": {
+          "raw": "4.2, II",
+          "winner": {
+            "class": "4.2",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, III": {
+          "raw": "4.2, II",
+          "winner": {
+            "class": "4.2",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "4.2, II",
+          "winner": {
+            "class": "4.2",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "4.2, III": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.3, II": {
+          "raw": "4.3, II",
+          "winner": {
+            "class": "4.3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "4.3, III": {
+          "raw": "4.3, III",
+          "winner": {
+            "class": "4.3",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, I": {
+          "raw": "5.1, I",
+          "winner": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, II": {
+          "raw": "5.1, II",
+          "winner": {
+            "class": "5.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, III": {
+          "raw": "4.2, III",
+          "winner": {
+            "class": "4.2",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I DERMAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I ORAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, II": {
+          "raw": "6.1, II",
+          "winner": {
+            "class": "6.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, III": {
+          "raw": "4.2, III",
+          "winner": {
+            "class": "4.2",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, I": {
+          "raw": "8, I",
+          "winner": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, II": {
+          "raw": "8, II",
+          "winner": {
+            "class": "8",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, III": {
+          "raw": "4.2, III",
+          "winner": {
+            "class": "4.2",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "4.2, III",
+          "winner": {
+            "class": "4.2",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "4.3, I": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, III": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, I": {
+          "raw": "5.1, I",
+          "winner": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, II": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, III": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I DERMAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I ORAL": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, II": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, III": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, I": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, II": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, III": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "4.3, II": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, III": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, I": {
+          "raw": "5.1, I",
+          "winner": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, II": {
+          "raw": "4.3, II",
+          "winner": {
+            "class": "4.3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, III": {
+          "raw": "4.3, II",
+          "winner": {
+            "class": "4.3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I DERMAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I ORAL": {
+          "raw": "4.3, I",
+          "winner": {
+            "class": "4.3",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, II": {
+          "raw": "4.3, II",
+          "winner": {
+            "class": "4.3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, III": {
+          "raw": "4.3, II",
+          "winner": {
+            "class": "4.3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, I": {
+          "raw": "8, I",
+          "winner": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, II": {
+          "raw": "4.3, II",
+          "winner": {
+            "class": "4.3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, III": {
+          "raw": "4.3, II",
+          "winner": {
+            "class": "4.3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "4.3, II",
+          "winner": {
+            "class": "4.3",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "4.3, III": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, III": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, I": {
+          "raw": "5.1, I",
+          "winner": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, II": {
+          "raw": "5.1, II",
+          "winner": {
+            "class": "5.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "5.1, III": {
+          "raw": "4.3, III",
+          "winner": {
+            "class": "4.3",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I DERMAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I ORAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, II": {
+          "raw": "6.1, II",
+          "winner": {
+            "class": "6.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, III": {
+          "raw": "4.3, III",
+          "winner": {
+            "class": "4.3",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, I": {
+          "raw": "8, I",
+          "winner": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, II": {
+          "raw": "8, II",
+          "winner": {
+            "class": "8",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, III": {
+          "raw": "4.3, III",
+          "winner": {
+            "class": "4.3",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "4.3, III",
+          "winner": {
+            "class": "4.3",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "5.1, I": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, III": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, I": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I DERMAL": {
+          "raw": "5.1, I",
+          "winner": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I ORAL": {
+          "raw": "5.1, I",
+          "winner": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, II": {
+          "raw": "5.1, I",
+          "winner": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, III": {
+          "raw": "5.1, I",
+          "winner": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, I": {
+          "raw": "5.1, I",
+          "winner": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, II": {
+          "raw": "5.1, I",
+          "winner": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, III": {
+          "raw": "5.1, I",
+          "winner": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "5.1, I",
+          "winner": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "5.1, II": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, III": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, I": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I DERMAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I ORAL": {
+          "raw": "5.1, I",
+          "winner": {
+            "class": "5.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, II": {
+          "raw": "5.1, II",
+          "winner": {
+            "class": "5.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, III": {
+          "raw": "5.1, II",
+          "winner": {
+            "class": "5.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, I": {
+          "raw": "8, I",
+          "winner": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, II": {
+          "raw": "5.1, II",
+          "winner": {
+            "class": "5.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, III": {
+          "raw": "5.1, II",
+          "winner": {
+            "class": "5.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "5.1, II",
+          "winner": {
+            "class": "5.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "5.1, III": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, III": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, I": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I DERMAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, I ORAL": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, II": {
+          "raw": "6.1, II",
+          "winner": {
+            "class": "6.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "6.1, III": {
+          "raw": "5.1, III",
+          "winner": {
+            "class": "5.1",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, I": {
+          "raw": "8, I",
+          "winner": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, II": {
+          "raw": "8, II",
+          "winner": {
+            "class": "8",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, III": {
+          "raw": "5.1, III",
+          "winner": {
+            "class": "5.1",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "5.1, III",
+          "winner": {
+            "class": "5.1",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "6.1, I DERMAL": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, III": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, I": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I DERMAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I ORAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "8, I": {
+          "raw": "SOL LIQ 6.1, I 8, I",
+          "solid": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "8, II": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, III": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "6.1, I ORAL": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, III": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, I": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I DERMAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I ORAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "8, I": {
+          "raw": "SOL LIQ 6.1, I 8, I",
+          "solid": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "8, II": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, III": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "6.1, I",
+          "winner": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "6.1, II INHAL": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, III": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, I": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I DERMAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I ORAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "8, I": {
+          "raw": "SOL LIQ 6.1, I 8, I",
+          "solid": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "8, II": {
+          "raw": "6.1, II",
+          "winner": {
+            "class": "6.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, III": {
+          "raw": "6.1, II",
+          "winner": {
+            "class": "6.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "6.1, II",
+          "winner": {
+            "class": "6.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "6.1, II DERMAL": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, III": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, I": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I DERMAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I ORAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "8, I": {
+          "raw": "SOL LIQ 6.1, I 8, I",
+          "solid": {
+            "class": "6.1",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "8, II": {
+          "raw": "SOL LIQ 6.1, II 8, II",
+          "solid": {
+            "class": "6.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "8",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "8, III": {
+          "raw": "6.1, II",
+          "winner": {
+            "class": "6.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "6.1, II",
+          "winner": {
+            "class": "6.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "6.1, II ORAL": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "SOL = Solid substances and mixtures LIQ = Liquid substances, mixtures and solutions DERMAL = Dermal toxicity ORAL = Oral toxicity INHAL = Inhalation toxicity a Class 6.1 for pesticides",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, III": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, I": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I DERMAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I ORAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "8, I": {
+          "raw": "8.I",
+          "winner": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, II": {
+          "raw": "SOL LIQ 6.1, II 8, II",
+          "solid": {
+            "class": "6.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "liquid": {
+            "class": "8",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          },
+          "winner": null
+        },
+        "8, III": {
+          "raw": "6.1, II",
+          "winner": {
+            "class": "6.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "6.1, II",
+          "winner": {
+            "class": "6.1",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "6.1, III": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, III": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, I": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I DERMAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I ORAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "8, I": {
+          "raw": "8, I",
+          "winner": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, II": {
+          "raw": "8, II",
+          "winner": {
+            "class": "8",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "8, III": {
+          "raw": "8, III",
+          "winner": {
+            "class": "8",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        },
+        "9": {
+          "raw": "6.1, III",
+          "winner": {
+            "class": "6.1",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "8, I": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, III": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, I": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I DERMAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I ORAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "8, I": {
+          "raw": "",
+          "winner": null
+        },
+        "8, II": {
+          "raw": "",
+          "winner": null
+        },
+        "8, III": {
+          "raw": "",
+          "winner": null
+        },
+        "9": {
+          "raw": "8, I",
+          "winner": {
+            "class": "8",
+            "pg": "I",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "8, II": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, III": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, I": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I DERMAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I ORAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "8, I": {
+          "raw": "",
+          "winner": null
+        },
+        "8, II": {
+          "raw": "",
+          "winner": null
+        },
+        "8, III": {
+          "raw": "",
+          "winner": null
+        },
+        "9": {
+          "raw": "8, II",
+          "winner": {
+            "class": "8",
+            "pg": "II",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      },
+      "8, III": {
+        "4.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.2, III": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, I": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, II": {
+          "raw": "",
+          "winner": null
+        },
+        "4.3, III": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, I": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "5.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I DERMAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, I ORAL": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, II": {
+          "raw": "",
+          "winner": null
+        },
+        "6.1, III": {
+          "raw": "",
+          "winner": null
+        },
+        "8, I": {
+          "raw": "",
+          "winner": null
+        },
+        "8, II": {
+          "raw": "",
+          "winner": null
+        },
+        "8, III": {
+          "raw": "",
+          "winner": null
+        },
+        "9": {
+          "raw": "8, III",
+          "winner": {
+            "class": "8",
+            "pg": "III",
+            "source": "ADR 2025 2.1.3.10"
+          }
+        }
+      }
+    },
+    "note": "SOL/LIQ 分别对应固体/液体；a 为原表脚注标记；6.1 的 DERMAL/ORAL/INHAL 保留原始标签。"
   },
   "class_criteria": {
     "1": {
