@@ -21,6 +21,7 @@ from .rules import (
 )
 from .rule_engine import match_rules
 from src.adr_criteria import aquatic_mixture_category, class8_mixture_pg
+from src.adr_aquatic import mixture_from_ingredients
 
 
 def _rule_inputs(
@@ -76,9 +77,17 @@ def _rule_inputs(
     if isinstance(props.get("corrosive_ingredients"), list):
         class8_calc = class8_mixture_pg(props.get("corrosive_ingredients") or [])
     aquatic_calc = ""
-    if props.get("aquatic_acute_sum") is not None or props.get("aquatic_chronic_sum") is not None:
+    aquatic_acute_sum = props.get("aquatic_acute_sum")
+    aquatic_chronic_sum = props.get("aquatic_chronic_sum")
+    if isinstance(props.get("aquatic_ingredients"), list):
+        mix = mixture_from_ingredients(props.get("aquatic_ingredients") or [])
+        if mix.get("category"):
+            aquatic_calc = str(mix.get("category"))
+        aquatic_acute_sum = mix.get("acute1_sum", aquatic_acute_sum)
+        aquatic_chronic_sum = mix.get("chronic1_sum", aquatic_chronic_sum)
+    if (aquatic_acute_sum is not None or aquatic_chronic_sum is not None) and not aquatic_calc:
         aquatic_calc = aquatic_mixture_category(
-            props.get("aquatic_acute_sum"), props.get("aquatic_chronic_sum"),
+            aquatic_acute_sum, aquatic_chronic_sum,
             props.get("aquatic_chronic2_sum"), props.get("aquatic_m_factor", 1.0),
         )
     inputs = {
@@ -124,8 +133,8 @@ def _rule_inputs(
         "transport_index": props.get("transport_index"),
         "corrosive_ingredients_pct": props.get("corrosive_ingredients_pct"),
         "class8_mixture_pg": class8_calc or props.get("class8_mixture_pg"),
-        "aquatic_acute_sum": props.get("aquatic_acute_sum"),
-        "aquatic_chronic_sum": props.get("aquatic_chronic_sum"),
+        "aquatic_acute_sum": aquatic_acute_sum,
+        "aquatic_chronic_sum": aquatic_chronic_sum,
         "aquatic_mixture_category": aquatic_calc or props.get("aquatic_mixture_category"),
         "vapor_saturated_concentration_ppmv": props.get("vapor_saturated_concentration_ppmv"),
         "explosive_test_series": props.get("explosive_test_series"),
