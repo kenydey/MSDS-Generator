@@ -97,3 +97,19 @@ def test_transport_info_adr_matches_unique_entry():
     assert "ADR 2025" in info["ADR信息"]
     assert "2 (D/E)" in info["ADR信息"]
     assert "P001" in info["ADR信息"]
+
+
+def test_adr_2025_part2_parse_has_precedence_and_class_criteria():
+    from src.adr_part2 import paragraph, class_paragraphs, precedence_items, summary_text
+    p = paragraph("2.1.3.5.3")
+    assert p and "order of precedence" in p["text"]
+    items = precedence_items()
+    assert len(items) == 9
+    assert items[0]["letter"] == "a" and "Class 7" in items[0]["text"]
+    assert items[-1]["letter"] == "i" and "Class 6.2" in items[-1]["text"]
+    assert class_paragraphs("6.1")
+    assert class_paragraphs("4.1")
+    assert "段" not in summary_text() or "2" in summary_text()
+    data = json.loads(Path("chemical_database/adr_2025_part2.json").read_text(encoding="utf-8"))
+    assert data["class_criteria"]["6.1"]["start_page"] == 206
+    assert any(t["page"] == 127 and t["row_count"] >= 10 for t in data["tables"])

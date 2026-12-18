@@ -248,3 +248,30 @@
   - `transport_service` 已改为调用引擎，并在 `_detail["classification_candidates"]` 保留候选审计信息；
   - 自动生成的 N.O.S. UN 会回查 GB 12268 并补全中文运输名称；多候选仍保留歧义提示。
 - 第 14 部分新增 `ADR信息` 字段；自动检索界面显示 ADR 详情；ADR 结果与 GB 12268 的包装说明等差异会写入“ADR冲突”和运输注意事项。
+
+
+## ADR 2025 Part 2 解析
+
+- 脚本：`scripts/build_adr_part2.py`
+- 数据：`chemical_database/adr_2025_part2.json`
+- 来源：`adr-2025-dangerous-goods-road-english-vol-1.pdf` 的 PDF 第 121–286 页（Part 2）。
+- 提取内容：
+  - 166 页清洗文本；
+  - 375 个按 `2.x.x.x` 编号切分的段落（363 个唯一编号）；
+  - 48 个 PyMuPDF 检测的表格；
+  - `2.1.3.5.3` 优先顺序 9 项；
+  - `2.1.3.10` 优先顺序表（PDF 第 127 页）；
+  - Class 1–9 的段落索引：
+    ```text
+    Class 1: 2.2.1
+    Class 2: 2.2.2
+    Class 3: 2.2.3
+    Class 4.1/4.2/4.3: 2.2.41/2.2.42/2.2.43
+    Class 5.1/5.2: 2.2.51/2.2.52
+    Class 6.1/6.2: 2.2.61/2.2.62
+    Class 7: 2.2.7
+    Class 8: 2.2.8
+    Class 9: 2.2.9
+    ```
+- 查询服务：`src/adr_part2.py`；工具菜单新增“ADR 2025 Part 2”。
+- 注意：这是 Part 2 文本/规则索引，不是完整自动分类算法；Class 1/5.2/7 等仍需试验数据或主管机关批准。

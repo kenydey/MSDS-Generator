@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-18T14:42:37",
+  "generated_at": "2026-12-18T21:41:02",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -160,6 +160,17 @@
       "sha256": "f35d7da856bb44297fab86b9305c43020a80f96a50844637a515d8ac53a3b0db",
       "rows": 2939,
       "source": "BOE España ADR 2025 Table A（西班牙语官方 XLS）；英文名称来自 ADR 2025 English Vol. I PDF；中文名称参照 GB 12268-2025。",
+      "version": "ADR 2025"
+    },
+    "adr_2025_part2": {
+      "name": "adr_2025_part2",
+      "path": "chemical_database/adr_2025_part2.json",
+      "kind": "json",
+      "exists": true,
+      "size": 1030586,
+      "sha256": "68c19d49370e374d805b25958844a0573e28298332b42c84ffc7c92560eddeb2",
+      "rows": 0,
+      "source": "ADR 2025 Volume I, Part 2 — Classification procedures, test methods and criteria",
       "version": "ADR 2025"
     },
     "transport_modes": {

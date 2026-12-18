@@ -399,6 +399,27 @@ def validate_adr_trilingual() -> Dict[str, Any]:
     return {"source": "adr_table_a_2025_trilingual.json", "rows": len(rows), "issues": issues, "ok": not issues}
 
 
+def validate_adr_part2() -> Dict[str, Any]:
+    import json
+    path = DB / "adr_2025_part2.json"
+    if not path.exists():
+        return {"source": "adr_2025_part2.json", "rows": 0, "issues": ["缺少 ADR Part 2 数据"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "adr_2025_part2.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    paragraphs = {str(p.get("id")): p for p in data.get("paragraphs") or [] if isinstance(p, dict)}
+    issues: List[str] = []
+    for required in ("2.1.3.5.3", "2.1.3.6", "2.2.61.1.1", "2.2.9.1.10"):
+        if required not in paragraphs:
+            issues.append(f"缺少段落 {required}")
+    if not data.get("precedence", {}).get("items"):
+        issues.append("缺少 2.1.3.5.3 优先顺序")
+    if not any(t.get("page") == 127 for t in data.get("tables") or []):
+        issues.append("缺少 2.1.3.10 优先顺序表")
+    return {"source": "adr_2025_part2.json", "rows": len(paragraphs), "issues": issues, "ok": not issues}
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
@@ -419,6 +440,7 @@ def summary() -> Dict[str, Any]:
         "un_dgl_source": validate_un_dgl_source(),
         "adr_table": validate_adr_table(),
         "adr_trilingual": validate_adr_trilingual(),
+        "adr_part2": validate_adr_part2(),
     }
     return {
         "checks": checks,
@@ -449,6 +471,7 @@ def summary_text() -> str:
     lines.append(f"- UN DGL 源表：{c.get('un_dgl_source', {}).get('rows', 0)} 行")
     lines.append(f"- ADR 2025 Table A：{c.get('adr_table', {}).get('rows', 0)} 行")
     lines.append(f"- ADR 2025 三语表：{c.get('adr_trilingual', {}).get('rows', 0)} 行")
+    lines.append(f"- ADR 2025 Part 2：{c.get('adr_part2', {}).get('rows', 0)} 个段落")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)
