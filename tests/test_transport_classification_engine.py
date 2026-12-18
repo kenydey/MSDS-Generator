@@ -63,3 +63,19 @@ def test_rule_engine_matches_class_rules_and_explicit_unknowns():
     assert any(x["hazard_class"] == "8" and x["pg"] == "I" for x in m)
     m = match_rules({"aquatic_acute": True})
     assert any(x["hazard_class"] == "9" for x in m)
+
+
+def test_rule_engine_extended_class_rules():
+    from src.transport_classification.rule_engine import match_rules
+    assert any(x["hazard_class"] == "4.1" and x["pg"] == "II"
+               for x in match_rules({"burning_time_s": 30, "flame_passes_wetted_zone": True}))
+    assert any(x["hazard_class"] == "4.3" and x["pg"] == "I"
+               for x in match_rules({"water_reactive_gas_rate_l_kg_min": 10}))
+    assert any(x["hazard_class"] == "5.2" and x["status"] == "not_determinable"
+               for x in match_rules({"organic_peroxide_type": "D"}))
+    assert any(x["hazard_class"] == "6.2" and x["un"] == "UN 2814"
+               for x in match_rules({"infectious_category": "A", "infectious_host": "human"}))
+    assert any(x["hazard_class"] == "7" for x in match_rules({"radionuclide": "Co-60"}))
+    assert any(x["hazard_class"] == "8" for x in match_rules({"corrosive_ingredients_pct": 10}))
+    assert any(x["hazard_class"] == "9" for x in match_rules({"aquatic_acute_sum": 10}))
+    assert any(x["hazard_class"] == "1" for x in match_rules({"explosive_test_series": "1"}))

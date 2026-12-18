@@ -287,6 +287,7 @@ python example_export.py
 - **OSHA/NIOSH 自动同步**：`scripts/update_osha_oel.py`（或 `src/osha_oel_sync.py`）抓取 OSHA Annotated PEL Tables Z-1/Z-2/Z-3，清洗后写入 SQLite（默认 `chemical_database/oel_osha_annotated.sqlite3`），并提供 `--postgres-url` PostgreSQL 切换；工具菜单“更新 OSHA/NIOSH OEL 数据…”可调用同一流程。
 - **PNEC 与 DNEL**：内置 NORMAN Lowest PNEC（`pnec_norman_2026.json`）与 DGUV 吸入 DNEL；经口/经皮 DNEL 通过 `dnel_extra_2026.json` 扩展。
 - **统一规则引擎**：`transport_classification/rule_engine.py` 执行 ADR 2.2 规则表达式，候选保留规则/证据/状态。
+- **ADR 6.2 病原体**：`adr_infectious.py` 提供 Category A 指示性清单查询。
 - **ADR 规则**：`adr_precedence.py` 提供 2.1.3.10 矩阵；`adr_criteria.py` 提供 2.2 类别阈值。
 - **运输规则引擎**：`src/transport_classification/` 统一生成分类候选，保留候选状态、规则来源和 N.O.S. 回填。
 - **ADR 查询**：`src/adr_service.py` 提供严格 ADR 查询；第 14 部分和自动检索界面显示 ADR 信息。

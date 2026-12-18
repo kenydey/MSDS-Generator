@@ -1,0 +1,574 @@
+{
+  "source": "ADR 2025 2.2.62.1.4.1 indicative examples",
+  "version": "ADR 2025",
+  "note": "Category A 指示性清单；Category B 适用于不符合 A 的感染性物质（UN 3373）。",
+  "rows": [
+    {
+      "pathogen": "Bacillus anthracis",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Brucella abortus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Brucella melitensis",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Brucella suis",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Burkholderia mallei - Pseudomonas mallei – Glanders",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Burkholderia pseudomallei – Pseudomonas pseudomallei",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Chlamydia psittaci - avian strains",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Clostridium botulinum",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Coccidioides immitis",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Coxiella burnetii",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Crimean-Congo haemorrhagic fever virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": false,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Dengue virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Eastern equine encephalitis virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Escherichia coli, verotoxigenic",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Ebola virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": false,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Flexal virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": false,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Francisella tularensis",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Guanarito virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": false,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Hantaan virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": false,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Hantavirus causing haemorrhagic fever with renal syndrome",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": false,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Hendra virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": false,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Hepatitis B virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Herpes B virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Human immunodeficiency virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Highly pathogenic avian influenza virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Japanese Encephalitis virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Junin virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": false,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Kyasanur Forest disease virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": false,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Lassa virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": false,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Machupo virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": false,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Marburg virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": false,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Monkeypox virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Mycobacterium tuberculosis",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Nipah virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": false,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Omsk haemorrhagic fever virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": false,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Poliovirus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Rabies virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Rickettsia prowazekii",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Rickettsia rickettsii",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Rift Valley fever virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Russian spring-summer encephalitis virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Sabia virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": false,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Shigella dysenteriae type 1",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Tick-borne encephalitis virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Variola virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": false,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Venezuelan equine encephalitis virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "West Nile virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Yellow fever virus",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Yersinia pestis",
+      "category": "A",
+      "host": "human",
+      "un": "UN No. 2814",
+      "cultures_only": true,
+      "source_page": 220,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Infectious",
+      "category": "A",
+      "host": "animal",
+      "un": "UN No. 2900",
+      "cultures_only": false,
+      "source_page": 221,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "substances",
+      "category": "A",
+      "host": "animal",
+      "un": "UN No. 2900",
+      "cultures_only": false,
+      "source_page": 221,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "African swine fever virus",
+      "category": "A",
+      "host": "animal",
+      "un": "UN No. 2900",
+      "cultures_only": true,
+      "source_page": 221,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Avian paramyxovirus Type 1 - Velogenic Newcastle disease virus",
+      "category": "A",
+      "host": "animal",
+      "un": "UN No. 2900",
+      "cultures_only": true,
+      "source_page": 221,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Classical swine fever virus",
+      "category": "A",
+      "host": "animal",
+      "un": "UN No. 2900",
+      "cultures_only": true,
+      "source_page": 221,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Foot and mouth disease virus",
+      "category": "A",
+      "host": "animal",
+      "un": "UN No. 2900",
+      "cultures_only": true,
+      "source_page": 221,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Lumpy skin disease virus",
+      "category": "A",
+      "host": "animal",
+      "un": "UN No. 2900",
+      "cultures_only": true,
+      "source_page": 221,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Mycoplasma mycoides - Contagious bovine pleuropneumoni",
+      "category": "A",
+      "host": "animal",
+      "un": "UN No. 2900",
+      "cultures_only": true,
+      "source_page": 221,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Peste des petits ruminants virus",
+      "category": "A",
+      "host": "animal",
+      "un": "UN No. 2900",
+      "cultures_only": true,
+      "source_page": 221,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Rinderpest virus",
+      "category": "A",
+      "host": "animal",
+      "un": "UN No. 2900",
+      "cultures_only": true,
+      "source_page": 221,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Sheep-pox virus",
+      "category": "A",
+      "host": "animal",
+      "un": "UN No. 2900",
+      "cultures_only": true,
+      "source_page": 221,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Goatpox virus",
+      "category": "A",
+      "host": "animal",
+      "un": "UN No. 2900",
+      "cultures_only": true,
+      "source_page": 221,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Swine vesicular disease virus",
+      "category": "A",
+      "host": "animal",
+      "un": "UN No. 2900",
+      "cultures_only": true,
+      "source_page": 221,
+      "source_paragraph": "2.2.62.1.4.1"
+    },
+    {
+      "pathogen": "Vesicular stomatitis virus",
+      "category": "A",
+      "host": "animal",
+      "un": "UN No. 2900",
+      "cultures_only": true,
+      "source_page": 221,
+      "source_paragraph": "2.2.62.1.4.1"
+    }
+  ]
+}

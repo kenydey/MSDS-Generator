@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-18T22:30:52",
+  "generated_at": "2026-12-18T22:46:25",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -189,10 +189,21 @@
       "path": "chemical_database/adr_2025_transport_rules.json",
       "kind": "json",
       "exists": true,
-      "size": 24131,
-      "sha256": "813a826da0196ab03508bc90d12f6fac0011a6bbd06ad2c522e4de6da1fcd344",
+      "size": 43614,
+      "sha256": "5f6337dfede7ecf4bd845cb02f12c385c1c87012bec9d4965b964cdc12e299fe",
       "rows": 0,
       "source": "ADR 2025 Part 2 2.2.1–2.2.9",
+      "version": "ADR 2025"
+    },
+    "adr_2025_infectious_pathogens": {
+      "name": "adr_2025_infectious_pathogens",
+      "path": "chemical_database/adr_2025_infectious_pathogens.json",
+      "kind": "json",
+      "exists": true,
+      "size": 15132,
+      "sha256": "3b6616d9bcb55048dc49ff1f4eaeb230631e50c9a6f3bdfeae21f7368ac55f3c",
+      "rows": 63,
+      "source": "ADR 2025 2.2.62.1.4.1 indicative examples",
       "version": "ADR 2025"
     },
     "transport_modes": {

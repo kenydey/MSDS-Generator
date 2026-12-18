@@ -477,6 +477,23 @@ def validate_adr_rules() -> Dict[str, Any]:
             "classes": len(classes), "issues": issues, "ok": not issues}
 
 
+def validate_adr_infectious() -> Dict[str, Any]:
+    import json
+    path = DB / "adr_2025_infectious_pathogens.json"
+    if not path.exists():
+        return {"source": "adr_2025_infectious_pathogens.json", "rows": 0, "issues": ["缺少 Category A 病原体清单"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "adr_2025_infectious_pathogens.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rows = data.get("rows") or []
+    issues: List[str] = []
+    if not any("Bacillus anthracis" in str(r.get("pathogen") or "") for r in rows if isinstance(r, dict)):
+        issues.append("缺少 Bacillus anthracis 示例")
+    return {"source": "adr_2025_infectious_pathogens.json", "rows": len(rows),
+            "issues": issues, "ok": not issues}
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
@@ -501,6 +518,7 @@ def summary() -> Dict[str, Any]:
         "adr_criteria": validate_adr_criteria(),
         "adr_precedence": validate_adr_precedence(),
         "adr_rules": validate_adr_rules(),
+        "adr_infectious": validate_adr_infectious(),
     }
     return {
         "checks": checks,
@@ -535,6 +553,7 @@ def summary_text() -> str:
     lines.append(f"- ADR 2025 类别阈值：{c.get('adr_criteria', {}).get('rows', 0)} 类 / {c.get('adr_criteria', {}).get('thresholds', 0)} 项")
     lines.append(f"- ADR 2025 优先顺序矩阵：{c.get('adr_precedence', {}).get('rows', 0)} 行 × {c.get('adr_precedence', {}).get('columns', 0)} 列")
     lines.append(f"- ADR 2025 运输规则：{c.get('adr_rules', {}).get('rows', 0)} 条 / {c.get('adr_rules', {}).get('classes', 0)} 类")
+    lines.append(f"- ADR 2025 6.2 病原体示例：{c.get('adr_infectious', {}).get('rows', 0)} 条")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)

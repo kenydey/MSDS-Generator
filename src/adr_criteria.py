@@ -64,6 +64,50 @@ def class61_pg(
     return min(valid, key=lambda p: {"I": 0, "II": 1, "III": 2}[p]) if valid else ""
 
 
+def mixture_ate(components: List[Dict[str, Any]], route: str) -> Optional[float]:
+    """按 ADR 2.2.61.1.10 / GHS 加和公式计算混合物 ATE。
+
+    components 每项包含 concentration（或 mass_percent）和 ate；
+    route 仅用于调用方标记（oral/dermal/inhalation）。
+    """
+    denom = 0.0
+    found = False
+    for c in components or []:
+        conc = c.get("concentration", c.get("mass_percent"))
+        try:
+            conc = float(str(conc).replace("%", ""))
+        except (TypeError, ValueError):
+            continue
+        ate = c.get("ate")
+        if ate is None:
+            ate = c.get("ate_" + route)
+        try:
+            ate = float(ate)
+        except (TypeError, ValueError):
+            continue
+        if conc <= 0 or ate <= 0:
+            continue
+        found = True
+        denom += conc / ate
+    if not found or denom <= 0:
+        return None
+    return 100.0 / denom
+
+
+def vapor_pg(lc50_ppmv: Optional[float], saturated_vapor_ppmv: Optional[float]) -> str:
+    """ADR 2.2.61.1.8 的蒸气 V/LC50 判据。"""
+    if lc50_ppmv is None:
+        return ""
+    v = saturated_vapor_ppmv
+    if lc50_ppmv <= 1000 and v is not None and v >= 10 * lc50_ppmv:
+        return "I"
+    if lc50_ppmv <= 3000 and v is not None and v >= lc50_ppmv:
+        return "II"
+    if lc50_ppmv <= 5000 and v is not None and v >= 0.2 * lc50_ppmv:
+        return "III"
+    return ""
+
+
 def class8_pg(exposure_minutes: Optional[float]) -> str:
     """按 ADR 2.2.8.1.5.3 的暴露时间阈值判定 PG。"""
     if exposure_minutes is None:
@@ -89,5 +133,5 @@ def summary_text() -> str:
 
 __all__ = [
     "class_criteria", "thresholds", "class3_pg", "class61_pg",
-    "class8_pg", "summary_text",
+    "class8_pg", "mixture_ate", "vapor_pg", "summary_text",
 ]

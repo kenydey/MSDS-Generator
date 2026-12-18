@@ -206,6 +206,170 @@ add("ADR-2025-2.2.9", "9", any_of(leaf("aquatic_acute", "truthy"),
     requires=["aquatic_acute", "aquatic_chronic"])
 
 
+
+
+# Class 2 aerosol groups and gas groups (more detailed than the simple gas gate).
+add("ADR-2025-2.2.2-aerosol-group", "2", leaf("aerosol_group", "exists"),
+    un="UN 1950", psn="AEROSOLS", status="provisional",
+    source="ADR 2025 2.2.2.1.6", basis="气溶胶组别数据",
+    inputs=["aerosol_group"], requires=["aerosol_group"])
+add("ADR-2025-2.2.2-gas-group", "2", leaf("gas_group", "in", ["A", "O", "F", "T", "TF", "TC", "TO", "TFC", "TOC"]),
+    status="provisional", source="ADR 2025 2.2.2.1.5",
+    basis="气体组别 A/O/F/T/TF/TC/TO/TFC/TOC",
+    inputs=["gas_group"], requires=["gas_group"])
+
+# Class 4.1 detailed burning/metal powder/friction rules.
+add("ADR-2025-2.2.41-burning-II", "4.1",
+    all_of(leaf("burning_time_s", "lt", 45), leaf("flame_passes_wetted_zone", "truthy")),
+    pg="II", status="provisional", source="ADR 2025 2.2.41.1.8",
+    basis="燃烧时间 <45 s/100 mm 且火焰越过湿润区",
+    inputs=["burning_time_s", "flame_passes_wetted_zone"],
+    requires=["burning_time_s", "flame_passes_wetted_zone"])
+add("ADR-2025-2.2.41-burning-III", "4.1",
+    all_of(leaf("burning_time_s", "lt", 45), leaf("wetted_zone_stops_flame_min", "ge", 4)),
+    pg="III", status="provisional", source="ADR 2025 2.2.41.1.8",
+    basis="燃烧时间 <45 s/100 mm 且湿润区阻止火焰至少 4 min",
+    inputs=["burning_time_s", "wetted_zone_stops_flame_min"],
+    requires=["burning_time_s", "wetted_zone_stops_flame_min"])
+add("ADR-2025-2.2.41-metal-II", "4.1",
+    leaf("metal_powder_spread_time_min", "le", 5),
+    pg="II", status="provisional", source="ADR 2025 2.2.41.1.8",
+    basis="金属粉末反应在 5 min 内扩展到全长",
+    inputs=["metal_powder_spread_time_min"], requires=["metal_powder_spread_time_min"])
+add("ADR-2025-2.2.41-metal-III", "4.1",
+    leaf("metal_powder_spread_time_min", "gt", 5),
+    pg="III", status="provisional", source="ADR 2025 2.2.41.1.8",
+    basis="金属粉末反应超过 5 min 扩展到全长",
+    inputs=["metal_powder_spread_time_min"], requires=["metal_powder_spread_time_min"])
+add("ADR-2025-2.2.41-friction", "4.1", leaf("friction_ignition", "truthy"),
+    status="not_determinable", source="ADR 2025 2.2.41.1.8",
+    basis="存在摩擦点火信息；需按类似条目或特殊规定类比",
+    inputs=["friction_ignition"], requires=["friction_ignition"],
+    assumptions=["摩擦点火不能仅凭单一试验自动分配 UN/PG"])
+
+# Class 4.2 volume/temperature details.
+add("ADR-2025-2.2.42-I-pyrophoric", "4.2", leaf("pyrophoric", "truthy"),
+    pg="I", status="provisional", source="ADR 2025 2.2.42.1.8",
+    basis="自燃物质", inputs=["pyrophoric"], requires=["pyrophoric"])
+add("ADR-2025-2.2.42-II-2.5cm", "4.2",
+    all_of(leaf("self_heating_2_5cm", "truthy"),
+           {"not": leaf("self_heating_450l_ignition_c", "gt", 50)}),
+    pg="II", status="provisional", source="ADR 2025 2.2.42.1.8",
+    basis="2.5 cm 立方体 140℃ 试验自燃/超过 200℃",
+    inputs=["self_heating_2_5cm", "self_heating_450l_ignition_c"],
+    requires=["self_heating_2_5cm"])
+add("ADR-2025-2.2.42-III-10cm", "4.2",
+    all_of(leaf("self_heating_10cm", "truthy"),
+           {"not": leaf("self_heating_2_5cm", "truthy")}),
+    pg="III", status="provisional", source="ADR 2025 2.2.42.1.8",
+    basis="2.5 cm 未发生但 10 cm 立方体 140℃ 试验自燃/超过 200℃",
+    inputs=["self_heating_10cm", "self_heating_2_5cm"],
+    requires=["self_heating_10cm"])
+
+# Class 4.3 numeric gas-evolution rules.
+add("ADR-2025-2.2.43-I-rate", "4.3", leaf("water_reactive_gas_rate_l_kg_min", "ge", 10),
+    pg="I", status="provisional", source="ADR 2025 2.2.43.1.8",
+    basis="遇水易燃气体释放速率 >=10 L/kg/min",
+    inputs=["water_reactive_gas_rate_l_kg_min"], requires=["water_reactive_gas_rate_l_kg_min"])
+add("ADR-2025-2.2.43-II-rate", "4.3", leaf("water_reactive_gas_rate_l_kg_h", "ge", 20),
+    pg="II", status="provisional", source="ADR 2025 2.2.43.1.8",
+    basis="遇水易燃气体最大释放速率 >=20 L/kg/h",
+    inputs=["water_reactive_gas_rate_l_kg_h"], requires=["water_reactive_gas_rate_l_kg_h"])
+add("ADR-2025-2.2.43-III-rate", "4.3", leaf("water_reactive_gas_rate_l_kg_h", "gt", 1),
+    pg="III", status="provisional", source="ADR 2025 2.2.43.1.8",
+    basis="遇水易燃气体最大释放速率 >1 L/kg/h",
+    inputs=["water_reactive_gas_rate_l_kg_h"], requires=["water_reactive_gas_rate_l_kg_h"])
+
+# Class 5.1 test method comparison results.
+add("ADR-2025-2.2.51-test-solid", "5.1", leaf("oxidizing_solid_test_pg", "in", ["I", "II", "III"]),
+    pg="", status="provisional", source="ADR 2025 2.2.51.1.8",
+    basis="O.1/O.3 试验与标准混合物比较结果",
+    inputs=["oxidizing_solid_test_pg"], requires=["oxidizing_solid_test_pg"],
+    assumptions=["最终 PG 需由 O.1/O.3 与标准燃烧时间/速率比较确定"])
+add("ADR-2025-2.2.51-test-liquid", "5.1", leaf("oxidizing_liquid_test_pg", "in", ["I", "II", "III"]),
+    pg="", status="provisional", source="ADR 2025 2.2.51.1.10",
+    basis="O.2 试验与标准压力上升时间比较结果",
+    inputs=["oxidizing_liquid_test_pg"], requires=["oxidizing_liquid_test_pg"],
+    assumptions=["最终 PG 需由 O.2 与标准压力上升时间比较确定"])
+
+# Class 5.2 type/SADT fields.
+add("ADR-2025-2.2.52-type", "5.2", leaf("organic_peroxide_type", "exists"),
+    status="not_determinable", source="ADR 2025 2.2.52.1.6",
+    basis="有机过氧化物类型 A-G（已分类配方见 2.2.52.4）",
+    inputs=["organic_peroxide_type"], requires=["organic_peroxide_type"],
+    assumptions=["还需 SADT、控制温度、应急温度；不能仅凭类型自动确定 UN"])
+add("ADR-2025-2.2.52-sadt", "5.2", leaf("sadt_c", "exists"),
+    status="not_determinable", source="ADR 2025 2.2.52.1.7",
+    basis="存在 SADT；需按 7.1.7.3.6 推导控制/应急温度并匹配 UN 3101-3120",
+    inputs=["sadt_c"], requires=["sadt_c"])
+
+# Class 6.1 vapor V/LC50 criteria (additional to LC50 threshold rules).
+add("ADR-2025-2.2.61-vapor-I", "6.1",
+    all_of(leaf("inhalation_vapor_lc50_ppmv", "le", 1000),
+           leaf("vapor_saturated_concentration_ppmv", "ge", 10)),
+    pg="I", status="provisional", source="ADR 2025 2.2.61.1.8",
+    basis="V/LC50 符合 PG I 蒸气判据",
+    inputs=["inhalation_vapor_lc50_ppmv", "vapor_saturated_concentration_ppmv"],
+    requires=["inhalation_vapor_lc50_ppmv", "vapor_saturated_concentration_ppmv"])
+add("ADR-2025-2.2.61-vapor-II", "6.1",
+    all_of(leaf("inhalation_vapor_lc50_ppmv", "le", 3000),
+           leaf("vapor_saturated_concentration_ppmv", "ge", 1)),
+    pg="II", status="provisional", source="ADR 2025 2.2.61.1.8",
+    basis="V/LC50 符合 PG II 蒸气判据",
+    inputs=["inhalation_vapor_lc50_ppmv", "vapor_saturated_concentration_ppmv"],
+    requires=["inhalation_vapor_lc50_ppmv", "vapor_saturated_concentration_ppmv"])
+
+# Class 6.2 Category A/B host routing.
+add("ADR-2025-2.2.62-catA-human", "6.2",
+    all_of(leaf("infectious_category", "eq", "A"), leaf("infectious_host", "eq", "human")),
+    un="UN 2814", psn="INFECTIOUS SUBSTANCE, AFFECTING HUMANS",
+    status="not_determinable", source="ADR 2025 2.2.62.1.4.1",
+    basis="Category A 感染人类", inputs=["infectious_category", "infectious_host"],
+    requires=["infectious_category", "infectious_host"])
+add("ADR-2025-2.2.62-catA-animal", "6.2",
+    all_of(leaf("infectious_category", "eq", "A"), leaf("infectious_host", "eq", "animal")),
+    un="UN 2900", psn="INFECTIOUS SUBSTANCE, AFFECTING ANIMALS ONLY",
+    status="not_determinable", source="ADR 2025 2.2.62.1.4.1",
+    basis="Category A 仅感染动物", inputs=["infectious_category", "infectious_host"],
+    requires=["infectious_category", "infectious_host"])
+add("ADR-2025-2.2.62-catB", "6.2", leaf("infectious_category", "eq", "B"),
+    un="UN 3373", psn="BIOLOGICAL SUBSTANCE, CATEGORY B",
+    status="not_determinable", source="ADR 2025 2.2.62.1.4.2",
+    basis="Category B", inputs=["infectious_category"], requires=["infectious_category"])
+
+# Class 7 activity/package/transport-index fields.
+add("ADR-2025-2.2.7-radionuclide", "7", leaf("radionuclide", "exists"),
+    status="not_determinable", source="ADR 2025 2.2.7.2.2.1",
+    basis="存在核素/活度信息", inputs=["radionuclide"], requires=["radionuclide"],
+    assumptions=["还需 A1/A2、活度、包装类型、运输指数和易裂变信息"])
+add("ADR-2025-2.2.7-transport-index", "7", leaf("transport_index", "exists"),
+    status="not_determinable", source="ADR 2025 2.2.7.1.1",
+    basis="存在运输指数", inputs=["transport_index"], requires=["transport_index"])
+
+# Class 8 mixture calculation/bridging input gate.
+add("ADR-2025-2.2.8-mixture-sum", "8",
+    leaf("corrosive_ingredients_pct", "exists"),
+    status="not_determinable", source="ADR 2025 2.2.8.1.6.3",
+    basis="存在腐蚀性成分浓度/搭桥数据；需按 Figure 2.2.8.1.6.3 逐级计算",
+    inputs=["corrosive_ingredients_pct"], requires=["corrosive_ingredients_pct"],
+    assumptions=["混合物分层/架桥/1%/5% 步骤尚未固化，不能只凭单一浓度自动给出 PG"])
+
+# Class 9 aquatic mixture sum gate.
+add("ADR-2025-2.2.9-mixture", "9",
+    any_of(leaf("aquatic_acute_sum", "exists"), leaf("aquatic_chronic_sum", "exists")),
+    pg="III", status="provisional", source="ADR 2025 2.2.9.1.10.4",
+    basis="存在水生环境混合物加和/浓度数据",
+    inputs=["aquatic_acute_sum", "aquatic_chronic_sum"],
+    requires=["aquatic_acute_sum", "aquatic_chronic_sum"])
+
+# Class 1 test series gate.
+add("ADR-2025-2.2.1-test-series", "1", leaf("explosive_test_series", "exists"),
+    status="not_determinable", source="ADR 2025 2.2.1.1.3",
+    basis="存在试验系列 1-8 数据", inputs=["explosive_test_series"],
+    requires=["explosive_test_series"],
+    assumptions=["仍需项别、配装组、主管机关批准和具体 UN 条目"])
+
+
 def main() -> int:
     payload = {
         "source": "ADR 2025 Part 2 2.2.1–2.2.9",

@@ -133,3 +133,17 @@ def test_adr_class_criteria_thresholds():
     assert class8_pg(2) == "I" and class8_pg(60) == "II" and class8_pg(240) == "III"
     assert len(thresholds("6.1")) >= 10
     assert len(thresholds("1")) >= 1
+    from src.adr_criteria import mixture_ate, vapor_pg
+    assert abs(mixture_ate([{"concentration": 50, "ate": 10}, {"concentration": 50, "ate": 10}], "oral") - 10) < 1e-6
+    assert vapor_pg(500, 6000) == "I"
+    assert vapor_pg(2500, 3000) == "II"
+
+
+def test_adr_category_a_pathogen_list():
+    from src.adr_infectious import category_for_pathogen, pathogens_for
+    rows = pathogens_for()
+    assert len(rows) >= 60
+    assert any("Bacillus anthracis" in r["pathogen"] for r in rows)
+    hit = category_for_pathogen("Ebola virus", "human")
+    assert hit["status"] == "matched" and hit["row"]["un"] == "UN No. 2814"
+    assert any(r["host"] == "animal" for r in rows)

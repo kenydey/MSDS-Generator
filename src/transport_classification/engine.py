@@ -76,12 +76,35 @@ def _rule_inputs(
         "oxidizing_category": props.get("oxidizing_category"),
         "oxidizing_form": props.get("oxidizing_form"),
         "aerosol_category": props.get("aerosol_category"),
+        "aerosol_group": props.get("aerosol_group"),
         "gas_group": props.get("gas_group"),
         "pyrophoric": bool(props.get("pyrophoric_liquid") or props.get("pyrophoric_solid")),
-        "explosive_division": props.get("explosive_division"),
+        "burning_time_s": props.get("burning_time_s"),
+        "flame_passes_wetted_zone": props.get("flame_passes_wetted_zone"),
+        "wetted_zone_stops_flame_min": props.get("wetted_zone_stops_flame_min"),
+        "metal_powder_spread_time_min": props.get("metal_powder_spread_time_min"),
+        "friction_ignition": props.get("friction_ignition"),
+        "self_heating_2_5cm": props.get("self_heating_2_5cm"),
+        "self_heating_10cm": props.get("self_heating_10cm"),
+        "self_heating_450l_ignition_c": props.get("self_heating_450l_ignition_c"),
+        "water_reactive_gas_rate_l_kg_min": props.get("water_reactive_gas_rate_l_kg_min"),
+        "water_reactive_gas_rate_l_kg_h": props.get("water_reactive_gas_rate_l_kg_h"),
+        "oxidizing_solid_test_pg": props.get("oxidizing_solid_test_pg"),
+        "oxidizing_liquid_test_pg": props.get("oxidizing_liquid_test_pg"),
+        "organic_peroxide_type": props.get("organic_peroxide_type"),
         "organic_peroxide_category": props.get("organic_peroxide_category"),
+        "sadt_c": props.get("sadt_c"),
         "infectious_category": props.get("infectious_category"),
+        "infectious_host": props.get("infectious_host"),
+        "radionuclide": props.get("radionuclide"),
         "radionuclide_activity": props.get("radionuclide_activity"),
+        "transport_index": props.get("transport_index"),
+        "corrosive_ingredients_pct": props.get("corrosive_ingredients_pct"),
+        "aquatic_acute_sum": props.get("aquatic_acute_sum"),
+        "aquatic_chronic_sum": props.get("aquatic_chronic_sum"),
+        "vapor_saturated_concentration_ppmv": props.get("vapor_saturated_concentration_ppmv"),
+        "explosive_test_series": props.get("explosive_test_series"),
+        "explosive_division": props.get("explosive_division"),
         "aquatic_acute": any(h.hazard_key == "aquatic_acute" for h in assessment.hazards),
         "aquatic_chronic": any(h.hazard_key == "aquatic_chronic" for h in assessment.hazards),
     }
@@ -101,52 +124,20 @@ def classify_transport(
     )
     physical = physical_transport_candidate(assessment, mixture_properties)
 
+    rule_inputs = _rule_inputs(assessment, per_ingredient_data, mixture_properties)
     candidates: List[TransportCandidate] = []
-    if pg3:
-        assumptions = []
-        if fp_estimated:
-            assumptions.append("闪点/沸点由组分最低值估计，需实测确认")
+    for match in match_rules(rule_inputs):
         candidates.append(TransportCandidate(
-            hazard_class="3", pg=pg3,
-            status="provisional" if fp_estimated else "confirmed",
-            basis=f"闪点 {fp:g}℃ / 初始沸点 {bp:g}℃" if fp is not None and bp is not None else f"闪点 {fp}℃",
-            assumptions=assumptions, rule_id="GB6944-2025/2.2.3",
-            source="GB 6944-2025 / ADR 2025 2.2.3",
-            inputs={"flash_point_c": fp, "boiling_point_c": bp, "estimated": fp_estimated},
-        ))
-    if pg8:
-        candidates.append(TransportCandidate(
-            hazard_class="8", pg=pg8,
-            status="provisional" if pg8_estimated else "confirmed",
-            basis="皮肤腐蚀分类用于 Class 8 候选",
-            assumptions=["皮肤腐蚀子类不足时 PG 按 II 暂定"] if pg8_estimated else [],
-            rule_id="GB6944-2025/2.2.8",
-            source="GB 6944-2025 / ADR 2025 2.2.8",
-        ))
-    if pg61:
-        candidates.append(TransportCandidate(
-            hazard_class="6.1", pg=pg61, status="confirmed",
-            basis=f"急性毒性 ATE；途径={','.join(routes61)}",
-            rule_id="GB6944-2025/2.2.6.1",
-            source="GB 6944-2025 / ADR 2025 2.2.6.1",
-            inputs={"routes": list(routes61)},
-        ))
-    if physical:
-        cls = str(physical.get("class") or "")
-        candidates.append(TransportCandidate(
-            hazard_class=cls, pg=str(physical.get("pg") or ""),
-            un=str(physical.get("un") or ""), psn=str(physical.get("psn") or ""),
-            status=str(physical.get("status") or "provisional"),
-            basis=str(physical.get("basis") or ""),
-            assumptions=[str(physical.get("assumption"))] if physical.get("assumption") else [],
-            rule_id="GB6944-2025/2.2.2-2.2.5",
-            source="GB 6944-2025 / ADR 2025",
-        ))
-    if environmental:
-        candidates.append(TransportCandidate(
-            hazard_class="9", pg="III", status="provisional",
-            basis="存在水生环境危害分类", rule_id="GB6944-2025/2.2.9",
-            source="GB 6944-2025 / ADR 2025 2.2.9",
+            hazard_class=str(match.get("hazard_class") or ""),
+            pg=str(match.get("pg") or ""),
+            un=str(match.get("un") or ""),
+            psn=str(match.get("psn") or ""),
+            status=str(match.get("status") or "provisional"),
+            basis=str(match.get("basis") or ""),
+            assumptions=list(match.get("assumptions") or []),
+            rule_id=str(match.get("rule_id") or ""),
+            source=str(match.get("source") or ""),
+            inputs=dict(match.get("inputs") or {}),
         ))
 
     return TransportClassification(

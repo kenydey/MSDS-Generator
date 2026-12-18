@@ -316,3 +316,27 @@
   - `assumptions`
 - Class 1/5.2/6.2/7 的规则只在存在专门输入时匹配，并明确返回 `not_determinable`，不自动猜 UN。
 - 规则输入来自现有统一评估：闪点/初沸点、ATE、皮肤腐蚀类别、混合物试验属性、水生环境危害等。
+
+
+## ADR 2025 规则补充（第二轮）
+
+- `adr_2025_transport_rules.json` 已扩展到 56 条规则，新增：
+  - Class 2 气溶胶组别、气体组别；
+  - Class 4.1 燃烧时间/湿润区/金属粉末/摩擦点火；
+  - Class 4.2 自燃、2.5 cm/10 cm 自热、450 L 自燃温度；
+  - Class 4.3 遇水气体释放速率（L/kg/min、L/kg/h）；
+  - Class 5.1 O.1/O.2/O.3 比较结果输入；
+  - Class 5.2 类型 A–G、SADT 输入；
+  - Class 6.1 V/LC50 蒸气判据；
+  - Class 6.2 Category A/B、宿主路由；
+  - Class 7 核素/活度/运输指数输入；
+  - Class 8 腐蚀性混合物计算的输入门槛；
+  - Class 9 水生环境混合物加和门槛；
+  - Class 1 试验系列 1–8 输入门槛。
+- `src/adr_criteria.py` 新增：
+  - `mixture_ate()`：按加和公式计算混合物 ATE；
+  - `vapor_pg()`：按 V/LC50 判据返回 Class 6.1 PG。
+- 新增 `scripts/build_adr_infectious.py` 与 `adr_2025_infectious_pathogens.json`：
+  - 从 ADR 2.2.62.1.4.1 提取 Category A 指示性病原体；
+  - 63 条示例（人类 49 / 动物 14）；
+  - 查询服务 `src/adr_infectious.py`。
