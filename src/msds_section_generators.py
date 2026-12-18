@@ -309,6 +309,46 @@ def generate_section10(
     }
 
 
+def _format_oel_rows(oel_rows: List[Dict[str, Any]]) -> str:
+    """生成第 8 部分 5 列 OEL 文本：组分、CAS、限值、类型、备注。"""
+    lines: List[str] = []
+    for r in oel_rows or []:
+        if not isinstance(r, dict):
+            continue
+        note_parts = [
+            str(r.get("标准来源") or ""),
+            str(r.get("区域") or ""),
+            str(r.get("标准版本") or ""),
+            str(r.get("临界效应") or ""),
+            str(r.get("备注") or ""),
+        ]
+        note = " | ".join(x for x in note_parts if x)
+        cols = [
+            str(r.get("组分名称") or ""), str(r.get("CAS No.") or ""),
+            str(r.get("限值") or ""), str(r.get("类型") or ""), note,
+        ]
+        lines.append("\t".join(c.replace("\t", " ").replace("\n", " ") for c in cols))
+    return "\n".join(lines)
+
+
+def _format_exposure_rows(rows: List[Dict[str, Any]], data_type: str) -> str:
+    """把 DNEL/PNEC 行转成第 11/12 部分的文本，保留来源和单位。"""
+    lines: List[str] = []
+    for r in rows or []:
+        if not isinstance(r, dict) or str(r.get("数据类型") or "") != data_type:
+            continue
+        value = str(r.get("数值") or "").strip()
+        unit = str(r.get("单位") or "").strip()
+        endpoint = str(r.get("终点") or "").strip()
+        source = str(r.get("来源") or "").strip()
+        cols = [
+            str(r.get("组分名称") or ""), str(r.get("CAS No.") or ""),
+            endpoint, f"{value} {unit}".strip(), source,
+        ]
+        lines.append("\t".join(c.replace("\t", " ").replace("\n", " ") for c in cols))
+    return "\n".join(lines) if lines else "无资料。"
+
+
 def generate_section11(
     ingredients: List[Dict[str, Any]],
     toxicology_data: Optional[Dict[str, Any]] = None,
@@ -572,18 +612,7 @@ def generate_full_msds_from_ingredients(
     out[8] = generate_section8(ingredients, None, None, None, effective_p, exposure_controls=controls)
     oel_rows = retrieval_data.get("oel_rows") or []
     if oel_rows:
-        oel_val = "\n".join(
-            "\t".join([
-                str(r.get("组分名称", "")),
-                str(r.get("CAS No.", "")),
-                str(r.get("标准来源", "")),
-                str(r.get("类型", "")),
-                str(r.get("限值", "")),
-                str(r.get("临界效应", "")),
-                str(r.get("备注", "")),
-            ]) for r in oel_rows
-        )
-        out[8]["职业接触限值"] = oel_val
+        out[8]["职业接触限值"] = _format_oel_rows(oel_rows)
     out[10] = generate_section10(ingredients, physical_chemical, None)
     if generate_section11_text:
         try:
@@ -599,6 +628,9 @@ def generate_full_msds_from_ingredients(
             out[12] = generate_section12(ingredients, ecotoxicity_data)
     else:
         out[12] = generate_section12(ingredients, ecotoxicity_data)
+    exposure_rows = retrieval_data.get("exposure_rows") or []
+    out[11]["DNEL"] = _format_exposure_rows(exposure_rows, "DNEL")
+    out[12]["PNEC"] = _format_exposure_rows(exposure_rows, "PNEC")
     if generate_section13_text:
         try:
             out[13] = generate_section13_text(ingredients, retrieval_data)

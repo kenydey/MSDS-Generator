@@ -276,6 +276,8 @@ def build_catalog(
              label="导出文件模板", relative_path="chemical_database/templates")
     _add_dir(items, item_id="config.ghs_templates", category="config",
              label="GHS 标签模板", relative_path="ghs_templates", note="约 11 MB")
+    _add_file(items, item_id="config.oel_source_priority", category="config",
+              label="OEL 来源优先级", relative_path="chemical_database/oel_source_priority.json")
     _add_file(items, item_id="config.user_default", category="config",
               label="用户默认表单", relative_path=".msds_default.json",
               root="home", note="当前用户目录")

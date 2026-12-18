@@ -1,0 +1,41 @@
+{
+  "schema": "msds-oel-source-priority",
+  "note": "按产品目标区域排序；仅影响排序/检查提示，不删除或覆盖来源值。",
+  "by_region": {
+    "中国": [
+      "GBZ 2.1-2019",
+      "EH40",
+      "ACGIH TLV",
+      "OSHA PEL",
+      "NIOSH REL",
+      "EU IOELV",
+      "Cal/OSHA PEL"
+    ],
+    "美国": [
+      "OSHA PEL",
+      "Cal/OSHA PEL",
+      "NIOSH REL",
+      "ACGIH TLV",
+      "GBZ 2.1-2019",
+      "EH40",
+      "EU IOELV"
+    ],
+    "欧盟": [
+      "EU IOELV",
+      "EH40",
+      "ACGIH TLV",
+      "GBZ 2.1-2019",
+      "OSHA PEL",
+      "Cal/OSHA PEL",
+      "NIOSH REL"
+    ],
+    "英国": [
+      "EH40",
+      "EU IOELV",
+      "ACGIH TLV",
+      "OSHA PEL",
+      "NIOSH REL",
+      "GBZ 2.1-2019"
+    ]
+  }
+}

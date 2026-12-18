@@ -115,6 +115,12 @@ def build_oel_rows(
             })
             continue
 
+        if region:
+            try:
+                from src.oel_conflicts import sort_rows as sort_oel_rows
+                chosen = sort_oel_rows(chosen, region)
+            except Exception:
+                pass
         for row in chosen:
             r = dict(row)
             r = _normalize_name(r, name)

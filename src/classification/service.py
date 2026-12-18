@@ -206,6 +206,7 @@ def assessment_to_legacy(assessment: MixtureAssessment) -> Dict[str, Any]:
         "tox_detail": tox_detail_from_assessment(assessment),
         "eco_detail": eco_detail_from_assessment(assessment),
         "oel_rows": assessment.oel_rows,
+        "exposure_rows": assessment.exposure_rows,
         "transport_info": assessment.transport,
         "section_mapping": {
             "Section2": {

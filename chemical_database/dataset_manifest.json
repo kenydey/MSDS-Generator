@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-17T16:29:50",
+  "generated_at": "2026-12-18T08:42:14",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -20,7 +20,7 @@
       "path": "chemical_database/oel_crosswalk_2026.json",
       "kind": "json",
       "exists": true,
-      "size": 55493,
+      "size": 56789,
       "sha256": "47f5ef308d07a22e496f8678055a71a924a4abedb821583e4442001c936a9192",
       "rows": 117,
       "source": "Occupational Exposure Limits Crosswalk 2026 — SmartQHSE Ltd",
@@ -32,7 +32,7 @@
       "path": "chemical_database/oel_supplied_2026.json",
       "kind": "json",
       "exists": true,
-      "size": 131448,
+      "size": 135822,
       "sha256": "01184a633a33444080b93c79dae175ce1e20973b77a2300e835f9865d93b5c31",
       "rows": 397,
       "source": "用户提供的 OEL 对照表：OSHA_NIOSH_OEL_Tables.xlsx / OEL_Comparison_ACGIH_OSHA_NIOSH_GBZ2.1.xlsx",
@@ -44,7 +44,7 @@
       "path": "chemical_database/acgih_2024.json",
       "kind": "json",
       "exists": true,
-      "size": 268142,
+      "size": 277279,
       "sha256": "c18c56e1910363d6a4aa584070558cb9b5324c862f42387302b7414f5665b33d",
       "rows": 830,
       "source": "ACGIH 2024 TLVs and BEIs (user supplied PDF, MinerU parsed pages 31-90 adopted chemical values)",
@@ -56,7 +56,7 @@
       "path": "chemical_database/dnel_dguv_2026.json",
       "kind": "json",
       "exists": true,
-      "size": 2329561,
+      "size": 2414016,
       "sha256": "e613f00ed7a4918df294214856e7249524834deb8d3b07bbde3e1bfdc7f8b590",
       "rows": 6032,
       "source": "DGUV DNEL list (user supplied)",
@@ -68,7 +68,7 @@
       "path": "chemical_database/pnec_norman_2026.json",
       "kind": "json",
       "exists": true,
-      "size": 441905,
+      "size": 456398,
       "sha256": "73435e01faf56e1de2dcd8536f889b3af9bd5173fc855e357bb718d23293728e",
       "rows": 1317,
       "source": "NORMAN Ecotoxicology Database — Lowest PNECs"
@@ -78,7 +78,7 @@
       "path": "chemical_database/jtt617_3_2018.json",
       "kind": "json",
       "exists": true,
-      "size": 2207015,
+      "size": 2282449,
       "sha256": "4387182262d863f8e5de0a2eac023e9fb8b4fde149cf77e1768e5680fdd2f6c1",
       "rows": 2901,
       "source": "JT/T 617.3-2018 危险货物道路运输规则 第3部分：品名及运输要求索引（用户提供，MinerU 解析）",
@@ -90,7 +90,7 @@
       "path": "chemical_database/jtt617_sections_2018.json",
       "kind": "json",
       "exists": true,
-      "size": 2160,
+      "size": 2265,
       "sha256": "c6059241e7093c4b2cbf49079ce7c0757badf3cbe7f45e48d38f6cf5e5beb609",
       "rows": 0,
       "source": "JT/T 617-2018 全部分册（用户提供，MinerU 解析）"
@@ -100,7 +100,7 @@
       "path": "chemical_database/un_tdg_2013_zh.json",
       "kind": "json",
       "exists": true,
-      "size": 932602,
+      "size": 972075,
       "sha256": "4a55a699364b9fab7b12c815ea071984e272d2d7f4b067677e43be8eba4440dd",
       "rows": 2819,
       "source": "UN Model Regulations Part 3 Dangerous Goods List (Chinese, 2013) — user supplied PDF, MinerU parsed",
@@ -112,11 +112,11 @@
       "path": "chemical_database/transport_modes",
       "kind": "dir",
       "exists": true,
-      "size": 2424782,
+      "size": 2500384,
       "sha256": "bb785431b952c9526e758f5b1d2d3836d065aecafd22c2cc143bf068ba945821",
       "files": [
-        "chemical_database/transport_modes/air.json",
-        "chemical_database/transport_modes/road.json"
+        "chemical_database\\transport_modes\\air.json",
+        "chemical_database\\transport_modes\\road.json"
       ],
       "rows": 0
     },
@@ -125,7 +125,7 @@
       "path": "chemical_database/gb12268_2025.json",
       "kind": "json",
       "exists": true,
-      "size": 2360932,
+      "size": 2449896,
       "sha256": "83e234042203e563dcbcd01023d1ecaff6aa2871a6efb7d1a0b61ac6d52ba912",
       "rows": 2861
     },
@@ -134,7 +134,7 @@
       "path": "chemical_database/gb6944_2025.json",
       "kind": "json",
       "exists": true,
-      "size": 19496,
+      "size": 20210,
       "sha256": "e7bc9db6840c46cd4ee9fffcd3acdc9da59c7ea564107d3e7ba63fd61cd8eaa6",
       "rows": 0
     },
@@ -143,7 +143,7 @@
       "path": "chemical_database/oel_gbz2_2019.json",
       "kind": "json",
       "exists": true,
-      "size": 115910,
+      "size": 120007,
       "sha256": "f6d2702dda851ed7ca3de6f3458fa524b576868f14d376558486fb03949ede72",
       "rows": 372,
       "version": "1.0"
@@ -153,7 +153,7 @@
       "path": "chemical_database/oel_eh40.json",
       "kind": "json",
       "exists": true,
-      "size": 114061,
+      "size": 118516,
       "sha256": "7a27ae3c51dc90385a11ef304940d559bd8c3196d3ae2260f23d71b121bbe68a",
       "rows": 445,
       "version": "1.0"

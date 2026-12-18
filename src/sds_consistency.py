@@ -220,6 +220,15 @@ def build_consistency_report(
             add("warn", "第8节", "职业接触限值", "oel-cas-missing",
                 "第 8 部分 OEL 缺少评估组分的 CAS：" + "、".join(sorted(expected_cas - form_oel_cas)))
 
+    # ---- 第 11/12 部分：DNEL / PNEC 是否写入 ----
+    exposure_rows = list(getattr(assessment, "exposure_rows", []) or [])
+    dnel_rows = [r for r in exposure_rows if isinstance(r, dict) and str(r.get("数据类型") or "") == "DNEL"]
+    pnec_rows = [r for r in exposure_rows if isinstance(r, dict) and str(r.get("数据类型") or "") == "PNEC"]
+    if dnel_rows and not _values(s11, "DNEL", "其他毒理学信息"):
+        add("warn", "第11节", "DNEL", "dnel-missing", "评估生成了 DNEL 行，但第 11 部分未填写 DNEL")
+    if pnec_rows and not _values(s12, "PNEC"):
+        add("warn", "第12节", "PNEC", "pnec-missing", "评估生成了 PNEC 行，但第 12 部分未填写 PNEC")
+
     # ---- 第 11/12 部分：关键危害文本是否存在 ----
     hazards = list(getattr(assessment, "hazards", []) or [])
     keys = {str(h.hazard_key or "") for h in hazards}

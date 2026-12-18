@@ -13,7 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -180,6 +180,31 @@ def verify_manifest() -> Dict[str, Any]:
             "count": len(datasets), "generated_at": manifest.get("generated_at", "")}
 
 
+def freshness_report(max_age_days: int = 180) -> Dict[str, Any]:
+    manifest = load_manifest()
+    now = datetime.now()
+    stale: List[Dict[str, Any]] = []
+    for name, entry in (manifest.get("datasets") or {}).items():
+        if not isinstance(entry, dict) or not entry.get("path"):
+            continue
+        path = ROOT / entry["path"]
+        if not path.exists():
+            continue
+        stamp = str(entry.get("fetched_at") or "").strip()
+        when = None
+        if stamp:
+            try:
+                when = datetime.fromisoformat(stamp)
+            except ValueError:
+                when = None
+        if when is None:
+            when = datetime.fromtimestamp(path.stat().st_mtime)
+        age = now - when
+        if age > timedelta(days=max_age_days):
+            stale.append({"name": name, "age_days": age.days, "when": when.isoformat(timespec="seconds")})
+    return {"max_age_days": max_age_days, "stale": stale, "ok": not stale}
+
+
 def summary_text() -> str:
     manifest = load_manifest()
     result = verify_manifest()
@@ -198,6 +223,13 @@ def summary_text() -> str:
             lines.append(f"- {name}: {detail}")
     for issue in result.get("issues") or []:
         lines.append(f"问题：{issue}")
+    fresh = freshness_report()
+    if fresh.get("stale"):
+        lines.append("数据新鲜度提示（超过 180 天）：")
+        for item in fresh["stale"]:
+            lines.append(f"- {item['name']}：{item['age_days']} 天")
+    else:
+        lines.append("数据新鲜度：通过（180 天内）")
     return "\n".join(lines)
 
 

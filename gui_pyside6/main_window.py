@@ -161,6 +161,7 @@ class MSDSMainWindow(QMainWindow):
         tools_menu.addAction("更新 OSHA/NIOSH OEL 数据…", self._update_osha_oel)
         tools_menu.addAction("数据版本检查", self._show_dataset_versions)
         tools_menu.addAction("运输数据缺口报告", self._show_transport_gaps)
+        tools_menu.addAction("OEL多来源差异检查", self._show_oel_conflicts)
 
     def _new_file(self):
         self.load_form_data({
@@ -1260,6 +1261,18 @@ class MSDSMainWindow(QMainWindow):
             QMessageBox.information(self, "SDS一致性检查", report.summary_text())
         except Exception as e:
             QMessageBox.critical(self, "错误", f"SDS一致性检查失败：{e}")
+
+    def _show_oel_conflicts(self):
+        try:
+            from src.oel_conflicts import summary_text
+            assessment = getattr(self, "_last_assessment", None)
+            rows = list(getattr(assessment, "oel_rows", []) or []) if assessment is not None else []
+            if not rows:
+                QMessageBox.information(self, "OEL多来源差异检查", "当前没有 OEL 评估行，请先执行自动检索/分类。")
+                return
+            QMessageBox.information(self, "OEL多来源差异检查", summary_text(rows))
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"OEL多来源差异检查失败：{e}")
 
     def _show_transport_gaps(self):
         try:

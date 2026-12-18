@@ -594,6 +594,15 @@ def build_transport_info(
         "JT617危险性识别号": str((modal_record or {}).get("hazard_id") or ""),
         "JT617包装指南": str((modal_record or {}).get("packing_instruction") or ""),
         "JT617特殊规定": str((modal_record or {}).get("special_provisions") or ""),
+        "JT617分类代码": str((modal_record or {}).get("classification_code") or ""),
+        "JT617混合包装规定": str((modal_record or {}).get("mixed_packing") or ""),
+        "JT617可移动罐柜": str((modal_record or {}).get("portable_tank") or ""),
+        "JT617可移动罐柜特殊规定": str((modal_record or {}).get("portable_tank_special") or ""),
+        "JT617罐体代码": str((modal_record or {}).get("tank_code") or ""),
+        "JT617罐体特殊规定": str((modal_record or {}).get("tank_special") or ""),
+        "JT617罐式运输车辆": str((modal_record or {}).get("tank_vehicle") or ""),
+        "JT617有限数量": str((modal_record or {}).get("limited_quantity") or ""),
+        "JT617例外数量": str((modal_record or {}).get("excepted_quantity") or ""),
         "规则完整性": (
             "GB 12268/GB 6944 全量" if mode_key in ("road", "rail")
             else "GB 12268/GB 6944 全量；IATA/IMDG/JT/T 617 尚未完整收录，需按现行版本核对"

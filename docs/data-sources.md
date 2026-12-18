@@ -152,3 +152,26 @@
 - `src/dataset_registry.py` 提供 `build_manifest()`、`verify_manifest()` 和 `summary_text()`。
 - 备份清单已加入 OSHA SQLite、ACGIH、DNEL、PNEC、JT/T 617 和运输方式规则表。
 - OSHA 同步成功后会刷新数据清单并写入审计日志。
+
+
+## SDS 第 8/11/12 部分数据输出
+
+- 第 8 部分：OEL 表输出 5 列（组分、CAS、限值、类型、备注）；来源、区域、标准版本、临界效应和抓取信息合并到备注，兼容现有 Word/PDF 5 列表格。
+- 第 11 部分：新增 `DNEL` 字段，按组分/终点/数值单位/来源输出。
+- 第 12 部分：新增 `PNEC` 字段，按组分/介质/数值单位/来源输出。
+- `assessment_to_legacy()` 增加 `exposure_rows`，保存/恢复评估快照后可继续生成 DNEL/PNEC。
+- `SECTION_FIELDS` 新增 DNEL/PNEC 可选字段，并列入推荐字段（不强制空项报错）。
+- `sds_consistency` 增加一致性检查：评估有 DNEL/PNEC 但第 11/12 部分为空时提示。
+
+## OEL 多来源差异与优先级
+
+- `src/oel_conflicts.py` 提供同组分/同类型组的多来源数值差异提示，只提示不改值。
+- `chemical_database/oel_source_priority.json` 可按地区配置来源优先级；选择区域时 OEL 会按该顺序排序。
+- 工具菜单增加“OEL多来源差异检查”。
+- 注意：不同国家/机构的定义不同，数值差异不能直接当作错误。
+
+## 数据新鲜度与备份
+
+- `dataset_registry.summary_text()` 会提示超过 180 天未更新的数据集。
+- 备份清单已加入 OEL 来源优先级配置。
+- OSHA 同步成功后刷新数据清单并写入审计日志。
