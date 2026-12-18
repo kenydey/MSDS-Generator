@@ -240,3 +240,5 @@
 - 西班牙语中的 `NO ESTA SOMETIDO AL ADR`、`TRANSPORTE PROHIBIDO` 等文字在英/中 sheet 中已翻译；编码、数量、罐体等代码字段保持原样。
 - 早期 `adr_table_a_13cols.json` 列错位，不再作为数据源。
 - ADR 已接入 `transport_modes/adr.json` 与运输方式“ADR（欧洲道路）”；transport_service 会在结果中输出 ADR 字段。
+- 已增加 `src/adr_service.py`：严格按 UN/PG/类别/名称查询，无法唯一确定时返回 `ambiguous`/`not_found`，不静默取第一条。
+- 第 14 部分新增 `ADR信息` 字段；自动检索界面显示 ADR 详情；ADR 结果与 GB 12268 的包装说明等差异会写入“ADR冲突”和运输注意事项。

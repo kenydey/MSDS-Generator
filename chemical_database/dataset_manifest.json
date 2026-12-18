@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-18T13:40:17",
+  "generated_at": "2026-12-18T14:42:37",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -168,7 +168,7 @@
       "kind": "dir",
       "exists": true,
       "size": 5334808,
-      "sha256": "f2b4b1a2a75d0e2c931cc15615b5e9061594979a4108738457bb2debb09b85ab",
+      "sha256": "c51a5b0bad9045a0ea6e0a9d43bf9591e188fac49c24ff497b4e6e449a0654ae",
       "files": [
         "chemical_database\\transport_modes\\adr.json",
         "chemical_database\\transport_modes\\air.json",

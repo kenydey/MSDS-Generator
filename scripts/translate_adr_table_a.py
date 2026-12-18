@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -150,6 +151,9 @@ def main() -> int:
             for mrow, trow in zip(mode_rows, by_idx):
                 mrow["name_cn"] = trow.get("name_zh") or mrow.get("name_cn") or ""
                 mrow["name_es"] = trow.get("name_es") or ""
+        mode["checksum"] = hashlib.sha256(
+            json.dumps({k: v for k, v in mode.items() if k != "checksum"}, ensure_ascii=False, indent=2).encode("utf-8")
+        ).hexdigest()
         mode_path.write_text(json.dumps(mode, ensure_ascii=False, indent=2), encoding="utf-8")
 
     # Excel：英语、中文、三语名称对照三个 sheet。

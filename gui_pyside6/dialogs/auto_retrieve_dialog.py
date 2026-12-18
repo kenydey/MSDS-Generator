@@ -936,6 +936,11 @@ class AutoRetrieveDialog(QDialog):
             f"包装方法 (IATA): {transport_info.get('IATA包装说明', '无资料')}",
             f"包装方法 (IMDG): {transport_info.get('IMDG信息', '无资料')}",
         ]
+        adr_info = transport_info.get("ADR信息") or ""
+        if adr_info:
+            transport_lines.append(str(adr_info))
+        elif transport_info.get("运输方式代码") == "adr":
+            transport_lines.append("ADR 2025: 未匹配到唯一条目，需人工确认。")
         for note in list(transport_info.get("假设") or []):
             transport_lines.append(f"假设/限制: {note}")
         try:

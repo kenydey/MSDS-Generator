@@ -54,7 +54,46 @@ def test_adr_mode_lookup_has_chinese_name_and_transport_category():
     table = load_mode_table("adr")
     assert table["status"] == "complete"
     assert len(table["rows"]) == 2939
-    row = lookup_mode_record("adr", "1993", pg="II")
+    row = lookup_mode_record("adr", "1090", pg="II")
     assert row and row["transport_category"].startswith("2 ")
     assert row["packing_instruction"].startswith("P")
     assert row["name_cn"]
+
+
+def test_adr_service_strict_lookup_and_ambiguity():
+    from src.adr_service import lookup_adr
+    matched = lookup_adr("1090", pg="II", class_value="3", name="ACETONE")
+    assert matched["status"] == "matched"
+    assert matched["row"]["transport_category"].startswith("2 ")
+    ambiguous = lookup_adr("1993", pg="II", class_value="3", name="FLAMMABLE LIQUID, N.O.S.")
+    assert ambiguous["status"] == "ambiguous"
+    assert ambiguous["row"] is None and len(ambiguous["candidates"]) >= 2
+    wrong_pg = lookup_adr("1090", pg="I", class_value="3", name="ACETONE")
+    assert wrong_pg["status"] == "not_found"
+    class_one = lookup_adr("0004", class_value="1.1D", name="AMMONIUM PICRATE")
+    assert class_one["status"] == "matched"
+    assert class_one["row"]["classification_code"] == "1.1D"
+
+
+def test_section14_has_adr_info():
+    from src.msds_section_generators import generate_section14
+    out = generate_section14([], {"ADR信息": "ADR 2025（欧洲道路）：\n运输类别：2 (D/E)"})
+    assert "ADR 2025" in out["ADR信息"]
+    assert "2 (D/E)" in out["ADR信息"]
+
+
+def test_transport_info_adr_matches_unique_entry():
+    from src.classification import assess_mixture
+    from src.transport_service import build_transport_info
+    assessment = assess_mixture(
+        [{"chinese_name": "丙酮", "cas_number": "67-64-1", "concentration": "100"}],
+        [{"raw": {"h_codes": ["H225"]}}],
+    )
+    info = build_transport_info(
+        assessment, [], [], {"flash_point_c": -20, "boiling_point_c": 56},
+        preferred_un="1090", mode="adr",
+    )
+    assert info["ADR查询状态"] == "matched"
+    assert "ADR 2025" in info["ADR信息"]
+    assert "2 (D/E)" in info["ADR信息"]
+    assert "P001" in info["ADR信息"]

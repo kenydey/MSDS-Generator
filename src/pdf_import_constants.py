@@ -111,7 +111,7 @@ SECTION_FIELDS: Dict[int, List[str]] = {
     14: [
         "联合国危险货物编号(UN号)", "联合国运输名称", "联合国危险性分类",
         "包装类别", "包装标志", "包装方法", "海洋污染物(是/否)",
-        "IATA包装说明", "IMDG信息", "运输注意事项",
+        "IATA包装说明", "IMDG信息", "ADR信息", "运输注意事项",
     ],
     15: ["适用法规"],
     16: ["参考文献", "编写和修订信息", "缩略语和首字母缩写", "免责声明"],
@@ -120,7 +120,7 @@ SECTION_FIELDS: Dict[int, List[str]] = {
 # GB/T 17519-2013 建议项（导出校验时不作硬性空项要求）
 RECOMMENDED_FIELD_LABELS: frozenset = frozenset({
     "生物限值", "监测方法", "包装方法", "推荐用途", "限制用途", "商品名", "产品代码",
-    "DNEL", "PNEC",
+    "DNEL", "PNEC", "ADR信息",
 })
 
 # 字段别名：canonical → [旧 label / 变体]

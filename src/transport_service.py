@@ -521,6 +521,8 @@ def build_transport_info(
     imdg = ""
     modal_table = load_mode_table(mode_key)
     modal_record = None
+    adr_lookup: Optional[Dict[str, Any]] = None
+    adr_conflicts: List[str] = []
     if un_no:
         key = un_no
         pg_key = (pg or "").upper()
@@ -530,9 +532,33 @@ def build_transport_info(
         imdg_rec = IMDG_TABLE.get(key)
         if imdg_rec:
             imdg = f"EmS: {imdg_rec.get('EmS','—')}"
-        modal_record = lookup_mode_record(
-            mode_key, un_no, pg=pg, name=pref_name, state=state8,
-        )
+        if mode_key == "adr":
+            try:
+                from src.adr_service import lookup_adr, compare_adr_with_base
+                adr_lookup = lookup_adr(
+                    un_no, pg=pg, name=(psn or pref_name), state=state8,
+                    class_value=main_class,
+                )
+                if adr_lookup.get("status") == "matched":
+                    modal_record = adr_lookup.get("row")
+                    adr_conflicts = compare_adr_with_base(modal_record or {}, {
+                        "un": un_no, "class": main_class, "pg": pg,
+                        "limited_qty": str((table_record or {}).get("limited") or ""),
+                        "packing_inst": str((table_record or {}).get("packaging") or ""),
+                    })
+                    if adr_conflicts:
+                        status = "provisional" if status == "confirmed" else status
+                        assumptions.append("ADR 2025 与 GB 12268/GB 6944 存在差异：" + "；".join(adr_conflicts))
+                else:
+                    status = "provisional" if status == "confirmed" else status
+                    warning = "；".join(adr_lookup.get("warnings") or [])
+                    assumptions.append("ADR 2025 未唯一匹配" + ("：" + warning if warning else ""))
+            except Exception as exc:
+                assumptions.append(f"ADR 2025 查询失败：{exc}")
+        else:
+            modal_record = lookup_mode_record(
+                mode_key, un_no, pg=pg, name=pref_name, state=state8,
+            )
         modal_desc = describe_mode_record(modal_record or {})
         if modal_record and modal_desc:
             if mode_key == "air":
@@ -541,6 +567,8 @@ def build_transport_info(
                 imdg = modal_desc
             else:
                 basis.append(f"{modal_table.get('authority') or mode_label} 规则：{modal_desc}")
+    elif mode_key == "adr":
+        adr_lookup = {"status": "not_found", "row": None, "candidates": [], "warnings": ["没有 UN 编号，无法查询 ADR Table A"]}
     if mode_key in ("air", "sea") and str(modal_table.get("status") or "missing") != "complete":
         status = "provisional" if status == "confirmed" else status
         assumptions.append(
@@ -555,6 +583,17 @@ def build_transport_info(
     if physical_transport and candidates:
         status = "provisional" if status == "confirmed" else status
         assumptions.append("同时存在 Class 3/8/6.1 与 Class 2/4/5 候选，需按复合危险性/优先表专项确认")
+    adr_info = ""
+    if mode_key == "adr":
+        try:
+            from src.adr_service import format_adr_block
+            adr_info = format_adr_block(
+                modal_record,
+                str((adr_lookup or {}).get("status") or ""),
+                list((adr_lookup or {}).get("warnings") or []) + list(adr_conflicts),
+            )
+        except Exception:
+            adr_info = ""
     jt_pack_text = jt_hazard_text = jt_tunnel_text = ""
     try:
         from src.jtt617_rules import packaging_instruction, hazard_id_meaning, tunnel_restriction
@@ -634,6 +673,9 @@ def build_transport_info(
             "ADR装卸": str((modal_record or {}).get("loading") or ""),
             "ADR操作": str((modal_record or {}).get("operation") or ""),
             "ADR危险性识别号": str((modal_record or {}).get("hazard_id") or ""),
+            "ADR信息": adr_info,
+            "ADR查询状态": str((adr_lookup or {}).get("status") or ""),
+            "ADR冲突": list(adr_conflicts),
         } if mode_key == "adr" else {}),
         "规则完整性": (
             "GB 12268/GB 6944 全量" if mode_key in ("road", "rail")

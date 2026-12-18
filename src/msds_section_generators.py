@@ -425,6 +425,7 @@ def generate_section14(
         "海洋污染物(是/否)": _get("海洋污染物(是/否)", "环境危害与海洋污染物", default="无资料。"),
         "IATA包装说明": _get("IATA包装说明", default="无资料。"),
         "IMDG信息": _get("IMDG信息", default="无资料。"),
+        "ADR信息": _get("ADR信息", default=""),
         "运输注意事项": "运输时严禁与氧化剂、食用化学品等混装。防曝晒、雨淋。",
     }
 
@@ -664,6 +665,7 @@ def generate_full_msds_from_ingredients(
             out[14]["包装标志"] = str(labels or "")
         out[14]["IATA包装说明"] = str(transport_info.get("IATA包装说明") or "")
         out[14]["IMDG信息"] = str(transport_info.get("IMDG信息") or "")
+        out[14]["ADR信息"] = str(transport_info.get("ADR信息") or "")
         out[14]["海洋污染物(是/否)"] = str(
             transport_info.get("海洋污染物(是/否)")
             or transport_info.get("环境危害与海洋污染物")
