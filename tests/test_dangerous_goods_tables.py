@@ -223,3 +223,17 @@ def test_un_manual_class1_manual_data():
     assert paragraph("11.1.1") and "three types of test" in paragraph("11.1.1")["text"]
     assert any(f["figure"] == "10.2" for f in figures())
     assert len(test_types("8")) >= 5
+
+
+def test_adr_class8_flow_class7_package_class9_table_a():
+    from src.adr_class8 import nodes, edges
+    assert len(nodes()) == 9 and len(edges()) == 9
+    assert any(e["from"] == "d1" and e["to"] == "d2" and e["label"] == "Yes" for e in edges())
+    from src.adr_radioactive import package_paragraphs, package_data
+    assert len(package_paragraphs("2.2.7.2.4")) == 7
+    assert "2.2.7.2.6" in package_data()["missing_sections"]
+    from src.adr_class9 import table_a_rows, lookup_table_a
+    rows = table_a_rows()
+    assert len(rows) == 51
+    assert any(r["classification_code"] == "M4" for r in rows)
+    assert lookup_table_a("1841")

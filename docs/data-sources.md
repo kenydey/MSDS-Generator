@@ -418,3 +418,21 @@
 - 查询服务：`src/un_manual_class1.py`
   - `test_types()`、`test_type("1(a)")`、`criteria_for("1(a)")`、`paragraph("11.1.1")`、`figures()`。
 - 说明：这是 UN Manual 原文/判据索引；Class 1 最终项别/配装组仍需按试验结果和主管机关批准。
+
+
+## ADR 2025 补充提取（Class 8 / 7 / 9）
+
+- `adr_2025_class8_flow.json`：
+  - Figure 2.2.8.1.6.3 的 9 个节点、9 条边；
+  - 节点/边文本按官方图保存；
+  - 服务 `src/adr_class8.py`。
+- `adr_2025_class7_package.json`：
+  - 2.2.7.2.4 分类条款（7 段）；
+  - 2.2.7.2.5 特殊安排（1 段）；
+  - 2.2.7.2.6 在 ADR 2025 Part 2 中未找到段落，已记入 missing_sections；
+  - 保留相关 Table 240/245。
+  - 服务 `src/adr_radioactive.py::package_data/package_paragraphs`。
+- `adr_2025_class9_table_a.json`：
+  - 从 Table A 提取全部 Class 9 行（51 行）；
+  - 保留 UN、名称、M1-M11 分类代码、PG、标签、特殊规定、包装、运输类别等；
+  - 服务 `src/adr_class9.py::table_a_rows/lookup_table_a`。

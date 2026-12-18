@@ -10,6 +10,7 @@ from typing import Any, Dict, List
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_PATH = BASE_DIR / "chemical_database" / "adr_2025_class9_entries.json"
+TABLE_A_PATH = BASE_DIR / "chemical_database" / "adr_2025_class9_table_a.json"
 
 
 @lru_cache(maxsize=1)
@@ -66,6 +67,21 @@ def classify_misc_group(description: str, liquid: bool = False) -> str:
     if "miscellaneous" in text or "other" in text or "其他" in text:
         return "M11"
     return ""
+
+
+def table_a_rows() -> List[Dict[str, Any]]:
+    if not TABLE_A_PATH.exists():
+        return []
+    try:
+        data = json.loads(TABLE_A_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    return [dict(r) for r in data.get("rows") or []]
+
+
+def lookup_table_a(un: str) -> List[Dict[str, Any]]:
+    target = str(un or "").replace("UN", "").strip()
+    return [r for r in table_a_rows() if str(r.get("un") or "") == target]
 
 
 def summary_text() -> str:

@@ -1,0 +1,131 @@
+{
+  "source": "ADR 2025 2.2.7.2.4 / 2.2.7.2.5 / 2.2.7.2.6",
+  "version": "ADR 2025",
+  "sections": {
+    "2.2.7.2.4": [
+      {
+        "id": "2.2.7.2.4",
+        "page": 245,
+        "text": "Classification of packages or unpacked material The quantity of radioactive material in a package shall not exceed the relevant limits for the package type as specified below."
+      },
+      {
+        "id": "2.2.7.2.4.1",
+        "page": 245,
+        "text": "Classification as excepted package 2.2.7.2.4.1.1 A package may be classified as an excepted package if it meets one of the following conditions: (a) It is an empty package having contained radioactive material; (b) It contains instruments or articles not exceeding the activity limits specified in columns (2) and (3) of Table 2.2.7.2.4.1.2; (c) It contains articles manufactured of natural uranium, depleted uranium or natural thorium; (d) It contains radioactive material not exceeding the activity limits specified in column (4) of Table 2.2.7.2.4.1.2; or (e) It contains less than 0.1 kg of uranium hexafluoride not exceeding the activity limits specified in column (4) of Table 2.2.7.2.4.1.2. 2.2.7.2.4.1.2 A package containing radioactive material may be classified as an excepted package provided that the dose rate at any point on its external surface does not exceed 5 μSv/h. Table 2.2.7.2.4.1.2: Activity limits for excepted packages Physical state of contents Instruments or articles Materials Package limits a Item limits a Package limits a (1) (2) (3) (4) Solids special form 10-2 A₁ A₁ 10-3 A₁ other form 10-2 A₂ A₂ 10-3 A₂ Liquids 10-3 A₂ 10-1 A₂ 10-4 A₂ Gases tritium 2  10-2 A₂ 2  10-1 A₂ 2  10-2 A₂ special form 10-3 A₁ 10-2 A₁ 10-3 A₁ other forms 10-3 A₂ 10-2 A₂ 10-3 A₂ a For mixtures of radionuclides, see 2.2.7.2.2.4 to 2.2.7.2.2.6. 2.2.7.2.4.1.3 Radioactive material which is enclosed in or is included as a component part of an instrument or other manufactured article may be classified under UN No. 2911 RADIOACTIVE MATERIAL, EXCEPTED PACKAGE - INSTRUMENTS or ARTICLES provided that: (a) The dose rate at 10 cm from any point on the external surface of any unpackaged instrument or article is not greater than 0.1 mSv/h; (b) Each instrument or manufactured article bears the mark \"RADIOACTIVE\" on its external surface except for the following: (i) Radioluminescent time-pieces or devices; (ii) Consumer products that have either received regulatory approval in accordance with 1.7.1.4 (e) or do not individually exceed the activity limit for an exempt consignment in Table 2.2.7.2.2.1 (column 5), provided such products are transported in a package that bears the mark \"RADIOACTIVE\" on its internal surface in such a manner that a warning of the presence of radioactive material is visible on opening the package; and (iii) Other instruments or articles too small to bear the mark \"RADIOACTIVE\", provided that they are transported in a package that bears the mark \"RADIOACTIVE\" on its internal surface in such a manner that a warning of the presence of radioactive material is visible on opening the package; (c) The active material is completely enclosed by non-active components (a device performing the sole function of containing radioactive material shall not be considered to be an instrument or manufactured article); (d) The limits specified in columns 2 and 3 of Table 2.2.7.2.4.1.2 are met for each individual item and each package, respectively; (e) (Reserved); (f) If the package contains fissile material, one of the provisions of 2.2.7.2.3.5 (a) to (f) applies. 2.2.7.2.4.1.4 Radioactive material in forms other than as specified in 2.2.7.2.4.1.3 and with an activity not exceeding the limits specified in column 4 of Table 2.2.7.2.4.1.2, may be classified under UN No. 2910 RADIOACTIVE MATERIAL, EXCEPTED PACKAGE - LIMITED QUANTITY OF MATERIAL provided that: (a) The package retains its radioactive contents under routine conditions of carriage; (b) The package bears the mark \"RADIOACTIVE\" on either: (i) An internal surface in such a manner that a warning of the presence of radioactive material is visible on opening the package; or (ii) The outside of the package, where it is impractical to mark an internal surface; and (c) If the package contains fissile material, one of the provisions of 2.2.7.2.3.5 (a) to (f) applies. 2.2.7.2.4.1.5 Uranium hexafluoride not exceeding the limits specified in column 4 of Table 2.2.7.2.4.1.2 may be classified under UN No. 3507 URANIUM HEXAFLUORIDE, RADIOACTIVE MATERIAL, EXCEPTED PACKAGE, less than 0.1 kg per package, non-fissile or fissile-excepted provided that: (a) The mass of uranium hexafluoride in the package is less than 0.1 kg; (b) The conditions of 2.2.7.2.4.5.2 and 2.2.7.2.4.1.4 (a) and (b) are met. 2.2.7.2.4.1.6 Articles manufactured of natural uranium, depleted uranium or natural thorium and articles in which the sole radioactive material is unirradiated natural uranium, unirradiated depleted uranium or unirradiated natural thorium may be classified under UN No. 2909 RADIOACTIVE MATERIAL, EXCEPTED PACKAGE - ARTICLES MANUFACTURED FROM NATURAL URANIUM or DEPLETED URANIUM or NATURAL THORIUM, provided that the outer surface of the uranium or thorium is enclosed in an inactive sheath made of metal or some other substantial material. 2.2.7.2.4.1.7 An empty packaging which had previously contained radioactive material may be classified under UN No. 2908 RADIOACTIVE MATERIAL, EXCEPTED PACKAGE - EMPTY PACKAGING, provided that: (a) It is in a well-maintained condition and securely closed; (b) The outer surface of any uranium or thorium in its structure is covered with an inactive sheath made of metal or some other substantial material; (c) The level of internal non-fixed contamination, when averaged over any 300 cm², does not exceed: (i) 400 Bq/cm² for beta and gamma emitters and low toxicity alpha emitters; and (ii) 40 Bq/cm² for all other alpha emitters; (d) Any labels which may have been displayed on it in conformity with 5.2.2.1.11.1 are no longer visible; and (e) If the packaging has contained fissile material, one of the provisions of 2.2.7.2.3.5 (a) to (f) or one of the provisions for exclusion in 2.2.7.1.3 applies."
+      },
+      {
+        "id": "2.2.7.2.4.2",
+        "page": 247,
+        "text": "Classification as Low specific activity (LSA) material Radioactive material may only be classified as LSA material if the definition of LSA in 2.2.7.1.3 and the conditions of 2.2.7.2.3.1, 4.1.9.2 and 7.5.11 CV33 (2) are met."
+      },
+      {
+        "id": "2.2.7.2.4.3",
+        "page": 247,
+        "text": "Classification as Surface contaminated object (SCO) Radioactive material may be classified as SCO if the definition of SCO in 2.2.7.1.3 and the conditions of 2.2.7.2.3.2, 4.1.9.2 and 7.5.11 CV33 (2) are met."
+      },
+      {
+        "id": "2.2.7.2.4.4",
+        "page": 247,
+        "text": "Classification as Type A package Packages containing radioactive material may be classified as Type A packages provided that the following conditions are met: Type A packages shall not contain activities greater than either of the following: (a) For special form radioactive material - A₁; (b) For all other radioactive material - A₂. For mixtures of radionuclides whose identities and respective activities are known, the following condition shall apply to the radioactive contents of a Type A package: where B(i) is the activity of radionuclide i as special form radioactive material; A₁(i) is the A₁ value for radionuclide i; C(j) is the activity of radionuclide j as other than special form radioactive material; A₂(j) is the A₂ value for radionuclide j."
+      },
+      {
+        "id": "2.2.7.2.4.5",
+        "page": 247,
+        "text": "Classification of uranium hexafluoride 2.2.7.2.4.5.1 Uranium hexafluoride shall only be assigned to: (a) UN No. 2977, RADIOACTIVE MATERIAL, URANIUM HEXAFLUORIDE, FISSILE; (b) UN No. 2978, RADIOACTIVE MATERIAL, URANIUM HEXAFLUORIDE, non-fissile or fissile-excepted; or (c) UN No. 3507, URANIUM HEXAFLUORIDE, RADIOACTIVE MATERIAL, EXCEPTED PACKAGE less than 0.1 kg per package, non-fissile or fissile-excepted. 2.2.7.2.4.5.2 The contents of a package containing uranium hexafluoride shall comply with the following requirements: 1 (j) A C(j) + (i) A B(i) 2 j 1 i    (a) For UN Nos. 2977 and 2978, the mass of uranium hexafluoride shall not be different from that allowed for the package design, and for UN No. 3507, the mass of uranium hexafluoride shall be less than 0.1 kg; (b) The mass of uranium hexafluoride shall not be greater than a value that would lead to an ullage smaller than 5 % at the maximum temperature of the package as specified for the plant systems where the package shall be used; and (c) The uranium hexafluoride shall be in solid form and the internal pressure shall not be above atmospheric pressure when presented for carriage."
+      },
+      {
+        "id": "2.2.7.2.4.6",
+        "page": 248,
+        "text": "Classification as Type B(U), Type B(M) or Type C packages 2.2.7.2.4.6.1 Packages not otherwise classified in 2.2.7.2.4 (2.2.7.2.4.1 to 2.2.7.2.4.5) shall be classified in accordance with the competent authority certificate of approval for the package issued by the country of origin of design. 2.2.7.2.4.6.2 The contents of a Type B(U), Type B(M) or Type C package shall be as specified in the certificate of approval."
+      }
+    ],
+    "2.2.7.2.5": [
+      {
+        "id": "2.2.7.2.5",
+        "page": 248,
+        "text": "Special arrangements Radioactive material shall be classified as transported under special arrangement when it is intended to be carried in accordance with 1.7.4."
+      }
+    ],
+    "2.2.7.2.6": []
+  },
+  "tables": [
+    {
+      "page": 240,
+      "rows": [
+        [
+          "Radioactive contents",
+          "A₁",
+          "A₂",
+          "Activity concentration limit for exempt material",
+          "Activity limit for exempt consignments"
+        ],
+        [
+          "",
+          "(TBq)",
+          "(TBq)",
+          "(Bq/g)",
+          "(Bq)"
+        ],
+        [
+          "Only beta or gamma emitting nuclides are known to be present",
+          "0.1",
+          "0.02",
+          "1  101",
+          "1  104"
+        ],
+        [
+          "Alpha emitting nuclides but no neutron emitters are known to be present",
+          "0.2",
+          "9  10-5",
+          "1  10-1",
+          "1  103"
+        ],
+        [
+          "Neutron emitting nuclides are known to be present or no relevant data are available",
+          "0.001",
+          "9  10-5",
+          "1  10-1",
+          "1  103"
+        ]
+      ],
+      "row_count": 5,
+      "col_count": 5,
+      "rotated": false
+    },
+    {
+      "page": 245,
+      "rows": [
+        [
+          "Physical state of contents",
+          "Instruments or articles",
+          "",
+          "Materials Package limits a"
+        ],
+        [
+          "",
+          "Item limits a",
+          "Package limits a",
+          ""
+        ],
+        [
+          "(1)",
+          "(2)",
+          "(3)",
+          "(4)"
+        ],
+        [
+          "Solids special form other form Liquids Gases tritium special form other forms",
+          "10-2 A₁ 10-2 A₂ 10-3 A₂ 2  10-2 A₂ 10-3 A₁ 10-3 A₂",
+          "A₁ A₂ 10-1 A₂ 2  10-1 A₂ 10-2 A₁ 10-2 A₂",
+          "10-3 A₁ 10-3 A₂ 10-4 A₂ 2  10-2 A₂ 10-3 A₁ 10-3 A₂"
+        ]
+      ],
+      "row_count": 4,
+      "col_count": 4,
+      "rotated": false
+    }
+  ],
+  "missing_sections": [
+    "2.2.7.2.6"
+  ]
+}

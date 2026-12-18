@@ -612,6 +612,53 @@ def validate_un_manual_class1() -> Dict[str, Any]:
             "series": len(series), "issues": [f"缺少系列 {i}" for i in missing], "ok": not missing}
 
 
+def validate_adr_class8_flow() -> Dict[str, Any]:
+    import json
+    path = DB / "adr_2025_class8_flow.json"
+    if not path.exists():
+        return {"source": "adr_2025_class8_flow.json", "rows": 0, "issues": ["缺少 Class 8 流程图数据"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "adr_2025_class8_flow.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    nodes = data.get("nodes") or []
+    edges = data.get("edges") or []
+    return {"source": "adr_2025_class8_flow.json", "rows": len(nodes),
+            "edges": len(edges), "issues": [] if len(nodes) >= 9 and len(edges) >= 9 else ["流程图不完整"],
+            "ok": len(nodes) >= 9 and len(edges) >= 9}
+
+
+def validate_adr_class7_package() -> Dict[str, Any]:
+    import json
+    path = DB / "adr_2025_class7_package.json"
+    if not path.exists():
+        return {"source": "adr_2025_class7_package.json", "rows": 0, "issues": ["缺少 Class 7 包装分类数据"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "adr_2025_class7_package.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    sections = data.get("sections") or {}
+    return {"source": "adr_2025_class7_package.json",
+            "rows": sum(len(v) for v in sections.values()),
+            "tables": len(data.get("tables") or []),
+            "issues": [] if sections.get("2.2.7.2.4") else ["缺少 2.2.7.2.4"],
+            "ok": bool(sections.get("2.2.7.2.4"))}
+
+
+def validate_adr_class9_table_a() -> Dict[str, Any]:
+    import json
+    path = DB / "adr_2025_class9_table_a.json"
+    if not path.exists():
+        return {"source": "adr_2025_class9_table_a.json", "rows": 0, "issues": ["缺少 Class 9 Table A"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "adr_2025_class9_table_a.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rows = data.get("rows") or []
+    return {"source": "adr_2025_class9_table_a.json", "rows": len(rows),
+            "issues": [] if len(rows) >= 50 else ["Class 9 Table A 行数不足"], "ok": len(rows) >= 50}
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
@@ -644,6 +691,9 @@ def summary() -> Dict[str, Any]:
         "adr_aquatic": validate_adr_aquatic(),
         "adr_class1_series": validate_adr_class1_series(),
         "adr_class9_entries": validate_adr_class9_entries(),
+        "adr_class8_flow": validate_adr_class8_flow(),
+        "adr_class7_package": validate_adr_class7_package(),
+        "adr_class9_table_a": validate_adr_class9_table_a(),
         "un_manual_class1": validate_un_manual_class1(),
     }
     return {
@@ -688,6 +738,9 @@ def summary_text() -> str:
     lines.append(f"- ADR 2025 Class 1 试验系列：{c.get('adr_class1_series', {}).get('rows', 0)} 个")
     lines.append(f"- ADR 2025 Class 9 杂项条目：{c.get('adr_class9_entries', {}).get('rows', 0)} 组 / UN {c.get('adr_class9_entries', {}).get('un', 0)}")
     lines.append(f"- UN Manual Class 1：{c.get('un_manual_class1', {}).get('rows', 0)} 个试验类型 / {c.get('un_manual_class1', {}).get('series', 0)} 个系列")
+    lines.append(f"- ADR 2025 Class 8 流程图：{c.get('adr_class8_flow', {}).get('rows', 0)} 节点 / {c.get('adr_class8_flow', {}).get('edges', 0)} 边")
+    lines.append(f"- ADR 2025 Class 7 包装分类：{c.get('adr_class7_package', {}).get('rows', 0)} 段 / {c.get('adr_class7_package', {}).get('tables', 0)} 表")
+    lines.append(f"- ADR 2025 Class 9 Table A：{c.get('adr_class9_table_a', {}).get('rows', 0)} 行")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)

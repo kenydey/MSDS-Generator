@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-18T23:51:40",
+  "generated_at": "2026-12-18T23:57:55",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -293,6 +293,39 @@
       "rows": 0,
       "source": "UN Manual of Tests and Criteria Rev.8 (2023), Part I, Class 1",
       "version": "Rev.8"
+    },
+    "adr_2025_class8_flow": {
+      "name": "adr_2025_class8_flow",
+      "path": "chemical_database/adr_2025_class8_flow.json",
+      "kind": "json",
+      "exists": true,
+      "size": 1875,
+      "sha256": "1f8fc889fc25d7987591d18e9e0b2be40d43e5dc425ae672f24019c55c767e64",
+      "rows": 0,
+      "source": "ADR 2025 Figure 2.2.8.1.6.3 (PDF page 254)",
+      "version": "ADR 2025"
+    },
+    "adr_2025_class7_package": {
+      "name": "adr_2025_class7_package",
+      "path": "chemical_database/adr_2025_class7_package.json",
+      "kind": "json",
+      "exists": true,
+      "size": 11785,
+      "sha256": "df37459a929fd5d7c127eeab79a6263d5a3b5fb4ad17962431e08f7bf3ffcb09",
+      "rows": 0,
+      "source": "ADR 2025 2.2.7.2.4 / 2.2.7.2.5 / 2.2.7.2.6",
+      "version": "ADR 2025"
+    },
+    "adr_2025_class9_table_a": {
+      "name": "adr_2025_class9_table_a",
+      "path": "chemical_database/adr_2025_class9_table_a.json",
+      "kind": "json",
+      "exists": true,
+      "size": 29123,
+      "sha256": "15b4b55ab324ef1ae217663cd12151398f193c4956ad359aa0ff9439f62fd81a",
+      "rows": 51,
+      "source": "ADR 2025 Table A, Class 9 rows",
+      "version": "ADR 2025"
     },
     "transport_modes": {
       "name": "transport_modes",
