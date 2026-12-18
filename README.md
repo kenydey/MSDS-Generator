@@ -286,6 +286,7 @@ python example_export.py
 - **敏感/暂定结论**：`estimated`、`provisional`、`unresolved` 以及 M 因子缺失等不会静默变成确认结论，而是进入审核报告。
 - **OSHA/NIOSH 自动同步**：`scripts/update_osha_oel.py`（或 `src/osha_oel_sync.py`）抓取 OSHA Annotated PEL Tables Z-1/Z-2/Z-3，清洗后写入 SQLite（默认 `chemical_database/oel_osha_annotated.sqlite3`），并提供 `--postgres-url` PostgreSQL 切换；工具菜单“更新 OSHA/NIOSH OEL 数据…”可调用同一流程。
 - **PNEC 与 DNEL**：内置 NORMAN Lowest PNEC（`pnec_norman_2026.json`）与 DGUV 吸入 DNEL；经口/经皮 DNEL 通过 `dnel_extra_2026.json` 扩展。
+- **运输规则引擎**：`src/transport_classification/` 统一生成分类候选，保留候选状态、规则来源和 N.O.S. 回填。
 - **ADR 查询**：`src/adr_service.py` 提供严格 ADR 查询；第 14 部分和自动检索界面显示 ADR 信息。
 - **UN/ADR 表**：`un_dgl_source.json` 与 `adr_table_a_2025.json` 已从原始 PDF 重新解析；早期错位 JSON 不再使用。
 - **ECHA DNEL**：`scripts/fetch_echa_dnel.py` 抓取 ECHA CHEM 公开注册卷宗的吸入/经口/经皮 DNEL；`dnel_echa_2026.json` 已接入第 11 部分。

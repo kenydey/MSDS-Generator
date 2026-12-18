@@ -241,4 +241,10 @@
 - 早期 `adr_table_a_13cols.json` 列错位，不再作为数据源。
 - ADR 已接入 `transport_modes/adr.json` 与运输方式“ADR（欧洲道路）”；transport_service 会在结果中输出 ADR 字段。
 - 已增加 `src/adr_service.py`：严格按 UN/PG/类别/名称查询，无法唯一确定时返回 `ambiguous`/`not_found`，不静默取第一条。
+- 已增加 `src/transport_classification/` 规则引擎：
+  - `models.py`：TransportCandidate / TransportClassification；
+  - `rules.py`：Class 3/8/6.1 与 Class 2/4/5 试验候选；
+  - `engine.py`：统一生成候选并保留 rule_id/source/basis/status；
+  - `transport_service` 已改为调用引擎，并在 `_detail["classification_candidates"]` 保留候选审计信息；
+  - 自动生成的 N.O.S. UN 会回查 GB 12268 并补全中文运输名称；多候选仍保留歧义提示。
 - 第 14 部分新增 `ADR信息` 字段；自动检索界面显示 ADR 详情；ADR 结果与 GB 12268 的包装说明等差异会写入“ADR冲突”和运输注意事项。

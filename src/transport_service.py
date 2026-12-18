@@ -16,6 +16,7 @@ from src.transport_regulations_mapper import IATA_TABLE, IMDG_TABLE, labels_from
 from src.transport_modal_data import (
     describe_mode_record, load_mode_table, lookup_mode_record,
 )
+from src.transport_classification import classify_transport
 
 
 def _component_fp_bp(per_ingredient_data: Optional[Sequence[Dict[str, Any]]]) -> Tuple[Optional[float], Optional[float]]:
@@ -232,11 +233,12 @@ def build_transport_info(
     preferred_un: Optional[str] = None,
     mode: str = "road",
 ) -> Dict[str, Any]:
-    pg3, fp, bp, fp_estimated = _class3(assessment, per_ingredient_data, mixture_properties)
-    pg8, pg8_estimated = _class8(assessment)
-    pg61, routes61 = _class61(assessment)
+    classification = classify_transport(assessment, per_ingredient_data, mixture_properties)
+    pg3, fp, bp, fp_estimated = classification.class3
+    pg8, pg8_estimated = classification.class8
+    pg61, routes61 = classification.class61
 
-    environmental = bool(_hazard(assessment, "aquatic_acute") or _hazard(assessment, "aquatic_chronic"))
+    environmental = classification.environmental
     marine = environmental  # 生态危害分类作为海洋污染物标记的保守依据；需按 IMDG 最终核对
     state8 = _mixture_state_for_class8(assessment)
     route61 = routes61[0] if routes61 else ""
@@ -264,7 +266,7 @@ def build_transport_info(
     if fp_estimated:
         assumptions.append("闪点/沸点由组分最低值估计，需混合物实测确认")
 
-    physical_transport = _physical_transport_candidate(assessment, mixture_properties)
+    physical_transport = classification.physical
     if physical_transport:
         assumptions.append(str(physical_transport.get("assumption") or ""))
         basis.append(str(physical_transport.get("basis") or ""))
@@ -477,6 +479,24 @@ def build_transport_info(
                 table_record = rec
                 table_un = normalize_un(rec.get("un"))
                 break
+    # 混合物自动生成 N.O.S. 条目后，再用 GB 12268 选择具体条目/中文名。
+    if table_record is None and un_no:
+        from src.transport_database import select_entry
+        generated_un = normalize_un(un_no)
+        selected, candidates, ambiguous = select_entry(
+            generated_un, pg=pg, name=psn, state=(pref_state or state8),
+        )
+        if selected is not None:
+            table_record = selected
+            table_un = generated_un
+            if ambiguous:
+                table_variant_ambiguous = True
+                names = [str(r.get("name_cn") or r.get("name_en") or "") for r in candidates[:4]]
+                assumptions.append(
+                    f"GB 12268-2025 UN {generated_un} 存在多个无法唯一确定的条目，已暂取首条；候选："
+                    + "；".join(names)
+                )
+    status_before_table = status
     table_name_cn = str((table_record or {}).get("name_cn") or "")
     table_name_en = str((table_record or {}).get("name_en") or "")
     if table_record is not None and table_un:
@@ -492,7 +512,12 @@ def build_transport_info(
             if table_name_en:
                 psn = table_name_en
             # 评估本身处于估计/多条目歧义时，查表不能把它升级为已确认。
-            status = "provisional" if (fp_estimated or pg8_estimated or table_variant_ambiguous) else "confirmed"
+            if status_before_table == "provisional":
+                status = "provisional"
+            elif status_before_table == "not_determinable":
+                status = "not_determinable"
+            else:
+                status = "provisional" if (fp_estimated or pg8_estimated or table_variant_ambiguous) else "confirmed"
             basis.append(
                 f"GB 12268-2025 UN {table_un}：{table_name_cn or table_name_en}，"
                 f"类别 {table_class}{('，次要危险性 ' + table_sub) if table_sub else ''}"
@@ -696,6 +721,8 @@ def build_transport_info(
             "class61_pg": pg61,
             "class61_routes": routes61,
             "environmental": environmental,
+            "classification_candidates": [c.to_dict() for c in classification.candidates],
+            "classification_warnings": list(classification.warnings),
             "marine_pollutant": marine,
         },
     }
