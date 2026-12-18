@@ -436,3 +436,21 @@
   - 从 Table A 提取全部 Class 9 行（51 行）；
   - 保留 UN、名称、M1-M11 分类代码、PG、标签、特殊规定、包装、运输类别等；
   - 服务 `src/adr_class9.py::table_a_rows/lookup_table_a`。
+
+
+## Class 9 自动混合物判断升级
+
+- `assessment.components[].eco_data` 现在自动转换为 Class 9 水生环境成分：
+  - `acute`/`chronic` 分类；
+  - `acute_endpoint_mg_l`/`chronic_endpoint_mg_l`；
+  - `m_factor`；
+  - `mass_percent`；
+  - H400/H410/H411 分类回退。
+- `mixture_from_ingredients()` 现在支持：
+  - 显式 M 因子优先；
+  - 缺省按 LC50/NOEC 查 M 因子表；
+  - Acute/Chronic 1 成分浓度 0.1% 门槛；
+  - 其他成分 1% 门槛；
+  - 自动输出 Acute 1/Chronic 1/Chronic 2；
+  - 返回 warnings 和 tier=summation。
+- 运输规则引擎已自动读取 assessment 中的生态毒理成分数据，不需要手工传 `aquatic_ingredients`。

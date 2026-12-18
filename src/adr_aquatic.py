@@ -62,12 +62,14 @@ def mixture_from_ingredients(ingredients: List[Dict[str, Any]]) -> Dict[str, Any
     """按成分分类、浓度和 M 因子自动汇总 Class 9 水生环境混合物。
 
     ingredients 字段：acute_category(Acute 1)、chronic_category(Chronic 1/2)、
-    lc50、noec、rapidly_degradable、concentration（%）。
+    lc50、noec、m_factor、rapidly_degradable、concentration（%）。
+    支持显式 M 因子；缺省时按 LC50/NOEC 查 ADR M 因子表。
     """
     acute1_sum = 0.0
     chronic1_sum = 0.0
     chronic2_sum = 0.0
     used = []
+    warnings = []
     for item in ingredients or []:
         if not isinstance(item, dict):
             continue
@@ -82,17 +84,29 @@ def mixture_from_ingredients(ingredients: List[Dict[str, Any]]) -> Dict[str, Any
         lc50 = item.get("lc50")
         noec = item.get("noec")
         rd = bool(item.get("rapidly_degradable"))
+        explicit_m = item.get("m_factor")
+        # 相关成分浓度门槛：Acute/Chronic 1 >=0.1%，其他 >=1%。
+        if (ac == "Acute 1" or cc == "Chronic 1") and conc < 0.1:
+            continue
+        if ac != "Acute 1" and cc not in ("Chronic 1", "Chronic 2") and conc < 1:
+            continue
         if ac == "Acute 1":
-            m = m_factor_acute(float(lc50)) if lc50 is not None else 1
+            m = int(explicit_m) if explicit_m not in (None, "") else (
+                m_factor_acute(float(lc50)) if lc50 is not None else 1
+            )
             acute1_sum += conc * (m or 1)
             used.append({"acute_category": ac, "concentration": conc, "m": m or 1})
         if cc == "Chronic 1":
-            m = m_factor_chronic(float(noec), rd) if noec is not None else 1
+            m = int(explicit_m) if explicit_m not in (None, "") else (
+                m_factor_chronic(float(noec), rd) if noec is not None else 1
+            )
             chronic1_sum += conc * (m or 1)
             used.append({"chronic_category": cc, "concentration": conc, "m": m or 1})
         elif cc == "Chronic 2":
             chronic2_sum += conc
             used.append({"chronic_category": cc, "concentration": conc, "m": 1})
+        if ac != "Acute 1" and cc not in ("Chronic 1", "Chronic 2"):
+            warnings.append("成分缺少可用的急/慢性水生分类")
     category = mixture_category(acute1_sum, chronic1_sum, chronic2_sum, 1.0)
     return {
         "acute1_sum": acute1_sum,
@@ -100,6 +114,8 @@ def mixture_from_ingredients(ingredients: List[Dict[str, Any]]) -> Dict[str, Any
         "chronic2_sum": chronic2_sum,
         "category": category,
         "ingredients": used,
+        "warnings": warnings,
+        "tier": "summation",
     }
 
 

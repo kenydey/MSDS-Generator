@@ -24,6 +24,37 @@ from src.adr_criteria import aquatic_mixture_category, class8_mixture_pg
 from src.adr_aquatic import mixture_from_ingredients
 
 
+def _aquatic_ingredients_from_assessment(assessment: MixtureAssessment) -> List[Dict[str, Any]]:
+    ingredients: List[Dict[str, Any]] = []
+    for comp in assessment.components or []:
+        eco = getattr(comp, "eco_data", None) or {}
+        h_codes = set(getattr(comp, "h_codes", None) or [])
+        acute = eco.get("acute")
+        chronic = eco.get("chronic")
+        ac = "Acute 1" if str(acute) == "1" else ("Acute 1" if "H400" in h_codes and acute in (None, "") else "")
+        cc = ""
+        if str(chronic) == "1":
+            cc = "Chronic 1"
+        elif str(chronic) == "2":
+            cc = "Chronic 2"
+        elif "H410" in h_codes and chronic in (None, ""):
+            cc = "Chronic 1"
+        elif "H411" in h_codes and chronic in (None, ""):
+            cc = "Chronic 2"
+        if not ac and not cc:
+            continue
+        ingredients.append({
+            "concentration": getattr(comp, "mass_percent", 0),
+            "acute_category": ac,
+            "chronic_category": cc,
+            "lc50": eco.get("acute_endpoint_mg_l"),
+            "noec": eco.get("chronic_endpoint_mg_l"),
+            "m_factor": getattr(comp, "m_factor", None) or eco.get("m_factor"),
+            "rapidly_degradable": bool(eco.get("rapidly_degradable", False)),
+        })
+    return ingredients
+
+
 def _rule_inputs(
     assessment: MixtureAssessment,
     per_ingredient_data: Optional[Sequence[Dict[str, Any]]] = None,
@@ -77,14 +108,20 @@ def _rule_inputs(
     if isinstance(props.get("corrosive_ingredients"), list):
         class8_calc = class8_mixture_pg(props.get("corrosive_ingredients") or [])
     aquatic_calc = ""
+    aquatic_warnings: List[str] = []
     aquatic_acute_sum = props.get("aquatic_acute_sum")
     aquatic_chronic_sum = props.get("aquatic_chronic_sum")
-    if isinstance(props.get("aquatic_ingredients"), list):
-        mix = mixture_from_ingredients(props.get("aquatic_ingredients") or [])
+    if not isinstance(props.get("aquatic_ingredients"), list) or not props.get("aquatic_ingredients"):
+        auto_ingredients = _aquatic_ingredients_from_assessment(assessment)
+    else:
+        auto_ingredients = props.get("aquatic_ingredients") or []
+    if auto_ingredients:
+        mix = mixture_from_ingredients(auto_ingredients)
         if mix.get("category"):
             aquatic_calc = str(mix.get("category"))
         aquatic_acute_sum = mix.get("acute1_sum", aquatic_acute_sum)
         aquatic_chronic_sum = mix.get("chronic1_sum", aquatic_chronic_sum)
+        aquatic_warnings = list(mix.get("warnings") or [])
     if (aquatic_acute_sum is not None or aquatic_chronic_sum is not None) and not aquatic_calc:
         aquatic_calc = aquatic_mixture_category(
             aquatic_acute_sum, aquatic_chronic_sum,
@@ -136,6 +173,7 @@ def _rule_inputs(
         "aquatic_acute_sum": aquatic_acute_sum,
         "aquatic_chronic_sum": aquatic_chronic_sum,
         "aquatic_mixture_category": aquatic_calc or props.get("aquatic_mixture_category"),
+        "aquatic_mixture_warnings": aquatic_warnings,
         "vapor_saturated_concentration_ppmv": props.get("vapor_saturated_concentration_ppmv"),
         "explosive_test_series": props.get("explosive_test_series"),
         "class9_group": props.get("class9_group"),

@@ -81,3 +81,15 @@ def test_rule_engine_extended_class_rules():
     assert any(x["hazard_class"] == "1" for x in match_rules({"explosive_test_series": "1"}))
     assert any(x["hazard_class"] == "6.2" and x["un"] == "UN 3549"
                for x in match_rules({"infectious_medical_waste": True}))
+
+
+def test_class9_auto_from_assessment_ecotoxicity():
+    from src.classification import assess_mixture
+    from src.transport_classification.engine import _rule_inputs
+    a = assess_mixture(
+        [{"chinese_name": "X", "concentration": "100"}],
+        [{"raw": {"h_codes": ["H400", "H410"], "ec50": "0.05 mg/L", "noec": "0.005 mg/L"}}],
+    )
+    inputs = _rule_inputs(a, [], {})
+    assert inputs["aquatic_mixture_category"] == "Acute 1"
+    assert inputs["aquatic_acute_sum"] == 1000.0
