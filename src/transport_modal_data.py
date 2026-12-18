@@ -19,9 +19,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 MODE_DIR = BASE_DIR / "chemical_database" / "transport_modes"
 
 MODE_ALIASES = {
-    "road": "road", "rail": "rail", "sea": "sea", "air": "air",
+    "road": "road", "rail": "rail", "sea": "sea", "air": "air", "adr": "adr",
 }
-MODE_LABELS = {"road": "道路", "rail": "铁路", "sea": "海运", "air": "空运"}
+MODE_LABELS = {"road": "道路", "rail": "铁路", "sea": "海运", "air": "空运", "adr": "ADR 2025"}
 
 
 def _load_file(mode: str, base_dir: Optional[Path] = None) -> Dict[str, Any]:
@@ -141,6 +141,13 @@ def describe_mode_record(record: Dict[str, Any]) -> str:
         ("loading", "装卸"),
         ("handling", "操作"),
         ("hazard_id", "危险性识别号"),
+        ("labels", "标签"),
+        ("adr_tank", "ADR罐体代码"),
+        ("adr_tank_special", "ADR罐体特殊规定"),
+        ("tank_vehicle", "罐式车辆"),
+        ("transport_packages", "运输特殊规定(包件)"),
+        ("transport_bulk", "运输特殊规定(散装)"),
+        ("operation", "操作"),
     ):
         value = record.get(key)
         if value not in (None, ""):

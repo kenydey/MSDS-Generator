@@ -241,9 +241,9 @@ def build_transport_info(
     state8 = _mixture_state_for_class8(assessment)
     route61 = routes61[0] if routes61 else ""
     mode_key = str(mode or "road").strip().lower()
-    if mode_key not in ("road", "rail", "sea", "air"):
+    if mode_key not in ("road", "rail", "sea", "air", "adr"):
         mode_key = "road"
-    mode_label = {"road": "道路", "rail": "铁路", "sea": "海运", "air": "空运"}[mode_key]
+    mode_label = {"road": "道路", "rail": "铁路", "sea": "海运", "air": "空运", "adr": "ADR 2025"}[mode_key]
 
     basis: List[str] = []
     assumptions: List[str] = []
@@ -615,9 +615,30 @@ def build_transport_info(
         "JT617包装指南说明": jt_pack_text,
         "JT617危险性识别号含义": jt_hazard_text,
         "JT617隧道限制说明": jt_tunnel_text,
+        **({
+            "ADR标签": str((modal_record or {}).get("labels") or ""),
+            "ADR运输类别": str((modal_record or {}).get("transport_category") or ""),
+            "ADR包装说明": str((modal_record or {}).get("packing_instruction") or ""),
+            "ADR特殊规定": str((modal_record or {}).get("special_provisions") or ""),
+            "ADR有限数量": str((modal_record or {}).get("limited_quantity") or ""),
+            "ADR例外数量": str((modal_record or {}).get("excepted_quantity") or ""),
+            "ADR特殊包装规定": str((modal_record or {}).get("special_packing") or ""),
+            "ADR混合包装规定": str((modal_record or {}).get("mixed_packing") or ""),
+            "ADR便携式罐体": str((modal_record or {}).get("portable_tank") or ""),
+            "ADR便携式罐体特殊规定": str((modal_record or {}).get("portable_tank_special") or ""),
+            "ADR罐体代码": str((modal_record or {}).get("adr_tank") or ""),
+            "ADR罐体特殊规定": str((modal_record or {}).get("adr_tank_special") or ""),
+            "ADR罐式车辆": str((modal_record or {}).get("tank_vehicle") or ""),
+            "ADR运输特殊规定(包件)": str((modal_record or {}).get("transport_packages") or ""),
+            "ADR运输特殊规定(散装)": str((modal_record or {}).get("transport_bulk") or ""),
+            "ADR装卸": str((modal_record or {}).get("loading") or ""),
+            "ADR操作": str((modal_record or {}).get("operation") or ""),
+            "ADR危险性识别号": str((modal_record or {}).get("hazard_id") or ""),
+        } if mode_key == "adr" else {}),
         "规则完整性": (
             "GB 12268/GB 6944 全量" if mode_key in ("road", "rail")
-            else "GB 12268/GB 6944 全量；IATA/IMDG/JT/T 617 尚未完整收录，需按现行版本核对"
+            else ("GB 12268/GB 6944 全量；ADR 2025 Table A" if mode_key == "adr"
+                  else "GB 12268/GB 6944 全量；IATA/IMDG/JT/T 617 尚未完整收录，需按现行版本核对")
         ),
         "运输方式": mode_label,
         "运输方式代码": mode_key,

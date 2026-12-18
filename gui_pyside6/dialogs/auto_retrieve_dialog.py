@@ -503,7 +503,7 @@ class AutoRetrieveDialog(QDialog):
         mode_row = QHBoxLayout()
         mode_row.addWidget(QLabel("运输方式："))
         self._transport_mode_cb = QComboBox()
-        for label, value in (("道路", "road"), ("铁路", "rail"), ("海运", "sea"), ("空运", "air")):
+        for label, value in (("道路", "road"), ("铁路", "rail"), ("海运", "sea"), ("空运", "air"), ("ADR（欧洲道路）", "adr")):
             self._transport_mode_cb.addItem(label, value)
         mode_row.addWidget(self._transport_mode_cb)
         mode_row.addStretch()

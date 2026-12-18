@@ -208,3 +208,35 @@
   - JT617 隧道限制说明。
 - 工具菜单新增“JT/T 617 规则表”。
 - 规则表为查询与展示数据；正式分类/包装判定仍需结合 JT/T 617.1 及原文。
+
+
+## UN DGL 与 ADR 2025 Table A 重新解析
+
+上一轮提供的 `un_dgl_11cols.json` / `adr_table_a_13cols.json` 经检查存在列错位、名称与类别合并、字段截断等问题，因此未作为运输判定数据使用。
+
+本轮改为从原始 PDF 重新解析：
+
+- `03b_DGL.pdf` → `un_dgl_source.json`
+  - 2262 行、2262 个 UN；
+  - 11 列按原表结构拆分：UN、名称、类别/项别、次要危险性、包装类别、特殊规定、有限数量、包装规范、IBC、罐体、罐体特殊规定；
+  - 源 PDF 元数据为 2004 年，条目至 UN 3468；使用前应确认版本。
+- `adr-2025-dangerous-goods-road-english-vol-1.pdf` → `adr_table_a_2025.json`
+  - 2939 行、2347 个 UN；
+  - 左页 14 列 + 右页 9 列合并，保留同一 UN 的多个 PG/变体；
+  - 版本：ADR 2025（2025-01-01 起适用）。
+- 构建脚本：`scripts/build_dangerous_goods_tables.py`（PyMuPDF `find_tables`，不是 MinerU）。
+- 数据质量检查已加入：UN DGL 源表、ADR Table A。
+- 运输缺口报告已将两者与 GB 12268 做覆盖对照。
+
+
+## ADR 2025 Table A 西班牙语官方表翻译
+
+- 源文件：`tabla_a_adr_2025_boe.xls`（BOE España, ADR 2025）
+- 翻译脚本：`scripts/translate_adr_table_a.py`
+- 输出：
+  - `chemical_database/adr_table_a_2025_trilingual.json`：2939 行，包含 `name_es` / `name_en` / `name_zh` 及全部代码字段；
+  - `chemical_database/adr_table_a_2025_trilingual.xlsx`：英语、中文、三语名称对照三个 sheet。
+- 英文名称：按行序与 ADR 2025 英文卷 I Table A 对齐；中文名称：按 UN 从 GB 12268-2025 取中文名，全部 2939 行均有中文名称。
+- 西班牙语中的 `NO ESTA SOMETIDO AL ADR`、`TRANSPORTE PROHIBIDO` 等文字在英/中 sheet 中已翻译；编码、数量、罐体等代码字段保持原样。
+- 早期 `adr_table_a_13cols.json` 列错位，不再作为数据源。
+- ADR 已接入 `transport_modes/adr.json` 与运输方式“ADR（欧洲道路）”；transport_service 会在结果中输出 ADR 字段。

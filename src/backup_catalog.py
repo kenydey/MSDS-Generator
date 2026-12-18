@@ -260,6 +260,14 @@ def build_catalog(
               label="JT/T 617 规则表", relative_path="chemical_database/jtt617_rules_2018.json")
     _add_file(items, item_id="database.un_tdg", category="database",
               label="UN 危险货物表", relative_path="chemical_database/un_tdg_2013_zh.json")
+    _add_file(items, item_id="database.un_dgl_source", category="database",
+              label="UN DGL 源表", relative_path="chemical_database/un_dgl_source.json")
+    _add_file(items, item_id="database.adr_table", category="database",
+              label="ADR 2025 Table A", relative_path="chemical_database/adr_table_a_2025.json")
+    _add_file(items, item_id="database.adr_trilingual", category="database",
+              label="ADR 2025 Table A（西/英/中）", relative_path="chemical_database/adr_table_a_2025_trilingual.json")
+    _add_file(items, item_id="database.adr_trilingual_xlsx", category="database",
+              label="ADR 2025 Table A（西/英/中）Excel", relative_path="chemical_database/adr_table_a_2025_trilingual.xlsx")
     _add_dir(items, item_id="database.transport_modes", category="database",
              label="运输方式规则表", relative_path="chemical_database/transport_modes")
     _add_file(items, item_id="database.dataset_manifest", category="database",

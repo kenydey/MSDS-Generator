@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-18T10:13:31",
+  "generated_at": "2026-12-18T13:40:17",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -129,14 +129,48 @@
       "version": "2013 / Rev.17",
       "license": "用户提供；仅作历史对照，当前运输应以现行 GB 12268/GB 6944 为准"
     },
+    "un_dgl_source": {
+      "name": "un_dgl_source",
+      "path": "chemical_database/un_dgl_source.json",
+      "kind": "json",
+      "exists": true,
+      "size": 838814,
+      "sha256": "6af0f282b7b4421fda4fc82736186dc5d46db972d7563454270c5199304c2997",
+      "rows": 2262,
+      "source": "UN Model Regulations Part 3 Dangerous Goods List（用户提供 03b_DGL.pdf，PyMuPDF 表格解析）",
+      "version": "source PDF metadata 2004；条目至 UN 3468，使用前确认版本"
+    },
+    "adr_table_a_2025": {
+      "name": "adr_table_a_2025",
+      "path": "chemical_database/adr_table_a_2025.json",
+      "kind": "json",
+      "exists": true,
+      "size": 2542244,
+      "sha256": "ccd6c732302d8dd3a507039e88f081ebe2bec259b5a330851b92599e1609ed7d",
+      "rows": 2939,
+      "source": "ADR 2025 Table A: Dangerous Goods List（用户提供 adr-2025-dangerous-goods-road-english-vol-1.pdf，PyMuPDF 表格解析）",
+      "version": "ADR 2025（applicable as from 1 January 2025）"
+    },
+    "adr_table_a_2025_trilingual": {
+      "name": "adr_table_a_2025_trilingual",
+      "path": "chemical_database/adr_table_a_2025_trilingual.json",
+      "kind": "json",
+      "exists": true,
+      "size": 4875562,
+      "sha256": "f35d7da856bb44297fab86b9305c43020a80f96a50844637a515d8ac53a3b0db",
+      "rows": 2939,
+      "source": "BOE España ADR 2025 Table A（西班牙语官方 XLS）；英文名称来自 ADR 2025 English Vol. I PDF；中文名称参照 GB 12268-2025。",
+      "version": "ADR 2025"
+    },
     "transport_modes": {
       "name": "transport_modes",
       "path": "chemical_database/transport_modes",
       "kind": "dir",
       "exists": true,
-      "size": 2500384,
-      "sha256": "bb785431b952c9526e758f5b1d2d3836d065aecafd22c2cc143bf068ba945821",
+      "size": 5334808,
+      "sha256": "f2b4b1a2a75d0e2c931cc15615b5e9061594979a4108738457bb2debb09b85ab",
       "files": [
+        "chemical_database\\transport_modes\\adr.json",
         "chemical_database\\transport_modes\\air.json",
         "chemical_database\\transport_modes\\road.json"
       ],

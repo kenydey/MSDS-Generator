@@ -47,6 +47,8 @@ def build_report(write: bool = True) -> Dict[str, Any]:
     jt = _un_set(jt_rows)
     un_rows = _load_json(DB / "un_tdg_2013_zh.json").get("rows") or []
     un = _un_set(un_rows)
+    un_dgl_rows = _load_json(DB / "un_dgl_source.json").get("rows") or []
+    adr_rows = _load_json(DB / "adr_table_a_2025.json").get("rows") or []
 
     def coverage(name: str, rows: List[Dict[str, Any]], status: str) -> Dict[str, Any]:
         us = _un_set(rows)
@@ -59,7 +61,7 @@ def build_report(write: bool = True) -> Dict[str, Any]:
         }
 
     modes: Dict[str, Any] = {}
-    for mode in ("road", "rail", "sea", "air"):
+    for mode in ("road", "rail", "sea", "air", "adr"):
         path = DB / "transport_modes" / f"{mode}.json"
         data = _load_json(path)
         rows = data.get("rows") or []
@@ -78,6 +80,8 @@ def build_report(write: bool = True) -> Dict[str, Any]:
         "gb12268": {"rows": len(gb_rows), "unique_un": len(gb)},
         "jtt617_3": coverage("JT/T 617.3-2018", jt_rows, "partial"),
         "un_tdg_2013": coverage("UN 2013 Part 3", un_rows, "historical-reference"),
+        "un_dgl_source": coverage("UN Model Regulations DGL (source PDF)", un_dgl_rows, "partial/source-version"),
+        "adr_table_a_2025": coverage("ADR 2025 Table A", adr_rows, "complete/reference"),
         "modes": modes,
         "notes": [
             "JT/T 617.3-2018 为扫描件 MinerU 解析结果，需与 GB 12268-2025 核对；状态暂为 partial。",
@@ -106,9 +110,11 @@ def summary_text() -> str:
         f"基准：{report.get('reference')}（{report.get('gb12268', {}).get('unique_un', 0)} UN）",
         f"JT/T 617.3：{g.get('rows', 0)} 行 / {g.get('unique_un', 0)} UN，缺 {g.get('missing_vs_gb', 0)}，多 {g.get('extra_vs_gb', 0)}",
         f"UN 2013：{u.get('rows', 0)} 行 / {u.get('unique_un', 0)} UN，缺 {u.get('missing_vs_gb', 0)}",
+        f"UN DGL 原始 PDF：{report.get('un_dgl_source', {}).get('rows', 0)} 行 / {report.get('un_dgl_source', {}).get('unique_un', 0)} UN",
+        f"ADR 2025 Table A：{report.get('adr_table_a_2025', {}).get('rows', 0)} 行 / {report.get('adr_table_a_2025', {}).get('unique_un', 0)} UN",
         "运输方式：",
     ]
-    for mode in ("road", "rail", "sea", "air"):
+    for mode in ("road", "rail", "sea", "air", "adr"):
         m = modes.get(mode) or {}
         lines.append(
             f"- {mode}: {m.get('status', 'missing')} / {m.get('rows', 0)} 行 / {m.get('unique_un', 0)} UN"

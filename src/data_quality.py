@@ -133,7 +133,7 @@ def validate_transport_modes() -> Dict[str, Any]:
     """检查可选的外部运输方式规则表。缺少授权表不算错误。"""
     from src.transport_modal_data import load_mode_table
     counts: Dict[str, str] = {}
-    for mode in ("road", "rail", "sea", "air"):
+    for mode in ("road", "rail", "sea", "air", "adr"):
         table = load_mode_table(mode)
         counts[mode] = f"{table.get('status')}/{len(table.get('rows') or [])} rows"
     return {
@@ -339,6 +339,66 @@ def validate_jtt617_rules() -> Dict[str, Any]:
     return {"source": "jtt617_rules_2018.json", "rows": len(parts), "issues": issues, "ok": not issues}
 
 
+def validate_un_dgl_source() -> Dict[str, Any]:
+    import json
+    path = DB / "un_dgl_source.json"
+    if not path.exists():
+        return {"source": "un_dgl_source.json", "rows": 0, "issues": ["缺少 UN DGL 源表"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "un_dgl_source.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rows = data.get("rows") or []
+    issues: List[str] = []
+    if not rows:
+        issues.append("rows 为空")
+    missing_class = [r for r in rows if isinstance(r, dict) and not r.get("class_div")]
+    # 原表 UN 0190（爆炸性物质样品）类别栏为空；保留原样，不伪造。
+    unexpected = [r for r in missing_class if str(r.get("un") or "") != "0190"]
+    if unexpected:
+        issues.append(f"存在缺少 class_div 的行：{len(unexpected)}")
+    return {"source": "un_dgl_source.json", "rows": len(rows), "issues": issues, "ok": not issues,
+            "known_blank_class": [str(r.get("un") or "") for r in missing_class]}
+
+
+def validate_adr_table() -> Dict[str, Any]:
+    import json
+    path = DB / "adr_table_a_2025.json"
+    if not path.exists():
+        return {"source": "adr_table_a_2025.json", "rows": 0, "issues": ["缺少 ADR Table A"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "adr_table_a_2025.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rows = data.get("rows") or []
+    issues: List[str] = []
+    if not rows:
+        issues.append("rows 为空")
+    if any(not r.get("class") for r in rows if isinstance(r, dict)):
+        issues.append("存在缺少 class 的行")
+    return {"source": "adr_table_a_2025.json", "rows": len(rows), "issues": issues, "ok": not issues}
+
+
+def validate_adr_trilingual() -> Dict[str, Any]:
+    import json
+    path = DB / "adr_table_a_2025_trilingual.json"
+    if not path.exists():
+        return {"source": "adr_table_a_2025_trilingual.json", "rows": 0, "issues": ["缺少三语 ADR 表"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "adr_table_a_2025_trilingual.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rows = data.get("rows") or []
+    issues: List[str] = []
+    if not rows:
+        issues.append("rows 为空")
+    if any(not r.get("name_zh") for r in rows if isinstance(r, dict)):
+        issues.append("存在缺少中文名称的行")
+    if any(not r.get("name_en") for r in rows if isinstance(r, dict)):
+        issues.append("存在缺少英文名称的行")
+    return {"source": "adr_table_a_2025_trilingual.json", "rows": len(rows), "issues": issues, "ok": not issues}
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
@@ -356,6 +416,9 @@ def summary() -> Dict[str, Any]:
         "osha_sqlite": validate_osha_sqlite(),
         "dataset_manifest": validate_dataset_manifest(),
         "jtt617_rules": validate_jtt617_rules(),
+        "un_dgl_source": validate_un_dgl_source(),
+        "adr_table": validate_adr_table(),
+        "adr_trilingual": validate_adr_trilingual(),
     }
     return {
         "checks": checks,
@@ -383,6 +446,9 @@ def summary_text() -> str:
     lines.append(f"- OSHA Annotated PELs：{c.get('osha_sqlite', {}).get('rows', 0)} 行 / {c.get('osha_sqlite', {}).get('limits', 0)} 限值")
     lines.append(f"- 数据版本清单：{c.get('dataset_manifest', {}).get('count', 0)} 个数据集")
     lines.append(f"- JT/T 617 规则表：{c.get('jtt617_rules', {}).get('rows', 0)} 个分册")
+    lines.append(f"- UN DGL 源表：{c.get('un_dgl_source', {}).get('rows', 0)} 行")
+    lines.append(f"- ADR 2025 Table A：{c.get('adr_table', {}).get('rows', 0)} 行")
+    lines.append(f"- ADR 2025 三语表：{c.get('adr_trilingual', {}).get('rows', 0)} 行")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)

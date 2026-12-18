@@ -1,6 +1,6 @@
 {
   "schema": "msds-transport-gap-report",
-  "generated_at": "2026-12-18T10:13:30",
+  "generated_at": "2026-12-18T13:40:16",
   "reference": "GB 12268-2025 (current runtime basis)",
   "gb12268": {
     "rows": 2861,
@@ -92,6 +92,77 @@
       "1169"
     ]
   },
+  "un_dgl_source": {
+    "name": "UN Model Regulations DGL (source PDF)",
+    "status": "partial/source-version",
+    "rows": 2262,
+    "unique_un": 2262,
+    "missing_vs_gb": 104,
+    "extra_vs_gb": 19,
+    "missing_sample": [
+      "0505",
+      "0506",
+      "0507",
+      "0508",
+      "0509",
+      "0510",
+      "0511",
+      "0512",
+      "0513",
+      "0514",
+      "3206",
+      "3208",
+      "3412",
+      "3463",
+      "3469",
+      "3470",
+      "3471",
+      "3472",
+      "3473",
+      "3474",
+      "3475",
+      "3476",
+      "3477",
+      "3478",
+      "3479",
+      "3480",
+      "3481",
+      "3482",
+      "3483",
+      "3484"
+    ],
+    "extra_sample": [
+      "1014",
+      "1015",
+      "1169",
+      "1366",
+      "1370",
+      "1979",
+      "1980",
+      "1981",
+      "2005",
+      "2445",
+      "2600",
+      "2662",
+      "3051",
+      "3052",
+      "3053",
+      "3076",
+      "3433",
+      "3435",
+      "3461"
+    ]
+  },
+  "adr_table_a_2025": {
+    "name": "ADR 2025 Table A",
+    "status": "complete/reference",
+    "rows": 2939,
+    "unique_un": 2347,
+    "missing_vs_gb": 0,
+    "extra_vs_gb": 0,
+    "missing_sample": [],
+    "extra_sample": []
+  },
   "modes": {
     "road": {
       "file_exists": true,
@@ -124,6 +195,14 @@
       "version": "66 (2025 addendum)",
       "rows": 11,
       "unique_un": 5
+    },
+    "adr": {
+      "file_exists": true,
+      "status": "complete",
+      "authority": "ADR 2025",
+      "version": "2025",
+      "rows": 2939,
+      "unique_un": 2347
     }
   },
   "notes": [

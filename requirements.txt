@@ -37,6 +37,7 @@ img2table>=1.4.0
 # 数据处理依赖
 pandas>=2.0.0
 openpyxl>=3.1.0
+xlrd>=2.0.1
 numpy>=1.24.0
 
 # GHS MSDS PDF 生成依赖（黄金四角：PubChem 由 pubchem_mcp_client 直连 PUG API）
