@@ -390,3 +390,15 @@
   - Class 5.2 UN 查询入口；
   - Class 6.2 UN 3549 医疗废物入口。
 - 注：Class 1 试验系列的具体判据、Class 8 完整流程图/架桥细项仍需对应 UN Manual/完整流程图数据；当前提供高层流程和可审计输入。
+
+
+## ADR 2025 Class 9 杂项与 M 因子自动汇总
+
+- `adr_2025_class9_entries.json`：
+  - 从 2.2.9.3 提取 M1–M11 共 11 组、43 个 UN 条目引用；
+  - 服务 `src/adr_class9.py`：`groups()`、`lookup_group()`、`lookup_un()`、`classify_misc_group()`。
+- `src/adr_aquatic.py` 新增 `mixture_from_ingredients()`：
+  - 根据成分的 Acute 1 / Chronic 1 / Chronic 2、LC50/NOEC、快速降解性和浓度；
+  - 自动查 M 因子并汇总 Acute 1 / Chronic 1 / Chronic 2；
+  - 再调用 `mixture_category()` 得到混合物分类。
+- 规则数据现为 66 条；新增 Class 9 M1–M11 组入口。

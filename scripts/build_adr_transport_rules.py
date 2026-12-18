@@ -369,6 +369,12 @@ add("ADR-2025-2.2.9-mixture", "9",
     inputs=["aquatic_acute_sum", "aquatic_chronic_sum"],
     requires=["aquatic_acute_sum", "aquatic_chronic_sum"])
 
+# Class 9 miscellaneous M1-M11 group entry.
+add("ADR-2025-2.2.9-misc", "9", leaf("class9_group", "exists"),
+    pg="III", status="provisional", source="ADR 2025 2.2.9.3",
+    basis="Class 9 杂项组 M1-M11", inputs=["class9_group"],
+    requires=["class9_group"], assumptions=["具体 UN 仍需按 Table A 和 2.2.9.3 匹配"])
+
 # Class 1 test series gate.
 add("ADR-2025-2.2.1-test-series", "1", leaf("explosive_test_series", "exists"),
     status="not_determinable", source="ADR 2025 2.2.1.1.3",

@@ -581,6 +581,21 @@ def validate_adr_class1_series() -> Dict[str, Any]:
             "issues": [] if len(rows) >= 8 else ["试验系列不足 8 个"], "ok": len(rows) >= 8}
 
 
+def validate_adr_class9_entries() -> Dict[str, Any]:
+    import json
+    path = DB / "adr_2025_class9_entries.json"
+    if not path.exists():
+        return {"source": "adr_2025_class9_entries.json", "rows": 0, "issues": ["缺少 Class 9 杂项条目"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "adr_2025_class9_entries.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rows = data.get("groups") or []
+    return {"source": "adr_2025_class9_entries.json", "rows": len(rows),
+            "un": sum(len(r.get("un_numbers") or []) for r in rows),
+            "issues": [] if rows else ["无 M 组"], "ok": bool(rows)}
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
@@ -612,6 +627,7 @@ def summary() -> Dict[str, Any]:
         "adr_radionuclides": validate_adr_radionuclides(),
         "adr_aquatic": validate_adr_aquatic(),
         "adr_class1_series": validate_adr_class1_series(),
+        "adr_class9_entries": validate_adr_class9_entries(),
     }
     return {
         "checks": checks,
@@ -653,6 +669,7 @@ def summary_text() -> str:
     lines.append(f"- ADR 2025 具体核素表：{c.get('adr_radionuclides', {}).get('rows', 0)} 条")
     lines.append(f"- ADR 2025 Class 9 M 因子：{c.get('adr_aquatic', {}).get('rows', 0)} 个区间")
     lines.append(f"- ADR 2025 Class 1 试验系列：{c.get('adr_class1_series', {}).get('rows', 0)} 个")
+    lines.append(f"- ADR 2025 Class 9 杂项条目：{c.get('adr_class9_entries', {}).get('rows', 0)} 组 / UN {c.get('adr_class9_entries', {}).get('un', 0)}")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)

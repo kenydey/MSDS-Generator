@@ -1,0 +1,138 @@
+{
+  "source": "ADR 2025 2.2.9.3 List of entries",
+  "version": "ADR 2025",
+  "note": "M6/M7 为水生环境条目；M1–M11 的条文原文与 UN 号列表保留供后续规则细化。",
+  "groups": [
+    {
+      "group": "M1",
+      "description": "Substances which, on inhalation as fine dust, may endanger health",
+      "un_numbers": [
+        "2212",
+        "2590"
+      ],
+      "raw": "2212 ASBESTOS, AMPHIBOLE (amosite, tremolite, actinolite, anthophyllite, crocidolite) 2590 ASBESTOS, CHRYSOTILE Substances and articles which, in the event of fire, may form dioxins",
+      "source_paragraph": "2.2.9.3"
+    },
+    {
+      "group": "M2",
+      "description": "Substances and articles which, in the event of fire, may form dioxins",
+      "un_numbers": [
+        "2315",
+        "3432",
+        "3151",
+        "3152"
+      ],
+      "raw": "2315 POLYCHLORINATED BIPHENYLS, LIQUID 3432 POLYCHLORINATED BIPHENYLS, SOLID 3151 POLYHALOGENATED BIPHENYLS, LIQUID or 3151 HALOGENATED MONOMETHYLDIPHENYLMETHANES, LIQUID or 3151 POLYHALOGENATED TERPHENYLS, LIQUID 3152 POLYHALOGENATED BIPHENYLS, SOLID or 3152 HALOGENATED MONOMETHYLDIPHENYLMETHANES, SOLID or 3152 POLYHALOGENATED TERPHENYLS, SOLID Substances evolving flammable vapour",
+      "source_paragraph": "2.2.9.3"
+    },
+    {
+      "group": "M3",
+      "description": "Substances evolving flammable vapour",
+      "un_numbers": [
+        "2211",
+        "3314"
+      ],
+      "raw": "2211 POLYMERIC BEADS, EXPANDABLE, evolving flammable vapour 3314 PLASTICS MOULDING COMPOUND in dough, sheet or extruded rope form evolving flammable vapour Lithium batteries and sodium ion batteries",
+      "source_paragraph": "2.2.9.3"
+    },
+    {
+      "group": "M4",
+      "description": "Lithium batteries and sodium ion batteries",
+      "un_numbers": [
+        "3090",
+        "3091",
+        "3480",
+        "3481",
+        "3536",
+        "3551",
+        "3552"
+      ],
+      "raw": "3090 LITHIUM METAL BATTERIES (including lithium alloy batteries) 3091 LITHIUM METAL BATTERIES CONTAINED IN EQUIPMENT (including lithium alloy batteries) or 3091 LITHIUM METAL BATTERIES PACKED WITH EQUIPMENT (including lithium alloy batteries) 3480 LITHIUM ION BATTERIES (including lithium ion polymer batteries) 3481 LITHIUM ION BATTERIES CONTAINED IN EQUIPMENT (including lithium ion polymer batteries) or 3481 LITHIUM ION BATTERIES PACKED WITH EQUIPMENT (including lithium ion polymer batteries) 3536 LITHIUM BATTERIES INSTALLED IN CARGO TRANSPORT UNIT lithium ion batteries or lithium metal batteries 3551 SODIUM ION BATTERIES with organic electrolyte 3552 SODIUM ION BATTERIES CONTAINED IN EQUIPMENT or SODIUM ION BATTERIES PACKED WITH EQUIPMENT, with organic electrolyte Live-saving appliances",
+      "source_paragraph": "2.2.9.3"
+    },
+    {
+      "group": "M5",
+      "description": "Life-saving appliances",
+      "un_numbers": [
+        "2990",
+        "3072",
+        "3268",
+        "3559"
+      ],
+      "raw": "2990 LIFE-SAVING APPLIANCES, SELF-INFLATING 3072 LIFE-SAVING APPLIANCES NOT SELF-INFLATING containing dangerous goods as equipment 3268 SAFETY DEVICES, electrically initiated 3559 FIRE SUPPRESSANT DISPERSING DEVICES Environmentally hazardous substances pollutant to the aquatic environment, liquid",
+      "source_paragraph": "2.2.9.3"
+    },
+    {
+      "group": "M6",
+      "description": "Environmentally hazardous substances, liquid",
+      "un_numbers": [
+        "3082"
+      ],
+      "raw": "3082 ENVIRONMENTALLY HAZARDOUS SUBSTANCE, LIQUID, N.O.S. pollutant to the aquatic environment, solid",
+      "source_paragraph": "2.2.9.3"
+    },
+    {
+      "group": "M7",
+      "description": "Environmentally hazardous substances, solid",
+      "un_numbers": [
+        "3077"
+      ],
+      "raw": "3077 ENVIRONMENTALLY HAZARDOUS SUBSTANCE, SOLID, N.O.S. genetically modified micro- organisms and organisms",
+      "source_paragraph": "2.2.9.3"
+    },
+    {
+      "group": "M8",
+      "description": "Genetically modified micro-organisms and organisms",
+      "un_numbers": [
+        "3245"
+      ],
+      "raw": "3245 GENETICALLY MODIFIED MICROORGANISMS or 3245 GENETICALLY MODIFIED ORGANISMS liquid",
+      "source_paragraph": "2.2.9.3"
+    },
+    {
+      "group": "M9",
+      "description": "Elevated temperature liquid",
+      "un_numbers": [
+        "3257"
+      ],
+      "raw": "3257 ELEVATED TEMPERATURE LIQUID, N.O.S., at or above 100 °C and below its flash-point (including molten metal, molten salts, etc.) Elevated temperature substances solid",
+      "source_paragraph": "2.2.9.3"
+    },
+    {
+      "group": "M10",
+      "description": "Elevated temperature solid",
+      "un_numbers": [
+        "3258"
+      ],
+      "raw": "3258 ELEVATED TEMPERATURE SOLID, N.O.S., at or above 240 °C (cont'd on next page) List of entries (cont'd) Other substances and articles presenting a danger during carriage, but not meeting the definitions of another class",
+      "source_paragraph": "2.2.9.3"
+    },
+    {
+      "group": "M11",
+      "description": "Other substances and articles presenting a danger during carriage",
+      "un_numbers": [
+        "1841",
+        "1931",
+        "1941",
+        "1990",
+        "2071",
+        "2969",
+        "3166",
+        "3171",
+        "3316",
+        "3359",
+        "3363",
+        "3499",
+        "3508",
+        "3509",
+        "3530",
+        "3556",
+        "3557",
+        "3558",
+        "3548"
+      ],
+      "raw": "Only substances and articles listed in Table A of Chapter 3.2 are subject to the provisions for Class 9 under this classification code, as follows: 1841 ACETALDEHYDE AMMONIA 1931 ZINC DITHIONITE (ZINC HYDROSULPHITE) 1941 DIBROMODIFLUOROMETHANE 1990 BENZALDEHYDE 2071 AMMONIUM NITRATE BASED FERTILIZER 2969 CASTOR BEANS, or 2969 CASTOR MEAL, or 2969 CASTOR POMACE, or 2969 CASTOR FLAKE 3166 VEHICLE, FLAMMABLE GAS POWERED or 3166 VEHICLE, FLAMMABLE LIQUID POWERED or 3166 VEHICLE, FUEL CELL, FLAMMABLE GAS POWERED or 3166 VEHICLE, FUEL CELL, FLAMMABLE LIQUID POWERED 3171 BATTERY POWERED VEHICLE or 3171 BATTERY POWERED EQUIPMENT 3316 CHEMICAL KIT, or 3316 FIRST AID KIT 3359 FUMIGATED CARGO TRANSPORT UNIT 3363 DANGEROUS GOODS IN ARTICLES or 3363 DANGEROUS GOODS IN MACHINERY or 3363 DANGEROUS GOODS IN APPARATUS 3499 CAPACITOR, ELECTRIC DOUBLE LAYER (with an energy storage capacity greater than 0.3Wh) 3508 CAPACITOR, ASYMMETRIC (with an energy storage capacity greater than 0.3Wh) 3509 PACKAGINGS, DISCARDED, EMPTY, UNCLEANED 3530 ENGINE, INTERNAL COMBUSTION or 3530 MACHINERY, INTERNAL COMBUSTION 3556 VEHICLE, LITHIUM ION BATTERY POWERED 3557 VEHICLE, LITHIUM METAL BATTERY POWERED 3558 VEHICLE, SODIUM ION BATTERY POWERED 3548 ARTICLES CONTAINING MISCELLANEOUS DANGEROUS GOODS N.O.S. CHAPTER 2.3 TEST METHODS",
+      "source_paragraph": "2.2.9.3"
+    }
+  ]
+}

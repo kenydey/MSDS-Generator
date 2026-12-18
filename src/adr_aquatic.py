@@ -58,6 +58,51 @@ def mixture_category(acute_sum: Optional[float], chronic1_sum: Optional[float],
     return ""
 
 
+def mixture_from_ingredients(ingredients: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """按成分分类、浓度和 M 因子自动汇总 Class 9 水生环境混合物。
+
+    ingredients 字段：acute_category(Acute 1)、chronic_category(Chronic 1/2)、
+    lc50、noec、rapidly_degradable、concentration（%）。
+    """
+    acute1_sum = 0.0
+    chronic1_sum = 0.0
+    chronic2_sum = 0.0
+    used = []
+    for item in ingredients or []:
+        if not isinstance(item, dict):
+            continue
+        try:
+            conc = float(str(item.get("concentration", 0)).replace("%", ""))
+        except (TypeError, ValueError):
+            continue
+        if conc <= 0:
+            continue
+        ac = str(item.get("acute_category") or "")
+        cc = str(item.get("chronic_category") or "")
+        lc50 = item.get("lc50")
+        noec = item.get("noec")
+        rd = bool(item.get("rapidly_degradable"))
+        if ac == "Acute 1":
+            m = m_factor_acute(float(lc50)) if lc50 is not None else 1
+            acute1_sum += conc * (m or 1)
+            used.append({"acute_category": ac, "concentration": conc, "m": m or 1})
+        if cc == "Chronic 1":
+            m = m_factor_chronic(float(noec), rd) if noec is not None else 1
+            chronic1_sum += conc * (m or 1)
+            used.append({"chronic_category": cc, "concentration": conc, "m": m or 1})
+        elif cc == "Chronic 2":
+            chronic2_sum += conc
+            used.append({"chronic_category": cc, "concentration": conc, "m": 1})
+    category = mixture_category(acute1_sum, chronic1_sum, chronic2_sum, 1.0)
+    return {
+        "acute1_sum": acute1_sum,
+        "chronic1_sum": chronic1_sum,
+        "chronic2_sum": chronic2_sum,
+        "category": category,
+        "ingredients": used,
+    }
+
+
 def summary_text() -> str:
     return "\n".join([
         "ADR 2025 Class 9 M 因子表",
@@ -66,4 +111,4 @@ def summary_text() -> str:
     ])
 
 
-__all__ = ["m_factor_acute", "m_factor_chronic", "mixture_category", "summary_text"]
+__all__ = ["m_factor_acute", "m_factor_chronic", "mixture_category", "mixture_from_ingredients", "summary_text"]

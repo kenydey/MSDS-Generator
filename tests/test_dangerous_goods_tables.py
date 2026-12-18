@@ -189,6 +189,16 @@ def test_adr_radionuclide_aquatic_and_peroxide_selector():
     assert class8_bridging("dilution", "I", diluent_not_class8=True,
                            diluent_not_affect_pg=True)["pg"] == "I"
     assert class8_bridging("dilution", "I")["status"] == "not_determinable"
+    from src.adr_aquatic import mixture_from_ingredients
+    mix = mixture_from_ingredients([
+        {"acute_category": "Acute 1", "lc50": 0.05, "concentration": 5},
+        {"chronic_category": "Chronic 1", "noec": 0.005, "rapidly_degradable": True,
+         "concentration": 10},
+    ])
+    assert mix["acute1_sum"] == 50 and mix["category"] == "Acute 1"
+    from src.adr_class9 import classify_misc_group, lookup_un
+    assert classify_misc_group("lithium ion batteries") == "M4"
+    assert lookup_un("3082")
 
 
 def test_adr_class1_test_series_workflow():

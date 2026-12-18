@@ -1805,6 +1805,32 @@
       ]
     },
     {
+      "rule_id": "ADR-2025-2.2.9-misc",
+      "hazard_class": "9",
+      "when": {
+        "field": "class9_group",
+        "op": "exists"
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "III",
+        "un": "",
+        "psn": ""
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.9.3",
+      "basis": "Class 9 杂项组 M1-M11",
+      "inputs": [
+        "class9_group"
+      ],
+      "assumptions": [
+        "具体 UN 仍需按 Table A 和 2.2.9.3 匹配"
+      ],
+      "requires": [
+        "class9_group"
+      ]
+    },
+    {
       "rule_id": "ADR-2025-2.2.1-test-series",
       "hazard_class": "1",
       "when": {

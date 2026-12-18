@@ -288,6 +288,8 @@ def build_catalog(
               label="ADR 2025 Class 9 M 因子表", relative_path="chemical_database/adr_2025_aquatic_m_factors.json")
     _add_file(items, item_id="database.adr_class1_series", category="database",
               label="ADR 2025 Class 1 试验系列", relative_path="chemical_database/adr_2025_class1_test_series.json")
+    _add_file(items, item_id="database.adr_class9_entries", category="database",
+              label="ADR 2025 Class 9 杂项条目", relative_path="chemical_database/adr_2025_class9_entries.json")
     _add_dir(items, item_id="database.transport_modes", category="database",
              label="运输方式规则表", relative_path="chemical_database/transport_modes")
     _add_file(items, item_id="database.dataset_manifest", category="database",

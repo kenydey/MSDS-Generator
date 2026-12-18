@@ -129,6 +129,7 @@ def _rule_inputs(
         "aquatic_mixture_category": aquatic_calc or props.get("aquatic_mixture_category"),
         "vapor_saturated_concentration_ppmv": props.get("vapor_saturated_concentration_ppmv"),
         "explosive_test_series": props.get("explosive_test_series"),
+        "class9_group": props.get("class9_group"),
         "explosive_classification_code": props.get("explosive_classification_code"),
         "explosive_division": props.get("explosive_division"),
         "aquatic_acute": any(h.hazard_key == "aquatic_acute" for h in assessment.hazards),

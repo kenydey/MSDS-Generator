@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-18T23:32:32",
+  "generated_at": "2026-12-18T23:40:23",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -189,8 +189,8 @@
       "path": "chemical_database/adr_2025_transport_rules.json",
       "kind": "json",
       "exists": true,
-      "size": 49673,
-      "sha256": "16ae987c90d924695434552b63cc8e947d03d73a5fa1496efc460fa11ac9169a",
+      "size": 50271,
+      "sha256": "827264e95bd94c18890ebdd06716baa6618512c4036d06ce88d68747e1ee77fd",
       "rows": 0,
       "source": "ADR 2025 Part 2 2.2.1–2.2.9",
       "version": "ADR 2025"
@@ -271,6 +271,17 @@
       "rows": 0,
       "source": "UN Manual of Tests and Criteria, Part I, 10.3/10.4 (high-level series roles)",
       "version": "UN Manual Rev.8 / ADR 2025 reference"
+    },
+    "adr_2025_class9_entries": {
+      "name": "adr_2025_class9_entries",
+      "path": "chemical_database/adr_2025_class9_entries.json",
+      "kind": "json",
+      "exists": true,
+      "size": 6943,
+      "sha256": "027db5af2f0b1d99a46cd762f6c02e511f669a360d8d3185bb435d35ec747197",
+      "rows": 0,
+      "source": "ADR 2025 2.2.9.3 List of entries",
+      "version": "ADR 2025"
     },
     "transport_modes": {
       "name": "transport_modes",
