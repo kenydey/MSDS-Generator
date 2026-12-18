@@ -212,3 +212,14 @@ def test_adr_class1_test_series_workflow():
     assert r["status"] == "matched" and r["division"] == "1.4S"
     assert classify_from_tests({"series5_division_1_5": True})["division"] == "1.5"
     assert classify_from_tests({"series7_division_1_6": True})["division"] == "1.6"
+
+
+def test_un_manual_class1_manual_data():
+    from src.un_manual_class1 import paragraph, test_types, test_type, criteria_for, figures
+    assert len(test_types()) >= 50
+    assert test_type("1(a)")["name"] == "UN gap test"
+    assert test_type("1(c)(ii)")["name"] == "Internal ignition test"
+    assert criteria_for("1(a)")
+    assert paragraph("11.1.1") and "three types of test" in paragraph("11.1.1")["text"]
+    assert any(f["figure"] == "10.2" for f in figures())
+    assert len(test_types("8")) >= 5

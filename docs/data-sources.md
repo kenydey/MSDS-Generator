@@ -402,3 +402,19 @@
   - 自动查 M 因子并汇总 Acute 1 / Chronic 1 / Chronic 2；
   - 再调用 `mixture_category()` 得到混合物分类。
 - 规则数据现为 66 条；新增 Class 9 M1–M11 组入口。
+
+
+## UN Manual of Tests and Criteria Rev.8 — Class 1
+
+- 来源：`ST_SG_AC.10_11_Rev.8e_WEB.pdf`，Part I 第 24–231 页。
+- 构建脚本：`scripts/build_un_manual_class1.py`
+- 数据：`chemical_database/un_manual_class1.json`
+- 内容：
+  - 208 页清洗文本；
+  - 1039 个按章节号切分段落；
+  - 53 个试验类型（series 1–8）；
+  - Figure 10.1–10.8 页面索引；
+  - 每个试验类型保留试验代码、名称、章节号、页码、Test criteria 段落。
+- 查询服务：`src/un_manual_class1.py`
+  - `test_types()`、`test_type("1(a)")`、`criteria_for("1(a)")`、`paragraph("11.1.1")`、`figures()`。
+- 说明：这是 UN Manual 原文/判据索引；Class 1 最终项别/配装组仍需按试验结果和主管机关批准。

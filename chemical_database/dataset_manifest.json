@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-18T23:40:23",
+  "generated_at": "2026-12-18T23:51:40",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -282,6 +282,17 @@
       "rows": 0,
       "source": "ADR 2025 2.2.9.3 List of entries",
       "version": "ADR 2025"
+    },
+    "un_manual_class1": {
+      "name": "un_manual_class1",
+      "path": "chemical_database/un_manual_class1.json",
+      "kind": "json",
+      "exists": true,
+      "size": 795033,
+      "sha256": "aee389fd76cd41628c25fab10a454b8504465d9fb165dce003b4e6c97c3176d9",
+      "rows": 0,
+      "source": "UN Manual of Tests and Criteria Rev.8 (2023), Part I, Class 1",
+      "version": "Rev.8"
     },
     "transport_modes": {
       "name": "transport_modes",

@@ -596,6 +596,22 @@ def validate_adr_class9_entries() -> Dict[str, Any]:
             "issues": [] if rows else ["无 M 组"], "ok": bool(rows)}
 
 
+def validate_un_manual_class1() -> Dict[str, Any]:
+    import json
+    path = DB / "un_manual_class1.json"
+    if not path.exists():
+        return {"source": "un_manual_class1.json", "rows": 0, "issues": ["缺少 UN Manual Class 1 数据"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "un_manual_class1.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    tests = data.get("test_types") or []
+    series = {str(t.get("test_series")) for t in tests if isinstance(t, dict)}
+    missing = [str(i) for i in range(1, 9) if str(i) not in series]
+    return {"source": "un_manual_class1.json", "rows": len(tests),
+            "series": len(series), "issues": [f"缺少系列 {i}" for i in missing], "ok": not missing}
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
@@ -628,6 +644,7 @@ def summary() -> Dict[str, Any]:
         "adr_aquatic": validate_adr_aquatic(),
         "adr_class1_series": validate_adr_class1_series(),
         "adr_class9_entries": validate_adr_class9_entries(),
+        "un_manual_class1": validate_un_manual_class1(),
     }
     return {
         "checks": checks,
@@ -670,6 +687,7 @@ def summary_text() -> str:
     lines.append(f"- ADR 2025 Class 9 M 因子：{c.get('adr_aquatic', {}).get('rows', 0)} 个区间")
     lines.append(f"- ADR 2025 Class 1 试验系列：{c.get('adr_class1_series', {}).get('rows', 0)} 个")
     lines.append(f"- ADR 2025 Class 9 杂项条目：{c.get('adr_class9_entries', {}).get('rows', 0)} 组 / UN {c.get('adr_class9_entries', {}).get('un', 0)}")
+    lines.append(f"- UN Manual Class 1：{c.get('un_manual_class1', {}).get('rows', 0)} 个试验类型 / {c.get('un_manual_class1', {}).get('series', 0)} 个系列")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)
