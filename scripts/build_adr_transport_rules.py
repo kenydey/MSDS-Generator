@@ -337,6 +337,13 @@ add("ADR-2025-2.2.62-catB", "6.2", leaf("infectious_category", "eq", "B"),
     status="not_determinable", source="ADR 2025 2.2.62.1.4.2",
     basis="Category B", inputs=["infectious_category"], requires=["infectious_category"])
 
+add("ADR-2025-2.2.62-3549", "6.2", leaf("infectious_medical_waste", "truthy"),
+    un="UN 3549", psn="MEDICAL WASTE, CATEGORY A, AFFECTING HUMANS, solid or animal only",
+    status="not_determinable", source="ADR 2025 2.2.62.1.4",
+    basis="Category A 医疗废物", inputs=["infectious_medical_waste"],
+    requires=["infectious_medical_waste"],
+    assumptions=["UN 3549 的固/液和 human/animal 子条目仍需按 ADR 2.2.62 确认"])
+
 # Class 7 activity/package/transport-index fields.
 add("ADR-2025-2.2.7-radionuclide", "7", leaf("radionuclide", "exists"),
     status="not_determinable", source="ADR 2025 2.2.7.2.2.1",

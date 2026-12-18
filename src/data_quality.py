@@ -538,6 +538,49 @@ def validate_adr_radioactive() -> Dict[str, Any]:
             "issues": [] if len(rows) >= 3 else ["A1/A2 通用类别不足"], "ok": len(rows) >= 3}
 
 
+def validate_adr_radionuclides() -> Dict[str, Any]:
+    import json
+    path = DB / "adr_2025_radionuclides.json"
+    if not path.exists():
+        return {"source": "adr_2025_radionuclides.json", "rows": 0, "issues": ["缺少具体核素表"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "adr_2025_radionuclides.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rows = data.get("rows") or []
+    issues = [] if any(str(r.get("radionuclide") or "").startswith("Co-60") for r in rows) else ["缺少 Co-60"]
+    return {"source": "adr_2025_radionuclides.json", "rows": len(rows), "issues": issues, "ok": not issues}
+
+
+def validate_adr_aquatic() -> Dict[str, Any]:
+    import json
+    path = DB / "adr_2025_aquatic_m_factors.json"
+    if not path.exists():
+        return {"source": "adr_2025_aquatic_m_factors.json", "rows": 0, "issues": ["缺少 M 因子表"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "adr_2025_aquatic_m_factors.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    acute = data.get("acute") or []
+    chronic = data.get("chronic") or []
+    return {"source": "adr_2025_aquatic_m_factors.json", "rows": len(acute) + len(chronic),
+            "issues": [] if acute and chronic else ["M 因子表为空"], "ok": bool(acute and chronic)}
+
+
+def validate_adr_class1_series() -> Dict[str, Any]:
+    import json
+    path = DB / "adr_2025_class1_test_series.json"
+    if not path.exists():
+        return {"source": "adr_2025_class1_test_series.json", "rows": 0, "issues": ["缺少 Class 1 试验系列数据"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "adr_2025_class1_test_series.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rows = data.get("series") or []
+    return {"source": "adr_2025_class1_test_series.json", "rows": len(rows),
+            "issues": [] if len(rows) >= 8 else ["试验系列不足 8 个"], "ok": len(rows) >= 8}
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
@@ -566,6 +609,9 @@ def summary() -> Dict[str, Any]:
         "adr_peroxides": validate_adr_peroxides(),
         "adr_class1_codes": validate_adr_class1_codes(),
         "adr_radioactive": validate_adr_radioactive(),
+        "adr_radionuclides": validate_adr_radionuclides(),
+        "adr_aquatic": validate_adr_aquatic(),
+        "adr_class1_series": validate_adr_class1_series(),
     }
     return {
         "checks": checks,
@@ -604,6 +650,9 @@ def summary_text() -> str:
     lines.append(f"- ADR 2025 有机过氧化物：{c.get('adr_peroxides', {}).get('rows', 0)} 条 / UN {c.get('adr_peroxides', {}).get('un', 0)}")
     lines.append(f"- ADR 2025 Class 1 分类代码：{c.get('adr_class1_codes', {}).get('rows', 0)} 条")
     lines.append(f"- ADR 2025 Class 7 A1/A2：{c.get('adr_radioactive', {}).get('rows', 0)} 类")
+    lines.append(f"- ADR 2025 具体核素表：{c.get('adr_radionuclides', {}).get('rows', 0)} 条")
+    lines.append(f"- ADR 2025 Class 9 M 因子：{c.get('adr_aquatic', {}).get('rows', 0)} 个区间")
+    lines.append(f"- ADR 2025 Class 1 试验系列：{c.get('adr_class1_series', {}).get('rows', 0)} 个")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)

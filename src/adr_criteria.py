@@ -141,6 +141,32 @@ def class8_mixture_pg(ingredients: List[Dict[str, Any]]) -> str:
     return ""
 
 
+def class8_bridging(method: str, tested_pg: str, **kwargs: Any) -> Dict[str, Any]:
+    """ADR 2.2.8.1.6.2 的架桥原则高层校验。
+
+    返回 supported/not_determinable；不满足条件时不会猜测 PG。
+    """
+    method = str(method or "").strip().lower()
+    pg = str(tested_pg or "").strip().upper()
+    if method in ("dilution", "稀释"):
+        if kwargs.get("diluent_not_class8") and kwargs.get("diluent_not_affect_pg"):
+            return {"status": "supported", "pg": pg, "basis": "稀释：稀释剂不属 Class 8 且不影响 PG"}
+    elif method in ("batching", "批次"):
+        if kwargs.get("same_manufacturer"):
+            return {"status": "supported", "pg": pg, "basis": "批次：同一制造商/控制条件"}
+    elif method in ("concentration_pg1", "浓缩"):
+        if pg == "I" and kwargs.get("concentrated"):
+            return {"status": "supported", "pg": "I", "basis": "PG I 浓缩后仍为 PG I"}
+    elif method in ("interpolation", "内插"):
+        if kwargs.get("tested_pg_a") == kwargs.get("tested_pg_b") and kwargs.get("same_ingredients"):
+            return {"status": "supported", "pg": str(kwargs.get("tested_pg_a") or "").upper(),
+                    "basis": "同一 PG 内插"}
+    elif method in ("similar", "相似"):
+        if kwargs.get("same_ingredients") and kwargs.get("same_pg"):
+            return {"status": "supported", "pg": pg, "basis": "相似混合物架桥"}
+    return {"status": "not_determinable", "pg": "", "basis": "架桥条件不完整或不满足"}
+
+
 def aquatic_mixture_category(acute1_sum: Optional[float], chronic1_sum: Optional[float],
                              chronic2_sum: Optional[float], m_factor: Optional[float] = 1.0) -> str:
     """ADR 2.2.9.1.10.4 混合物水生环境加和阈值（百分比）。"""
@@ -180,6 +206,6 @@ def summary_text() -> str:
 
 __all__ = [
     "class_criteria", "thresholds", "class3_pg", "class61_pg",
-    "class8_pg", "class8_mixture_pg", "aquatic_mixture_category",
+    "class8_pg", "class8_mixture_pg", "class8_bridging", "aquatic_mixture_category",
     "mixture_ate", "vapor_pg", "summary_text",
 ]

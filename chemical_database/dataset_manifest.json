@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-18T22:57:38",
+  "generated_at": "2026-12-18T23:32:32",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -189,8 +189,8 @@
       "path": "chemical_database/adr_2025_transport_rules.json",
       "kind": "json",
       "exists": true,
-      "size": 48933,
-      "sha256": "b596b82f4cabd2e9e978a7b5fd18303ec7ed312f63ae44e476d4234d7945995d",
+      "size": 49673,
+      "sha256": "16ae987c90d924695434552b63cc8e947d03d73a5fa1496efc460fa11ac9169a",
       "rows": 0,
       "source": "ADR 2025 Part 2 2.2.1–2.2.9",
       "version": "ADR 2025"
@@ -238,6 +238,39 @@
       "rows": 3,
       "source": "ADR 2025 2.2.7.2.2.1 generic A1/A2 values",
       "version": "ADR 2025"
+    },
+    "adr_2025_radionuclides": {
+      "name": "adr_2025_radionuclides",
+      "path": "chemical_database/adr_2025_radionuclides.json",
+      "kind": "json",
+      "exists": true,
+      "size": 94122,
+      "sha256": "5a8f8fe40ad55c646cd741ceb7b70895be74cb464a598acf371306dc9dc13c8f",
+      "rows": 375,
+      "source": "ADR 2025 Table 2.2.7.2.2.1",
+      "version": "ADR 2025"
+    },
+    "adr_2025_aquatic_m_factors": {
+      "name": "adr_2025_aquatic_m_factors",
+      "path": "chemical_database/adr_2025_aquatic_m_factors.json",
+      "kind": "json",
+      "exists": true,
+      "size": 1675,
+      "sha256": "ce0c4c247dce34044f3fb0edf86c2ae970c82fb1d36c75183fe8924d624db800",
+      "rows": 0,
+      "source": "ADR 2025 2.2.9.1.10.4.2 Table 2.2.9.1.10.4.2",
+      "version": "ADR 2025"
+    },
+    "adr_2025_class1_test_series": {
+      "name": "adr_2025_class1_test_series",
+      "path": "chemical_database/adr_2025_class1_test_series.json",
+      "kind": "json",
+      "exists": true,
+      "size": 1954,
+      "sha256": "81243e0a3b928beede8bf4a3349dbbd9bedb5cfadea691d2e33d9e02cefbcd45",
+      "rows": 0,
+      "source": "UN Manual of Tests and Criteria, Part I, 10.3/10.4 (high-level series roles)",
+      "version": "UN Manual Rev.8 / ADR 2025 reference"
     },
     "transport_modes": {
       "name": "transport_modes",

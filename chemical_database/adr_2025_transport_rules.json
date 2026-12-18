@@ -1669,6 +1669,32 @@
       ]
     },
     {
+      "rule_id": "ADR-2025-2.2.62-3549",
+      "hazard_class": "6.2",
+      "when": {
+        "field": "infectious_medical_waste",
+        "op": "truthy"
+      },
+      "then": {
+        "hazard_class": "6.2",
+        "pg": "",
+        "un": "UN 3549",
+        "psn": "MEDICAL WASTE, CATEGORY A, AFFECTING HUMANS, solid or animal only"
+      },
+      "status": "not_determinable",
+      "source": "ADR 2025 2.2.62.1.4",
+      "basis": "Category A 医疗废物",
+      "inputs": [
+        "infectious_medical_waste"
+      ],
+      "assumptions": [
+        "UN 3549 的固/液和 human/animal 子条目仍需按 ADR 2.2.62 确认"
+      ],
+      "requires": [
+        "infectious_medical_waste"
+      ]
+    },
+    {
       "rule_id": "ADR-2025-2.2.7-radionuclide",
       "hazard_class": "7",
       "when": {

@@ -362,3 +362,31 @@
   - `mixture_ate`、`vapor_pg`。
 - `adr_2025_transport_rules.json` 扩展至 64 条规则。
 - 注意：Class 1 试验系列 1–8 的完整判据在 UN Manual of Tests and Criteria；本数据保存了 ADR 分类代码与 UN 映射，但最终项别/配装组仍需试验和主管机关确认。
+
+
+## ADR 2025 进一步算法化（第三轮）
+
+- `adr_2025_radionuclides.json`：
+  - 从 Table 2.2.7.2.2.1 提取 375 个具体核素行；
+  - 含 A1/A2、豁免浓度/豁免托运活度；
+  - 查询 `src/adr_radioactive.py::lookup_radionuclide`。
+- `adr_2025_aquatic_m_factors.json`：
+  - ADR 2.2.9.1.10.4.2 M 因子表；
+  - 急性 5 个区间、慢性 5 个区间（NRD/RD）；
+  - 服务 `src/adr_aquatic.py`。
+- `adr_2025_class1_test_series.json`：
+  - 试验系列 1–8 的高层用途：1–4 acceptance，5–7 division，8 ANE 排除；
+  - 结合 `src/adr_class1.classify_from_tests` 使用。
+- `src/adr_organic_peroxides.select_organic_peroxide`：
+  - 按名称、浓度、稀释剂 A/B、惰性固体、水、控制/应急温度筛选；
+  - 返回 matched / ambiguous / not_found。
+- `src/adr_criteria.class8_bridging`：
+  - 支持稀释、批次、PG I 浓缩、内插、相似混合物架桥的高层校验；
+  - 条件不完整返回 not_determinable。
+- `adr_2025_transport_rules.json` 65 条规则，新增：
+  - Class 8 加权计算/架桥入口；
+  - Class 9 混合物分类；
+  - Class 1 分类代码；
+  - Class 5.2 UN 查询入口；
+  - Class 6.2 UN 3549 医疗废物入口。
+- 注：Class 1 试验系列的具体判据、Class 8 完整流程图/架桥细项仍需对应 UN Manual/完整流程图数据；当前提供高层流程和可审计输入。

@@ -11,6 +11,18 @@ from typing import Any, Dict, List, Optional
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_PATH = BASE_DIR / "chemical_database" / "adr_2025_radioactive.json"
+NUCLIDE_PATH = BASE_DIR / "chemical_database" / "adr_2025_radionuclides.json"
+
+
+@lru_cache(maxsize=1)
+def _load_nuclides() -> Dict[str, Any]:
+    if not NUCLIDE_PATH.exists():
+        return {}
+    try:
+        data = json.loads(NUCLIDE_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 @lru_cache(maxsize=1)
@@ -22,6 +34,20 @@ def _load() -> Dict[str, Any]:
     except (OSError, json.JSONDecodeError):
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def lookup_radionuclide(name: str) -> List[Dict[str, Any]]:
+    target = str(name or "").strip().lower()
+    if not target:
+        return []
+    out = []
+    for row in _load_nuclides().get("rows") or []:
+        if not isinstance(row, dict):
+            continue
+        n = str(row.get("radionuclide") or "").lower()
+        if target == n or n.startswith(target + " ") or target in n:
+            out.append(dict(row))
+    return out
 
 
 def a1_a2(content: str) -> Dict[str, Any]:
@@ -76,6 +102,6 @@ def summary_text() -> str:
 
 
 __all__ = [
-    "a1_a2", "all_limits", "transport_index", "package_category",
+    "a1_a2", "all_limits", "lookup_radionuclide", "transport_index", "package_category",
     "fissile_exempt", "summary_text",
 ]

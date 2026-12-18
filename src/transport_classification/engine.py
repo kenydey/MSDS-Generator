@@ -118,6 +118,7 @@ def _rule_inputs(
         "sadt_c": props.get("sadt_c"),
         "infectious_category": props.get("infectious_category"),
         "infectious_host": props.get("infectious_host"),
+        "infectious_medical_waste": props.get("infectious_medical_waste"),
         "radionuclide": props.get("radionuclide"),
         "radionuclide_activity": props.get("radionuclide_activity"),
         "transport_index": props.get("transport_index"),

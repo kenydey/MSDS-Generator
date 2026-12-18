@@ -1,0 +1,3382 @@
+{
+  "source": "ADR 2025 Table 2.2.7.2.2.1",
+  "version": "ADR 2025",
+  "note": "个别核素 A1/A2；未列名核素使用 adr_2025_radioactive.json 的通用表。",
+  "rows": [
+    {
+      "radionuclide": "Ac-225 (a)",
+      "a1_tbq": 0.8,
+      "a2_tbq": 0.006,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ac-227 (a)",
+      "a1_tbq": 0.9,
+      "a2_tbq": 9e-05,
+      "exempt_concentration_bq_g": 0.1,
+      "exempt_consignment_bq": 1000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ac-228",
+      "a1_tbq": 0.6000000000000001,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ag-105",
+      "a1_tbq": 2.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ag-108m (a)",
+      "a1_tbq": 0.7000000000000001,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ag-110m (a)",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ag-111",
+      "a1_tbq": 2.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Al-26",
+      "a1_tbq": 0.1,
+      "a2_tbq": 0.1,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Am-241",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.001,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Am-242m (a)",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.001,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Am-243 (a)",
+      "a1_tbq": 5.0,
+      "a2_tbq": 0.001,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 1000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ar-37",
+      "a1_tbq": 40.0,
+      "a2_tbq": 40.0,
+      "exempt_concentration_bq_g": 1000000.0,
+      "exempt_consignment_bq": 100000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ar-39",
+      "a1_tbq": 40.0,
+      "a2_tbq": 20.0,
+      "exempt_concentration_bq_g": 10000000.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ar-41",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "As-72",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "As-73",
+      "a1_tbq": 40.0,
+      "a2_tbq": 40.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "As-74",
+      "a1_tbq": 1.0,
+      "a2_tbq": 0.9,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "As-76",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "As-77",
+      "a1_tbq": 20.0,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "At-211 (a)",
+      "a1_tbq": 20.0,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Au-193",
+      "a1_tbq": 7.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Au-194",
+      "a1_tbq": 1.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Au-195",
+      "a1_tbq": 10.0,
+      "a2_tbq": 6.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Au-198",
+      "a1_tbq": 1.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Au-199",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ba-131 (a)",
+      "a1_tbq": 2.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ba-133",
+      "a1_tbq": 3.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ba-133m",
+      "a1_tbq": 20.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ba-135m",
+      "a1_tbq": 20.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ba-140 (a)",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Be-7",
+      "a1_tbq": 20.0,
+      "a2_tbq": 20.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Be-10",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 228,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Bi-205",
+      "a1_tbq": 0.7000000000000001,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Bi-206",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Bi-207",
+      "a1_tbq": 0.7000000000000001,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Bi-210",
+      "a1_tbq": 1.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Bi-210m (a)",
+      "a1_tbq": 0.6000000000000001,
+      "a2_tbq": 0.02,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Bi-212 (a)",
+      "a1_tbq": 0.7000000000000001,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Bk-247",
+      "a1_tbq": 8.0,
+      "a2_tbq": 0.0008,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Bk-249 (a)",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Br-76",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Br-77",
+      "a1_tbq": 3.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Br-82",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "C-11",
+      "a1_tbq": 1.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "C-14",
+      "a1_tbq": 40.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ca-41",
+      "a1_tbq": "Unlimited",
+      "a2_tbq": "Unlimited",
+      "exempt_concentration_bq_g": 100000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ca-45",
+      "a1_tbq": 40.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ca-47 (a)",
+      "a1_tbq": 3.0,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cd-109",
+      "a1_tbq": 30.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cd-113m",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cd-115 (a)",
+      "a1_tbq": 3.0,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cd-115m",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ce-139",
+      "a1_tbq": 7.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ce-141",
+      "a1_tbq": 20.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ce-143",
+      "a1_tbq": 0.9,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ce-144 (a)",
+      "a1_tbq": 0.2,
+      "a2_tbq": 0.2,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cf-248",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.006,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cf-249",
+      "a1_tbq": 3.0,
+      "a2_tbq": 0.0008,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 1000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cf-250",
+      "a1_tbq": 20.0,
+      "a2_tbq": 0.002,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cf-251",
+      "a1_tbq": 7.0,
+      "a2_tbq": 0.0007,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 1000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cf-252",
+      "a1_tbq": 0.1,
+      "a2_tbq": 0.003,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cf-253 (a)",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.04,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cf-254",
+      "a1_tbq": 0.001,
+      "a2_tbq": 0.001,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 1000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cl-36",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cl-38",
+      "a1_tbq": 0.2,
+      "a2_tbq": 0.2,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cm-240",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.02,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cm-241",
+      "a1_tbq": 2.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cm-242",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.01,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cm-243",
+      "a1_tbq": 9.0,
+      "a2_tbq": 0.001,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cm-244",
+      "a1_tbq": 20.0,
+      "a2_tbq": 0.002,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cm-245",
+      "a1_tbq": 9.0,
+      "a2_tbq": 0.0009000000000000001,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 1000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cm-246",
+      "a1_tbq": 9.0,
+      "a2_tbq": 0.0009000000000000001,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 1000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cm-247 (a)",
+      "a1_tbq": 3.0,
+      "a2_tbq": 0.001,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cm-248",
+      "a1_tbq": 0.02,
+      "a2_tbq": 0.00030000000000000003,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 1000.0,
+      "source_page": 229,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Co-55",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Co-56",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Co-57",
+      "a1_tbq": 10.0,
+      "a2_tbq": 10.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Co-58",
+      "a1_tbq": 1.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Co-58m",
+      "a1_tbq": 40.0,
+      "a2_tbq": 40.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Co-60",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cr-51",
+      "a1_tbq": 30.0,
+      "a2_tbq": 30.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cs-129",
+      "a1_tbq": 4.0,
+      "a2_tbq": 4.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cs-131",
+      "a1_tbq": 30.0,
+      "a2_tbq": 30.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cs-132",
+      "a1_tbq": 1.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cs-134",
+      "a1_tbq": 0.7000000000000001,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cs-134m",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cs-135",
+      "a1_tbq": 40.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cs-136",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cs-137 (a)",
+      "a1_tbq": 2.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cu-64",
+      "a1_tbq": 6.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Cu-67",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Dy-159",
+      "a1_tbq": 20.0,
+      "a2_tbq": 20.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Dy-165",
+      "a1_tbq": 0.9,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Dy-166 (a)",
+      "a1_tbq": 0.9,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Er-169",
+      "a1_tbq": 40.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Er-171",
+      "a1_tbq": 0.8,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Eu-147",
+      "a1_tbq": 2.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Eu-148",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Eu-149",
+      "a1_tbq": 20.0,
+      "a2_tbq": 20.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Eu-150 (short lived)",
+      "a1_tbq": 2.0,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Eu-150 (long lived)",
+      "a1_tbq": 0.7000000000000001,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Eu-152",
+      "a1_tbq": 1.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Eu-152m",
+      "a1_tbq": 0.8,
+      "a2_tbq": 0.8,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Eu-154",
+      "a1_tbq": 0.9,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Eu-155",
+      "a1_tbq": 20.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Eu-156",
+      "a1_tbq": 0.7000000000000001,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "F-18",
+      "a1_tbq": 1.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Fe-52 (a)",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Fe-55",
+      "a1_tbq": 40.0,
+      "a2_tbq": 40.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Fe-59",
+      "a1_tbq": 0.9,
+      "a2_tbq": 0.9,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Fe-60 (a)",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.2,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ga-67",
+      "a1_tbq": 7.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ga-68",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ga-72",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Gd-146 (a)",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Gd-148",
+      "a1_tbq": 20.0,
+      "a2_tbq": 0.002,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Gd-153",
+      "a1_tbq": 10.0,
+      "a2_tbq": 9.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Gd-159",
+      "a1_tbq": 3.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 230,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ge-68 (a)",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ge-69",
+      "a1_tbq": 1.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ge-71",
+      "a1_tbq": 40.0,
+      "a2_tbq": 40.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 100000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ge-77",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Hf-172 (a)",
+      "a1_tbq": 0.6000000000000001,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Hf-175",
+      "a1_tbq": 3.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Hf-181",
+      "a1_tbq": 2.0,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Hf-182",
+      "a1_tbq": "Unlimited",
+      "a2_tbq": "Unlimited",
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Hg-194 (a)",
+      "a1_tbq": 1.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Hg-195m (a)",
+      "a1_tbq": 3.0,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Hg-197",
+      "a1_tbq": 20.0,
+      "a2_tbq": 10.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Hg-197m",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Hg-203",
+      "a1_tbq": 5.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ho-166",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ho-166m",
+      "a1_tbq": 0.6000000000000001,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "I-123",
+      "a1_tbq": 6.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "I-124",
+      "a1_tbq": 1.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "I-125",
+      "a1_tbq": 20.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "I-126",
+      "a1_tbq": 2.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "I-129",
+      "a1_tbq": "Unlimited",
+      "a2_tbq": "Unlimited",
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "I-131",
+      "a1_tbq": 3.0,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "I-132",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "I-133",
+      "a1_tbq": 0.7000000000000001,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "I-134",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "I-135 (a)",
+      "a1_tbq": 0.6000000000000001,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "In-111",
+      "a1_tbq": 3.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "In-113m",
+      "a1_tbq": 4.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "In-114m (a)",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "In-115m",
+      "a1_tbq": 7.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ir-189 (a)",
+      "a1_tbq": 10.0,
+      "a2_tbq": 10.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ir-190",
+      "a1_tbq": 0.7000000000000001,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ir-192",
+      "a1_tbq": 1.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ir-193m",
+      "a1_tbq": 40.0,
+      "a2_tbq": 4.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ir-194",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "K-40",
+      "a1_tbq": 0.9,
+      "a2_tbq": 0.9,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "K-42",
+      "a1_tbq": 0.2,
+      "a2_tbq": 0.2,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "K-43",
+      "a1_tbq": 0.7000000000000001,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Kr-79",
+      "a1_tbq": 4.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Kr-81",
+      "a1_tbq": 40.0,
+      "a2_tbq": 40.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Kr-85",
+      "a1_tbq": 10.0,
+      "a2_tbq": 10.0,
+      "exempt_concentration_bq_g": 100000.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Kr-85m",
+      "a1_tbq": 8.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Kr-87",
+      "a1_tbq": 0.2,
+      "a2_tbq": 0.2,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "La-137",
+      "a1_tbq": 30.0,
+      "a2_tbq": 6.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "La-140",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 231,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Lu-172",
+      "a1_tbq": 0.6000000000000001,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Lu-173",
+      "a1_tbq": 8.0,
+      "a2_tbq": 8.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Lu-174",
+      "a1_tbq": 9.0,
+      "a2_tbq": 9.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Lu-174m",
+      "a1_tbq": 20.0,
+      "a2_tbq": 10.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Lu-177",
+      "a1_tbq": 30.0,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Mg-28 (a)",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Mn-52",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Mn-53",
+      "a1_tbq": "Unlimited",
+      "a2_tbq": "Unlimited",
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 1000000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Mn-54",
+      "a1_tbq": 1.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Mn-56",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Mo-93",
+      "a1_tbq": 40.0,
+      "a2_tbq": 20.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 100000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Mo-99 (a)",
+      "a1_tbq": 1.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "N-13",
+      "a1_tbq": 0.9,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Na-22",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Na-24",
+      "a1_tbq": 0.2,
+      "a2_tbq": 0.2,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Nb-93m",
+      "a1_tbq": 40.0,
+      "a2_tbq": 30.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Nb-94",
+      "a1_tbq": 0.7000000000000001,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Nb-95",
+      "a1_tbq": 1.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Nb-97",
+      "a1_tbq": 0.9,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Nd-147",
+      "a1_tbq": 6.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Nd-149",
+      "a1_tbq": 0.6000000000000001,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ni-57",
+      "a1_tbq": 0.6000000000000001,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ni-59",
+      "a1_tbq": "Unlimited",
+      "a2_tbq": "Unlimited",
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 100000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ni-63",
+      "a1_tbq": 40.0,
+      "a2_tbq": 30.0,
+      "exempt_concentration_bq_g": 100000.0,
+      "exempt_consignment_bq": 100000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ni-65",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Np-235",
+      "a1_tbq": 40.0,
+      "a2_tbq": 40.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Np-236 (short-lived)",
+      "a1_tbq": 20.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Np-236 (long-lived)",
+      "a1_tbq": 9.0,
+      "a2_tbq": 0.02,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Np-237",
+      "a1_tbq": 20.0,
+      "a2_tbq": 0.002,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 1000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Np-239",
+      "a1_tbq": 7.0,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Os-185",
+      "a1_tbq": 1.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Os-191",
+      "a1_tbq": 10.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Os-191m",
+      "a1_tbq": 40.0,
+      "a2_tbq": 30.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Os-193",
+      "a1_tbq": 2.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Os-194 (a)",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "P-32",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "P-33",
+      "a1_tbq": 40.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 100000.0,
+      "exempt_consignment_bq": 100000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pa-230 (a)",
+      "a1_tbq": 2.0,
+      "a2_tbq": 0.07,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pa-231",
+      "a1_tbq": 4.0,
+      "a2_tbq": 0.0004,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 1000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pa-233",
+      "a1_tbq": 5.0,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 232,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pb-201",
+      "a1_tbq": 1.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pb-202",
+      "a1_tbq": 40.0,
+      "a2_tbq": 20.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pb-203",
+      "a1_tbq": 4.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pb-205",
+      "a1_tbq": "Unlimited",
+      "a2_tbq": "Unlimited",
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pb-210 (a)",
+      "a1_tbq": 1.0,
+      "a2_tbq": 0.05,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pb-212 (a)",
+      "a1_tbq": 0.7000000000000001,
+      "a2_tbq": 0.2,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pd-103 (a)",
+      "a1_tbq": 40.0,
+      "a2_tbq": 40.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 100000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pd-107",
+      "a1_tbq": "Unlimited",
+      "a2_tbq": "Unlimited",
+      "exempt_concentration_bq_g": 100000.0,
+      "exempt_consignment_bq": 100000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pd-109",
+      "a1_tbq": 2.0,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pm-143",
+      "a1_tbq": 3.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pm-144",
+      "a1_tbq": 0.7000000000000001,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pm-145",
+      "a1_tbq": 30.0,
+      "a2_tbq": 10.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pm-147",
+      "a1_tbq": 40.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pm-148m (a)",
+      "a1_tbq": 0.8,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pm-149",
+      "a1_tbq": 2.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pm-151",
+      "a1_tbq": 2.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Po-210",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.02,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pr-142",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pr-143",
+      "a1_tbq": 3.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pt-188 (a)",
+      "a1_tbq": 1.0,
+      "a2_tbq": 0.8,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pt-191",
+      "a1_tbq": 4.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pt-193",
+      "a1_tbq": 40.0,
+      "a2_tbq": 40.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pt-193m",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pt-195m",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pt-197",
+      "a1_tbq": 20.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pt-197m",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pu-236",
+      "a1_tbq": 30.0,
+      "a2_tbq": 0.003,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pu-237",
+      "a1_tbq": 20.0,
+      "a2_tbq": 20.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pu-238",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.001,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pu-239",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.001,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pu-240",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.001,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 1000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pu-241 (a)",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.06,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pu-242",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.001,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Pu-244 (a)",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.001,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ra-223 (a)",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.007,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ra-224 (a)",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.02,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ra-225 (a)",
+      "a1_tbq": 0.2,
+      "a2_tbq": 0.004,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ra-226 (a)",
+      "a1_tbq": 0.2,
+      "a2_tbq": 0.003,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ra-228 (a)",
+      "a1_tbq": 0.6000000000000001,
+      "a2_tbq": 0.02,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Rb-81",
+      "a1_tbq": 2.0,
+      "a2_tbq": 0.8,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Rb-83 (a)",
+      "a1_tbq": 2.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Rb-84",
+      "a1_tbq": 1.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Rb-86",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Rb-87",
+      "a1_tbq": "Unlimited",
+      "a2_tbq": "Unlimited",
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 233,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Re-184",
+      "a1_tbq": 1.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Re-184m",
+      "a1_tbq": 3.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Re-186",
+      "a1_tbq": 2.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Re-187",
+      "a1_tbq": "Unlimited",
+      "a2_tbq": "Unlimited",
+      "exempt_concentration_bq_g": 1000000.0,
+      "exempt_consignment_bq": 1000000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Re-188",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Re-189 (a)",
+      "a1_tbq": 3.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Rh-99",
+      "a1_tbq": 2.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Rh-101",
+      "a1_tbq": 4.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Rh-102",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Rh-102m",
+      "a1_tbq": 2.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Rh-103m",
+      "a1_tbq": 40.0,
+      "a2_tbq": 40.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 100000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Rh-105",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.8,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Rn-222 (a)",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.004,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ru-97",
+      "a1_tbq": 5.0,
+      "a2_tbq": 5.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ru-103 (a)",
+      "a1_tbq": 2.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ru-105",
+      "a1_tbq": 1.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ru-106 (a)",
+      "a1_tbq": 0.2,
+      "a2_tbq": 0.2,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "S-35",
+      "a1_tbq": 40.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 100000.0,
+      "exempt_consignment_bq": 100000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sb-122",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sb-124",
+      "a1_tbq": 0.6000000000000001,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sb-125",
+      "a1_tbq": 2.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sb-126",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sc-44",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sc-46",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sc-47",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sc-48",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Se-75",
+      "a1_tbq": 3.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Se-79",
+      "a1_tbq": 40.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Si-31",
+      "a1_tbq": 0.6000000000000001,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Si-32",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sm-145",
+      "a1_tbq": 10.0,
+      "a2_tbq": 10.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sm-147",
+      "a1_tbq": "Unlimited",
+      "a2_tbq": "Unlimited",
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sm-151",
+      "a1_tbq": 40.0,
+      "a2_tbq": 10.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 100000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sm-153",
+      "a1_tbq": 9.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sn-113 (a)",
+      "a1_tbq": 4.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sn-117m",
+      "a1_tbq": 7.0,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sn-119m",
+      "a1_tbq": 40.0,
+      "a2_tbq": 30.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sn-121m (a)",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.9,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sn-123",
+      "a1_tbq": 0.8,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sn-125",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sn-126 (a)",
+      "a1_tbq": 0.6000000000000001,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 234,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sr-82 (a)",
+      "a1_tbq": 0.2,
+      "a2_tbq": 0.2,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sr-83",
+      "a1_tbq": 1.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sr-85",
+      "a1_tbq": 2.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sr-85m",
+      "a1_tbq": 5.0,
+      "a2_tbq": 5.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sr-87m",
+      "a1_tbq": 3.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sr-89",
+      "a1_tbq": 0.6000000000000001,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sr-90 (a)",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sr-91 (a)",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Sr-92 (a)",
+      "a1_tbq": 1.0,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ta-178 (long-lived)",
+      "a1_tbq": 1.0,
+      "a2_tbq": 0.8,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ta-179",
+      "a1_tbq": 30.0,
+      "a2_tbq": 30.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ta-182",
+      "a1_tbq": 0.9,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tb-149",
+      "a1_tbq": 0.8,
+      "a2_tbq": 0.8,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tb-157",
+      "a1_tbq": 40.0,
+      "a2_tbq": 40.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tb-158",
+      "a1_tbq": 1.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tb-160",
+      "a1_tbq": 1.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tb-161",
+      "a1_tbq": 30.0,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tc-95m (a)",
+      "a1_tbq": 2.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tc-96",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tc-96m (a)",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tc-97",
+      "a1_tbq": "Unlimited",
+      "a2_tbq": "Unlimited",
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 100000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tc-97m",
+      "a1_tbq": 40.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tc-98",
+      "a1_tbq": 0.8,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tc-99",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.9,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tc-99m",
+      "a1_tbq": 10.0,
+      "a2_tbq": 4.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Te-121",
+      "a1_tbq": 2.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Te-121m",
+      "a1_tbq": 5.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Te-123m",
+      "a1_tbq": 8.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Te-125m",
+      "a1_tbq": 20.0,
+      "a2_tbq": 0.9,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Te-127",
+      "a1_tbq": 20.0,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Te-127m (a)",
+      "a1_tbq": 20.0,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Te-129",
+      "a1_tbq": 0.7000000000000001,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Te-129m (a)",
+      "a1_tbq": 0.8,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Te-131m (a)",
+      "a1_tbq": 0.7000000000000001,
+      "a2_tbq": 0.5,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Te-132 (a)",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Th-227",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.005,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Th-228 (a)",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.001,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Th-229",
+      "a1_tbq": 5.0,
+      "a2_tbq": 0.0005,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 1000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Th-230",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.001,
+      "exempt_concentration_bq_g": 1.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Th-231",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.02,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Th-232",
+      "a1_tbq": "Unlimited",
+      "a2_tbq": "Unlimited",
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Th-234 (a)",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Ti-44 (a)",
+      "a1_tbq": 0.5,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 235,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tl-200",
+      "a1_tbq": 0.9,
+      "a2_tbq": 0.9,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tl-201",
+      "a1_tbq": 10.0,
+      "a2_tbq": 4.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tl-202",
+      "a1_tbq": 2.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tl-204",
+      "a1_tbq": 10.0,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tm-167",
+      "a1_tbq": 7.0,
+      "a2_tbq": 0.8,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tm-170",
+      "a1_tbq": 3.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Tm-171",
+      "a1_tbq": 40.0,
+      "a2_tbq": 40.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 100000000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "U-230 (fast lung absorption)",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.1,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "U-230 (medium lung absorption)",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.004,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "U-230 (slow lung absorption)",
+      "a1_tbq": 30.0,
+      "a2_tbq": 0.003,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "U-232 (medium lung absorption)",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.007,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "U-233 (medium lung absorption)",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.02,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "U-234 (medium lung absorption)",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.02,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "U-235 (all lung absorption types)",
+      "a1_tbq": "Unlimited",
+      "a2_tbq": "Unlimited",
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "U-236 (medium lung absorption)",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.02,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "U-238 (all lung absorption types)",
+      "a1_tbq": "Unlimited",
+      "a2_tbq": "Unlimited",
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "V-48",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "V-49",
+      "a1_tbq": 40.0,
+      "a2_tbq": 40.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "W-178 (a)",
+      "a1_tbq": 9.0,
+      "a2_tbq": 5.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "W-181",
+      "a1_tbq": 30.0,
+      "a2_tbq": 30.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "W-185",
+      "a1_tbq": 40.0,
+      "a2_tbq": 0.8,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "W-187",
+      "a1_tbq": 2.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "W-188 (a)",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Xe-122 (a)",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Xe-123",
+      "a1_tbq": 2.0,
+      "a2_tbq": 0.7000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Xe-127",
+      "a1_tbq": 4.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Xe-131m",
+      "a1_tbq": 40.0,
+      "a2_tbq": 40.0,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Xe-133",
+      "a1_tbq": 20.0,
+      "a2_tbq": 10.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Xe-135",
+      "a1_tbq": 3.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000000.0,
+      "source_page": 236,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Y-87 (a)",
+      "a1_tbq": 1.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 237,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Y-88",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 237,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Y-90",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 237,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Y-91",
+      "a1_tbq": 0.6000000000000001,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 237,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Y-91m",
+      "a1_tbq": 2.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 237,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Y-92",
+      "a1_tbq": 0.2,
+      "a2_tbq": 0.2,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 237,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Y-93",
+      "a1_tbq": 0.30000000000000004,
+      "a2_tbq": 0.30000000000000004,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 237,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Yb-169",
+      "a1_tbq": 4.0,
+      "a2_tbq": 1.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 237,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Yb-175",
+      "a1_tbq": 30.0,
+      "a2_tbq": 0.9,
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 237,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Zn-65",
+      "a1_tbq": 2.0,
+      "a2_tbq": 2.0,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 237,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Zn-69",
+      "a1_tbq": 3.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 10000.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 237,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Zn-69m (a)",
+      "a1_tbq": 3.0,
+      "a2_tbq": 0.6000000000000001,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 237,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Zr-88",
+      "a1_tbq": 3.0,
+      "a2_tbq": 3.0,
+      "exempt_concentration_bq_g": 100.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 237,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Zr-93",
+      "a1_tbq": "Unlimited",
+      "a2_tbq": "Unlimited",
+      "exempt_concentration_bq_g": 1000.0,
+      "exempt_consignment_bq": 10000000.0,
+      "source_page": 237,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Zr-95 (a)",
+      "a1_tbq": 2.0,
+      "a2_tbq": 0.8,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 1000000.0,
+      "source_page": 237,
+      "source_table": "2.2.7.2.2.1"
+    },
+    {
+      "radionuclide": "Zr-97 (a)",
+      "a1_tbq": 0.4,
+      "a2_tbq": 0.4,
+      "exempt_concentration_bq_g": 10.0,
+      "exempt_consignment_bq": 100000.0,
+      "source_page": 237,
+      "source_table": "2.2.7.2.2.1"
+    }
+  ]
+}

@@ -7,7 +7,7 @@ import json
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_PATH = BASE_DIR / "chemical_database" / "adr_2025_organic_peroxides.json"
@@ -53,6 +53,85 @@ def type_for_un(un: str) -> str:
         if str(row.get("un") or "") == str(un or "").replace("UN", "").strip():
             return str(row.get("type") or "")
     return ""
+
+
+def _num(text: Any) -> Optional[float]:
+    import re as _re
+    m = _re.search(r"[-+]?\d+(?:\.\d+)?", str(text or "").replace(",", "."))
+    if not m:
+        return None
+    try:
+        return float(m.group(0))
+    except ValueError:
+        return None
+
+
+def _conc_matches(rule: str, value: Optional[float]) -> Optional[bool]:
+    if value is None:
+        return None
+    text = str(rule or "").strip().replace("≤", "<=").replace("≥", ">=").replace("–", "-")
+    if not text:
+        return None
+    nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", text)]
+    if not nums:
+        return None
+    upper = False
+    lower = False
+    if "<=" in text or "≤" in text:
+        upper = True
+    if ">=" in text or "≥" in text:
+        lower = True
+    if lower and upper and len(nums) >= 2:
+        return nums[0] <= value <= nums[1]
+    if "<=" in text:
+        return value <= nums[0]
+    if ">=" in text:
+        return value >= nums[0]
+    if text.startswith(">") and len(nums) >= 2:
+        return nums[0] < value <= nums[1]
+    if text.startswith("<"):
+        return value <= nums[0]
+    if "-" in text and len(nums) >= 2:
+        return nums[0] <= value <= nums[1]
+    return abs(value - nums[0]) < 1e-9
+
+
+def select_organic_peroxide(name: str, concentration: Optional[float] = None,
+                            diluent_a: Optional[float] = None,
+                            diluent_b: Optional[float] = None,
+                            inert_solid: Optional[float] = None,
+                            water: Optional[float] = None,
+                            control_temp_c: Optional[float] = None,
+                            emergency_temp_c: Optional[float] = None) -> Dict[str, Any]:
+    rows = lookup_organic_peroxide(name)
+    if not rows:
+        return {"status": "not_found", "rows": []}
+    filtered = []
+    for row in rows:
+        if concentration is not None and _conc_matches(row.get("concentration") or "", concentration) is False:
+            continue
+        if diluent_a is not None and _conc_matches(row.get("diluent_a") or "", diluent_a) is False:
+            continue
+        if diluent_b is not None and _conc_matches(row.get("diluent_b") or "", diluent_b) is False:
+            continue
+        if inert_solid is not None and _conc_matches(row.get("inert_solid") or "", inert_solid) is False:
+            continue
+        if water is not None and _conc_matches(row.get("water") or "", water) is False:
+            continue
+        if control_temp_c is not None and row.get("control_temp_c"):
+            got = _num(row.get("control_temp_c"))
+            if got is not None and abs(got - control_temp_c) > 1e-6:
+                continue
+        if emergency_temp_c is not None and row.get("emergency_temp_c"):
+            got = _num(row.get("emergency_temp_c"))
+            if got is not None and abs(got - emergency_temp_c) > 1e-6:
+                continue
+        filtered.append(row)
+    if not filtered:
+        return {"status": "not_found", "rows": []}
+    if len(filtered) > 1:
+        return {"status": "ambiguous", "rows": filtered[:20]}
+    return {"status": "matched", "rows": filtered}
 
 
 def summary_text() -> str:

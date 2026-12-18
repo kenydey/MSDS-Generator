@@ -282,6 +282,12 @@ def build_catalog(
               label="ADR 2025 Class 1 分类代码表", relative_path="chemical_database/adr_2025_class1_codes.json")
     _add_file(items, item_id="database.adr_radioactive", category="database",
               label="ADR 2025 Class 7 A1/A2", relative_path="chemical_database/adr_2025_radioactive.json")
+    _add_file(items, item_id="database.adr_radionuclides", category="database",
+              label="ADR 2025 Class 7 具体核素表", relative_path="chemical_database/adr_2025_radionuclides.json")
+    _add_file(items, item_id="database.adr_aquatic", category="database",
+              label="ADR 2025 Class 9 M 因子表", relative_path="chemical_database/adr_2025_aquatic_m_factors.json")
+    _add_file(items, item_id="database.adr_class1_series", category="database",
+              label="ADR 2025 Class 1 试验系列", relative_path="chemical_database/adr_2025_class1_test_series.json")
     _add_dir(items, item_id="database.transport_modes", category="database",
              label="运输方式规则表", relative_path="chemical_database/transport_modes")
     _add_file(items, item_id="database.dataset_manifest", category="database",

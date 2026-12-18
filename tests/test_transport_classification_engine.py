@@ -79,3 +79,5 @@ def test_rule_engine_extended_class_rules():
     assert any(x["hazard_class"] == "8" for x in match_rules({"corrosive_ingredients_pct": 10}))
     assert any(x["hazard_class"] == "9" for x in match_rules({"aquatic_acute_sum": 10}))
     assert any(x["hazard_class"] == "1" for x in match_rules({"explosive_test_series": "1"}))
+    assert any(x["hazard_class"] == "6.2" and x["un"] == "UN 3549"
+               for x in match_rules({"infectious_medical_waste": True}))

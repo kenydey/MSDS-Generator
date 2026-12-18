@@ -52,6 +52,33 @@ def lookup_un(un: str) -> Dict[str, Any]:
     return {"status": "matched", "candidate": matches[0], "candidates": matches}
 
 
+def classify_from_tests(data: Dict[str, Any]) -> Dict[str, Any]:
+    """按 UN Manual 系列用途做高层分类流程；具体试验判据仍需实验数据。"""
+    d = data or {}
+    if d.get("series1_explosive") is False:
+        return {"status": "not_class1", "division": "", "basis": "Series 1 判定无爆炸性质"}
+    if d.get("series2_sensitive") is False:
+        return {"status": "not_class1", "division": "", "basis": "Series 2 判定过于不敏感"}
+    if d.get("series3_thermally_stable") is False:
+        return {"status": "not_accepted", "division": "", "basis": "Series 3 判定热不稳定"}
+    if d.get("series4_too_dangerous") is True:
+        return {"status": "not_accepted", "division": "", "basis": "Series 4 判定过于危险"}
+    if d.get("series5_division_1_5") is True:
+        return {"status": "matched", "division": "1.5", "basis": "Series 5 通过 1.5 判定"}
+    division = str(d.get("series6_division") or "").strip()
+    if division in ("1.1", "1.2", "1.3", "1.4"):
+        if division == "1.4" and str(d.get("compatibility_group") or "").upper() == "S":
+            division = "1.4S"
+        return {"status": "matched", "division": division, "basis": "Series 6 判定"}
+    if d.get("series7_division_1_6") is True:
+        return {"status": "matched", "division": "1.6", "basis": "Series 7 判定"}
+    if d.get("series8_ane_passed") is True:
+        return {"status": "not_class1", "division": "", "basis": "Series 8 ANE 试验通过"}
+    if d.get("series8_ane_passed") is False:
+        return {"status": "candidate", "division": "", "basis": "Series 8 ANE 未通过，按 Class 1 候选继续"}
+    return {"status": "not_determinable", "division": "", "basis": "试验系列结果不完整"}
+
+
 def summary_text() -> str:
     rows = _load().get("rows") or []
     return "\n".join([

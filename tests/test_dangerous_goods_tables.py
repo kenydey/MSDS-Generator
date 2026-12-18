@@ -171,3 +171,34 @@ def test_adr_classified_tables_and_mixture_calculators():
     assert transport_index(0.0123) == 1.3
     assert package_category(0.004, 0) == "I-WHITE"
     assert a1_a2("beta_gamma_only")["A2_TBq"] == 0.02
+
+
+def test_adr_radionuclide_aquatic_and_peroxide_selector():
+    from src.adr_radioactive import lookup_radionuclide
+    rows = lookup_radionuclide("Co-60")
+    assert rows and rows[0]["a2_tbq"] == 0.4
+    from src.adr_aquatic import m_factor_acute, m_factor_chronic
+    assert m_factor_acute(0.05) == 10
+    assert m_factor_chronic(0.005, True) == 1
+    assert m_factor_chronic(0.005, False) == 10
+    from src.adr_organic_peroxides import select_organic_peroxide
+    hit = select_organic_peroxide("ACETYL ACETONE PEROXIDE", 42)
+    assert hit["status"] == "matched" and hit["rows"][0]["un"] == "3105"
+    assert select_organic_peroxide("ACETYL ACETONE PEROXIDE", 35)["status"] == "ambiguous"
+    from src.adr_criteria import class8_bridging
+    assert class8_bridging("dilution", "I", diluent_not_class8=True,
+                           diluent_not_affect_pg=True)["pg"] == "I"
+    assert class8_bridging("dilution", "I")["status"] == "not_determinable"
+
+
+def test_adr_class1_test_series_workflow():
+    from src.adr_class1 import classify_from_tests
+    assert classify_from_tests({"series1_explosive": False})["status"] == "not_class1"
+    r = classify_from_tests({
+        "series1_explosive": True, "series2_sensitive": True,
+        "series3_thermally_stable": True, "series4_too_dangerous": False,
+        "series6_division": "1.4", "compatibility_group": "S",
+    })
+    assert r["status"] == "matched" and r["division"] == "1.4S"
+    assert classify_from_tests({"series5_division_1_5": True})["division"] == "1.5"
+    assert classify_from_tests({"series7_division_1_6": True})["division"] == "1.6"
