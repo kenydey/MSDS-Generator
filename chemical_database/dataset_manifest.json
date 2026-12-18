@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-18T22:46:25",
+  "generated_at": "2026-12-18T22:57:38",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -189,8 +189,8 @@
       "path": "chemical_database/adr_2025_transport_rules.json",
       "kind": "json",
       "exists": true,
-      "size": 43614,
-      "sha256": "5f6337dfede7ecf4bd845cb02f12c385c1c87012bec9d4965b964cdc12e299fe",
+      "size": 48933,
+      "sha256": "b596b82f4cabd2e9e978a7b5fd18303ec7ed312f63ae44e476d4234d7945995d",
       "rows": 0,
       "source": "ADR 2025 Part 2 2.2.1–2.2.9",
       "version": "ADR 2025"
@@ -204,6 +204,39 @@
       "sha256": "3b6616d9bcb55048dc49ff1f4eaeb230631e50c9a6f3bdfeae21f7368ac55f3c",
       "rows": 63,
       "source": "ADR 2025 2.2.62.1.4.1 indicative examples",
+      "version": "ADR 2025"
+    },
+    "adr_2025_organic_peroxides": {
+      "name": "adr_2025_organic_peroxides",
+      "path": "chemical_database/adr_2025_organic_peroxides.json",
+      "kind": "json",
+      "exists": true,
+      "size": 106401,
+      "sha256": "d10e9c5277ce2f09497c36342c9c43d7e777f78ab53b25bd38e553ee9756d680",
+      "rows": 244,
+      "source": "ADR 2025 2.2.52.4 Table of organic peroxides",
+      "version": "ADR 2025"
+    },
+    "adr_2025_class1_codes": {
+      "name": "adr_2025_class1_codes",
+      "path": "chemical_database/adr_2025_class1_codes.json",
+      "kind": "json",
+      "exists": true,
+      "size": 11640,
+      "sha256": "ca48c75cbae31fefe7f4e7b6618c9d08f6ac5e414b24523f17085ea03123b9aa",
+      "rows": 27,
+      "source": "ADR 2025 Part 2, classification codes for Class 1",
+      "version": "ADR 2025"
+    },
+    "adr_2025_radioactive": {
+      "name": "adr_2025_radioactive",
+      "path": "chemical_database/adr_2025_radioactive.json",
+      "kind": "json",
+      "exists": true,
+      "size": 1085,
+      "sha256": "8ba63762b4771b3eac38fd0a93f58f5f36e3b34772b7e6d504a1ab74f60dda2d",
+      "rows": 3,
+      "source": "ADR 2025 2.2.7.2.2.1 generic A1/A2 values",
       "version": "ADR 2025"
     },
     "transport_modes": {

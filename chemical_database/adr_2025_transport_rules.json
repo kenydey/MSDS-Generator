@@ -1803,6 +1803,215 @@
       "requires": [
         "explosive_test_series"
       ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.8-mixture-I",
+      "hazard_class": "8",
+      "when": {
+        "field": "class8_mixture_pg",
+        "op": "eq",
+        "value": "I"
+      },
+      "then": {
+        "hazard_class": "8",
+        "pg": "I",
+        "un": "",
+        "psn": ""
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.8.1.6.3",
+      "basis": "不同 PG 腐蚀性成分加权浓度达到 PG I",
+      "inputs": [
+        "class8_mixture_pg"
+      ],
+      "assumptions": [],
+      "requires": [
+        "class8_mixture_pg"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.8-mixture-II",
+      "hazard_class": "8",
+      "when": {
+        "field": "class8_mixture_pg",
+        "op": "eq",
+        "value": "II"
+      },
+      "then": {
+        "hazard_class": "8",
+        "pg": "II",
+        "un": "",
+        "psn": ""
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.8.1.6.3",
+      "basis": "不同 PG 腐蚀性成分加权浓度达到 PG II",
+      "inputs": [
+        "class8_mixture_pg"
+      ],
+      "assumptions": [],
+      "requires": [
+        "class8_mixture_pg"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.8-mixture-III",
+      "hazard_class": "8",
+      "when": {
+        "field": "class8_mixture_pg",
+        "op": "eq",
+        "value": "III"
+      },
+      "then": {
+        "hazard_class": "8",
+        "pg": "III",
+        "un": "",
+        "psn": ""
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.8.1.6.3",
+      "basis": "不同 PG 腐蚀性成分加权浓度达到 PG III",
+      "inputs": [
+        "class8_mixture_pg"
+      ],
+      "assumptions": [],
+      "requires": [
+        "class8_mixture_pg"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9-Acute-1",
+      "hazard_class": "9",
+      "when": {
+        "field": "aquatic_mixture_category",
+        "op": "eq",
+        "value": "Acute 1"
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "III",
+        "un": "",
+        "psn": ""
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.9.1.10.4",
+      "basis": "水生环境混合物加和分类 Acute 1",
+      "inputs": [
+        "aquatic_mixture_category"
+      ],
+      "assumptions": [
+        "Class 9 PG 仍需按 2.2.9.1.15 确认"
+      ],
+      "requires": [
+        "aquatic_mixture_category"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9-Chronic-1",
+      "hazard_class": "9",
+      "when": {
+        "field": "aquatic_mixture_category",
+        "op": "eq",
+        "value": "Chronic 1"
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "III",
+        "un": "",
+        "psn": ""
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.9.1.10.4",
+      "basis": "水生环境混合物加和分类 Chronic 1",
+      "inputs": [
+        "aquatic_mixture_category"
+      ],
+      "assumptions": [
+        "Class 9 PG 仍需按 2.2.9.1.15 确认"
+      ],
+      "requires": [
+        "aquatic_mixture_category"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9-Chronic-2",
+      "hazard_class": "9",
+      "when": {
+        "field": "aquatic_mixture_category",
+        "op": "eq",
+        "value": "Chronic 2"
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "III",
+        "un": "",
+        "psn": ""
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.9.1.10.4",
+      "basis": "水生环境混合物加和分类 Chronic 2",
+      "inputs": [
+        "aquatic_mixture_category"
+      ],
+      "assumptions": [
+        "Class 9 PG 仍需按 2.2.9.1.15 确认"
+      ],
+      "requires": [
+        "aquatic_mixture_category"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.1-code",
+      "hazard_class": "1",
+      "when": {
+        "field": "explosive_classification_code",
+        "op": "exists"
+      },
+      "then": {
+        "hazard_class": "1",
+        "pg": "",
+        "un": "",
+        "psn": ""
+      },
+      "status": "not_determinable",
+      "source": "ADR 2025 2.2.1.1.4 / 2.2.1.1.5 / 2.2.1.1.6",
+      "basis": "存在 Class 1 分类代码（项别+配装组）",
+      "inputs": [
+        "explosive_classification_code"
+      ],
+      "assumptions": [
+        "试验系列 1–8 结果、项别、配装组和具体 UN 仍需主管机关/Manual of Tests 确认"
+      ],
+      "requires": [
+        "explosive_classification_code"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.52-un",
+      "hazard_class": "5.2",
+      "when": {
+        "field": "organic_peroxide_un",
+        "op": "exists"
+      },
+      "then": {
+        "hazard_class": "5.2",
+        "pg": "",
+        "un": "",
+        "psn": ""
+      },
+      "status": "not_determinable",
+      "source": "ADR 2025 2.2.52.4",
+      "basis": "有机过氧化物名称已匹配 UN 3101-3120",
+      "inputs": [
+        "organic_peroxide_un",
+        "organic_peroxide_type"
+      ],
+      "assumptions": [
+        "仍需浓度、稀释剂、水/惰性固体、包装方法和温度控制条件确认"
+      ],
+      "requires": [
+        "organic_peroxide_un"
+      ]
     }
   ]
 }

@@ -370,6 +370,47 @@ add("ADR-2025-2.2.1-test-series", "1", leaf("explosive_test_series", "exists"),
     assumptions=["仍需项别、配装组、主管机关批准和具体 UN 条目"])
 
 
+
+
+# Class 8 weighted mixture calculation (if input provides ingredient data).
+add("ADR-2025-2.2.8-mixture-I", "8", leaf("class8_mixture_pg", "eq", "I"),
+    pg="I", status="provisional", source="ADR 2025 2.2.8.1.6.3",
+    basis="不同 PG 腐蚀性成分加权浓度达到 PG I", inputs=["class8_mixture_pg"],
+    requires=["class8_mixture_pg"])
+add("ADR-2025-2.2.8-mixture-II", "8", leaf("class8_mixture_pg", "eq", "II"),
+    pg="II", status="provisional", source="ADR 2025 2.2.8.1.6.3",
+    basis="不同 PG 腐蚀性成分加权浓度达到 PG II", inputs=["class8_mixture_pg"],
+    requires=["class8_mixture_pg"])
+add("ADR-2025-2.2.8-mixture-III", "8", leaf("class8_mixture_pg", "eq", "III"),
+    pg="III", status="provisional", source="ADR 2025 2.2.8.1.6.3",
+    basis="不同 PG 腐蚀性成分加权浓度达到 PG III", inputs=["class8_mixture_pg"],
+    requires=["class8_mixture_pg"])
+
+# Class 9 aquatic mixture category (if input provides sums/M-factor).
+for category in ("Acute 1", "Chronic 1", "Chronic 2"):
+    add(f"ADR-2025-2.2.9-{category.replace(' ', '-')}", "9",
+        leaf("aquatic_mixture_category", "eq", category),
+        pg="III", status="provisional", source="ADR 2025 2.2.9.1.10.4",
+        basis=f"水生环境混合物加和分类 {category}",
+        inputs=["aquatic_mixture_category"], requires=["aquatic_mixture_category"],
+        assumptions=["Class 9 PG 仍需按 2.2.9.1.15 确认"])
+
+# Class 1 classification code gate.
+add("ADR-2025-2.2.1-code", "1", leaf("explosive_classification_code", "exists"),
+    status="not_determinable", source="ADR 2025 2.2.1.1.4 / 2.2.1.1.5 / 2.2.1.1.6",
+    basis="存在 Class 1 分类代码（项别+配装组）",
+    inputs=["explosive_classification_code"], requires=["explosive_classification_code"],
+    assumptions=["试验系列 1–8 结果、项别、配装组和具体 UN 仍需主管机关/Manual of Tests 确认"])
+
+# Class 5.2 organic peroxide name lookup gate.
+add("ADR-2025-2.2.52-un", "5.2", leaf("organic_peroxide_un", "exists"),
+    status="not_determinable", source="ADR 2025 2.2.52.4",
+    basis="有机过氧化物名称已匹配 UN 3101-3120",
+    inputs=["organic_peroxide_un", "organic_peroxide_type"],
+    requires=["organic_peroxide_un"],
+    assumptions=["仍需浓度、稀释剂、水/惰性固体、包装方法和温度控制条件确认"])
+
+
 def main() -> int:
     payload = {
         "source": "ADR 2025 Part 2 2.2.1–2.2.9",

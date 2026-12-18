@@ -147,3 +147,27 @@ def test_adr_category_a_pathogen_list():
     hit = category_for_pathogen("Ebola virus", "human")
     assert hit["status"] == "matched" and hit["row"]["un"] == "UN No. 2814"
     assert any(r["host"] == "animal" for r in rows)
+
+
+def test_adr_classified_tables_and_mixture_calculators():
+    from src.adr_criteria import class8_mixture_pg, aquatic_mixture_category
+    assert class8_mixture_pg([{"pg": "I", "concentration": 5}]) == "I"
+    assert class8_mixture_pg([
+        {"pg": "I", "concentration": 3, "scl": {"I": 30, "II": 5, "III": 5}},
+        {"pg": "I", "concentration": 2, "scl": {"I": 20, "II": 10, "III": 5}},
+        {"pg": "III", "concentration": 10, "scl": {"III": 5}},
+    ]) == "III"
+    assert aquatic_mixture_category(25, 0, 0) == "Acute 1"
+    assert aquatic_mixture_category(0, 25, 0) == "Chronic 1"
+    assert aquatic_mixture_category(0, 0, 25) == "Chronic 2"
+    from src.adr_organic_peroxides import lookup_organic_peroxide, type_for_un
+    rows = lookup_organic_peroxide("ACETYL ACETONE PEROXIDE")
+    assert rows and any(r["un"] == "3105" for r in rows)
+    assert type_for_un("3112") == "B"
+    from src.adr_class1 import lookup_code, lookup_un
+    assert lookup_code("1.1C")["status"] == "matched"
+    assert lookup_un("0474")["status"] == "matched"
+    from src.adr_radioactive import transport_index, package_category, a1_a2
+    assert transport_index(0.0123) == 1.3
+    assert package_category(0.004, 0) == "I-WHITE"
+    assert a1_a2("beta_gamma_only")["A2_TBq"] == 0.02

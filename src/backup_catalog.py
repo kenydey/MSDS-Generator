@@ -276,6 +276,12 @@ def build_catalog(
               label="ADR 2025 运输规则表达式", relative_path="chemical_database/adr_2025_transport_rules.json")
     _add_file(items, item_id="database.adr_infectious", category="database",
               label="ADR 2025 6.2 Category A 病原体示例", relative_path="chemical_database/adr_2025_infectious_pathogens.json")
+    _add_file(items, item_id="database.adr_peroxides", category="database",
+              label="ADR 2025 5.2 有机过氧化物表", relative_path="chemical_database/adr_2025_organic_peroxides.json")
+    _add_file(items, item_id="database.adr_class1_codes", category="database",
+              label="ADR 2025 Class 1 分类代码表", relative_path="chemical_database/adr_2025_class1_codes.json")
+    _add_file(items, item_id="database.adr_radioactive", category="database",
+              label="ADR 2025 Class 7 A1/A2", relative_path="chemical_database/adr_2025_radioactive.json")
     _add_dir(items, item_id="database.transport_modes", category="database",
              label="运输方式规则表", relative_path="chemical_database/transport_modes")
     _add_file(items, item_id="database.dataset_manifest", category="database",

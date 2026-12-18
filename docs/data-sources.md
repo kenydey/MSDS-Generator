@@ -340,3 +340,25 @@
   - 从 ADR 2.2.62.1.4.1 提取 Category A 指示性病原体；
   - 63 条示例（人类 49 / 动物 14）；
   - 查询服务 `src/adr_infectious.py`。
+
+
+## ADR 2025 完整算法化补充
+
+- `adr_2025_organic_peroxides.json`：
+  - 从 2.2.52.4 提取 244 条配方；
+  - 覆盖 UN 3101–3120（含 Exempt）；
+  - 保留浓度、稀释剂 A/B、惰性固体、水、包装方法、控制温度、应急温度；
+  - 服务 `src/adr_organic_peroxides.py`。
+- `adr_2025_class1_codes.json`：
+  - 27 个分类代码/UN 条目映射；
+  - 保留 division、compatibility_group、entries；
+  - 服务 `src/adr_class1.py`。
+- `adr_2025_radioactive.json`：
+  - Class 7 通用 A1/A2 三类限值；
+  - 服务 `src/adr_radioactive.py`，含 TI 与包装类别基础计算。
+- `src/adr_criteria.py` 新增：
+  - `class8_mixture_pg`：2.2.8.1.6.3 加权浓度算法（支持 SCL/GCL）；
+  - `aquatic_mixture_category`：Class 9 急性/慢性混合物加和判据；
+  - `mixture_ate`、`vapor_pg`。
+- `adr_2025_transport_rules.json` 扩展至 64 条规则。
+- 注意：Class 1 试验系列 1–8 的完整判据在 UN Manual of Tests and Criteria；本数据保存了 ADR 分类代码与 UN 映射，但最终项别/配装组仍需试验和主管机关确认。

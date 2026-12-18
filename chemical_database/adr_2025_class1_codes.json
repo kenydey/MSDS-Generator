@@ -1,0 +1,465 @@
+{
+  "source": "ADR 2025 Part 2, classification codes for Class 1",
+  "version": "ADR 2025",
+  "note": "分类代码 = 项别 + 配装组；试验系列 1–8 的详细判据在 UN Manual of Tests and Criteria，不在本表。",
+  "rows": [
+    {
+      "classification_code": "1.1A",
+      "division": "1.1",
+      "compatibility_group": "A",
+      "entries": [
+        {
+          "un": "0473",
+          "name": "SUBSTANCES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.1B",
+      "division": "1.1",
+      "compatibility_group": "B",
+      "entries": [
+        {
+          "un": "0461",
+          "name": "COMPONENTS, EXPLOSIVE TRAIN, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.1C",
+      "division": "1.1",
+      "compatibility_group": "C",
+      "entries": [
+        {
+          "un": "0474",
+          "name": "SUBSTANCES, EXPLOSIVE, N.O.S."
+        },
+        {
+          "un": "0497",
+          "name": "PROPELLANT, LIQUID"
+        },
+        {
+          "un": "0498",
+          "name": "PROPELLANT, SOLID"
+        },
+        {
+          "un": "0462",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.1D",
+      "division": "1.1",
+      "compatibility_group": "D",
+      "entries": [
+        {
+          "un": "0475",
+          "name": "SUBSTANCES, EXPLOSIVE, N.O.S."
+        },
+        {
+          "un": "0463",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.1E",
+      "division": "1.1",
+      "compatibility_group": "E",
+      "entries": [
+        {
+          "un": "0464",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.1F",
+      "division": "1.1",
+      "compatibility_group": "F",
+      "entries": [
+        {
+          "un": "0465",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.1G",
+      "division": "1.1",
+      "compatibility_group": "G",
+      "entries": [
+        {
+          "un": "0476",
+          "name": "SUBSTANCES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.1L",
+      "division": "1.1",
+      "compatibility_group": "L",
+      "entries": [
+        {
+          "un": "0357",
+          "name": "SUBSTANCES, EXPLOSIVE, N.O.S."
+        },
+        {
+          "un": "0354",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.2B",
+      "division": "1.2",
+      "compatibility_group": "B",
+      "entries": [
+        {
+          "un": "0382",
+          "name": "COMPONENTS, EXPLOSIVE TRAIN, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.2C",
+      "division": "1.2",
+      "compatibility_group": "C",
+      "entries": [
+        {
+          "un": "0466",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.2D",
+      "division": "1.2",
+      "compatibility_group": "D",
+      "entries": [
+        {
+          "un": "0467",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.2E",
+      "division": "1.2",
+      "compatibility_group": "E",
+      "entries": [
+        {
+          "un": "0468",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.2F",
+      "division": "1.2",
+      "compatibility_group": "F",
+      "entries": [
+        {
+          "un": "0469",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.2L",
+      "division": "1.2",
+      "compatibility_group": "L",
+      "entries": [
+        {
+          "un": "0358",
+          "name": "SUBSTANCES, EXPLOSIVE, N.O.S."
+        },
+        {
+          "un": "0248",
+          "name": "CONTRIVANCES, WATER-ACTIVATED with burster, expelling charge or propelling charge"
+        },
+        {
+          "un": "0355",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.3C",
+      "division": "1.3",
+      "compatibility_group": "C",
+      "entries": [
+        {
+          "un": "0132",
+          "name": "DEFLAGRATING METAL SALTS OF AROMATIC NITRO-DERIVATIVES, N.O.S."
+        },
+        {
+          "un": "0477",
+          "name": "SUBSTANCES, EXPLOSIVE, N.O.S."
+        },
+        {
+          "un": "0495",
+          "name": "PROPELLANT, LIQUID"
+        },
+        {
+          "un": "0499",
+          "name": "PROPELLANT, SOLID"
+        },
+        {
+          "un": "0470",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.3G",
+      "division": "1.3",
+      "compatibility_group": "G",
+      "entries": [
+        {
+          "un": "0478",
+          "name": "SUBSTANCES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.3L",
+      "division": "1.3",
+      "compatibility_group": "L",
+      "entries": [
+        {
+          "un": "0359",
+          "name": "SUBSTANCES, EXPLOSIVE, N.O.S."
+        },
+        {
+          "un": "0249",
+          "name": "CONTRIVANCES, WATER-ACTIVATED with burster, expelling charge or propelling charge"
+        },
+        {
+          "un": "0356",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.4B",
+      "division": "1.4",
+      "compatibility_group": "B",
+      "entries": [
+        {
+          "un": "0350",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        },
+        {
+          "un": "0383",
+          "name": "COMPONENTS, EXPLOSIVE TRAIN, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.4C",
+      "division": "1.4",
+      "compatibility_group": "C",
+      "entries": [
+        {
+          "un": "0479",
+          "name": "SUBSTANCES, EXPLOSIVE, N.O.S."
+        },
+        {
+          "un": "0501",
+          "name": "PROPELLANT, SOLID"
+        },
+        {
+          "un": "0351",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.4D",
+      "division": "1.4",
+      "compatibility_group": "D",
+      "entries": [
+        {
+          "un": "0480",
+          "name": "SUBSTANCES, EXPLOSIVE, N.O.S."
+        },
+        {
+          "un": "0352",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.4E",
+      "division": "1.4",
+      "compatibility_group": "E",
+      "entries": [
+        {
+          "un": "0471",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.4F",
+      "division": "1.4",
+      "compatibility_group": "F",
+      "entries": [
+        {
+          "un": "0472",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.4G",
+      "division": "1.4",
+      "compatibility_group": "G",
+      "entries": [
+        {
+          "un": "0485",
+          "name": "SUBSTANCES, EXPLOSIVE, N.O.S."
+        },
+        {
+          "un": "0353",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.4S",
+      "division": "1.4",
+      "compatibility_group": "S",
+      "entries": [
+        {
+          "un": "0481",
+          "name": "SUBSTANCES, EXPLOSIVE, N.O.S."
+        },
+        {
+          "un": "0349",
+          "name": "ARTICLES, EXPLOSIVE, N.O.S."
+        },
+        {
+          "un": "0384",
+          "name": "COMPONENTS, EXPLOSIVE TRAIN, N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.5D",
+      "division": "1.5",
+      "compatibility_group": "D",
+      "entries": [
+        {
+          "un": "0482",
+          "name": "SUBSTANCES, EXPLOSIVE, VERY INSENSITIVE (SUBSTANCES, EVI) N.O.S."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "1.6N",
+      "division": "1.6",
+      "compatibility_group": "N",
+      "entries": [
+        {
+          "un": "0486",
+          "name": "ARTICLES, EXPLOSIVE, EXTREMELY INSENSITIVE (ARTICLES, EEI)"
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    },
+    {
+      "classification_code": "",
+      "division": "",
+      "compatibility_group": "",
+      "entries": [
+        {
+          "un": "0190",
+          "name": "SAMPLES, EXPLOSIVE other than initiating explosive NOTE: Division and Compatibility Group shall be defined as directed by the competent authority and according to the principles in 2.2.1.1.4."
+        }
+      ],
+      "notes": "",
+      "source_page": 143,
+      "source_paragraph": "2.2.1.1.4 / 2.2.1.3"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "source": "ADR 2025 2.2.7.2.2.1 generic A1/A2 values",
+  "version": "ADR 2025",
+  "note": "未列名核素/无相关数据时使用；具体核素仍需查 ADR 2.2.7.2.2.1 表或主管机关批准。",
+  "rows": [
+    {
+      "content": "beta_gamma_only",
+      "A1_TBq": 0.1,
+      "A2_TBq": 0.02,
+      "exempt_concentration_Bq_g": 10.0,
+      "exempt_consignment_Bq": 10000.0
+    },
+    {
+      "content": "alpha_no_neutron",
+      "A1_TBq": 0.2,
+      "A2_TBq": 9e-05,
+      "exempt_concentration_Bq_g": 0.1,
+      "exempt_consignment_Bq": 1000.0
+    },
+    {
+      "content": "neutron_or_unknown",
+      "A1_TBq": 0.001,
+      "A2_TBq": 9e-05,
+      "exempt_concentration_Bq_g": 0.1,
+      "exempt_consignment_Bq": 1000.0
+    }
+  ],
+  "transport_index_rule": "TI = max dose rate at 1 m (mSv/h) × 100, rounded up to 0.1",
+  "package_category_rule": {
+    "I-WHITE": "TI = 0 and surface dose rate <= 0.005 mSv/h",
+    "II-YELLOW": "TI <= 1 and surface dose rate <= 0.5 mSv/h",
+    "III-YELLOW": "TI <= 10 and surface dose rate <= 2 mSv/h"
+  }
+}

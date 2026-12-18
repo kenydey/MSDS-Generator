@@ -108,6 +108,53 @@ def vapor_pg(lc50_ppmv: Optional[float], saturated_vapor_ppmv: Optional[float]) 
     return ""
 
 
+def class8_mixture_pg(ingredients: List[Dict[str, Any]]) -> str:
+    """ADR 2.2.8.1.6.3 的加权浓度计算（通用/特定浓度限值）。
+
+    ingrendients: [{pg: "I"|"II"|"III", concentration: %, scl: {I,II,III}}]
+    """
+    steps = [("I", {"I"}), ("II", {"I", "II"}), ("III", {"I", "II", "III"})]
+    for step, allowed in steps:
+        total = 0.0
+        for item in ingredients or []:
+            pg = str(item.get("pg") or "")
+            if pg not in allowed:
+                continue
+            try:
+                conc = float(str(item.get("concentration", 0)).replace("%", ""))
+            except (TypeError, ValueError):
+                continue
+            if conc < 1:
+                continue
+            scl = item.get("scl") or {}
+            limit = scl.get(step) if isinstance(scl, dict) else None
+            if limit is None:
+                limit = item.get(f"scl_{step}") or 5.0
+            try:
+                limit = float(str(limit).replace("%", ""))
+            except (TypeError, ValueError):
+                limit = 5.0
+            if limit > 0:
+                total += conc / limit
+        if total >= 1.0:
+            return step
+    return ""
+
+
+def aquatic_mixture_category(acute1_sum: Optional[float], chronic1_sum: Optional[float],
+                             chronic2_sum: Optional[float], m_factor: Optional[float] = 1.0) -> str:
+    """ADR 2.2.9.1.10.4 混合物水生环境加和阈值（百分比）。"""
+    m = 1.0 if m_factor is None else float(m_factor)
+    if acute1_sum is not None and float(acute1_sum) * m >= 25:
+        return "Acute 1"
+    if chronic1_sum is not None and float(chronic1_sum) * m >= 25:
+        return "Chronic 1"
+    if chronic1_sum is not None and chronic2_sum is not None:
+        if float(chronic1_sum) * m * 10 + float(chronic2_sum) >= 25:
+            return "Chronic 2"
+    return ""
+
+
 def class8_pg(exposure_minutes: Optional[float]) -> str:
     """按 ADR 2.2.8.1.5.3 的暴露时间阈值判定 PG。"""
     if exposure_minutes is None:
@@ -133,5 +180,6 @@ def summary_text() -> str:
 
 __all__ = [
     "class_criteria", "thresholds", "class3_pg", "class61_pg",
-    "class8_pg", "mixture_ate", "vapor_pg", "summary_text",
+    "class8_pg", "class8_mixture_pg", "aquatic_mixture_category",
+    "mixture_ate", "vapor_pg", "summary_text",
 ]

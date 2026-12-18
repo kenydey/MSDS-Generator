@@ -20,6 +20,7 @@ from .rules import (
     physical_transport_candidate,
 )
 from .rule_engine import match_rules
+from src.adr_criteria import aquatic_mixture_category, class8_mixture_pg
 
 
 def _rule_inputs(
@@ -61,6 +62,25 @@ def _rule_inputs(
         return value if isinstance(value, (int, float)) else None
 
     skin = next((h for h in assessment.hazards if h.hazard_key == "skin_corr"), None)
+    # 有机过氧化物名称查表、Class 8 加权计算、Class 9 加和计算。
+    perp = {}
+    if props.get("organic_peroxide_name"):
+        try:
+            from src.adr_organic_peroxides import lookup_organic_peroxide
+            hits = lookup_organic_peroxide(str(props.get("organic_peroxide_name")))
+            if len(hits) == 1:
+                perp = hits[0]
+        except Exception:
+            perp = {}
+    class8_calc = ""
+    if isinstance(props.get("corrosive_ingredients"), list):
+        class8_calc = class8_mixture_pg(props.get("corrosive_ingredients") or [])
+    aquatic_calc = ""
+    if props.get("aquatic_acute_sum") is not None or props.get("aquatic_chronic_sum") is not None:
+        aquatic_calc = aquatic_mixture_category(
+            props.get("aquatic_acute_sum"), props.get("aquatic_chronic_sum"),
+            props.get("aquatic_chronic2_sum"), props.get("aquatic_m_factor", 1.0),
+        )
     inputs = {
         "flash_point_c": fp,
         "initial_boiling_point_c": bp,
@@ -91,8 +111,10 @@ def _rule_inputs(
         "water_reactive_gas_rate_l_kg_h": props.get("water_reactive_gas_rate_l_kg_h"),
         "oxidizing_solid_test_pg": props.get("oxidizing_solid_test_pg"),
         "oxidizing_liquid_test_pg": props.get("oxidizing_liquid_test_pg"),
-        "organic_peroxide_type": props.get("organic_peroxide_type"),
+        "organic_peroxide_type": props.get("organic_peroxide_type") or perp.get("type"),
         "organic_peroxide_category": props.get("organic_peroxide_category"),
+        "organic_peroxide_name": props.get("organic_peroxide_name"),
+        "organic_peroxide_un": perp.get("un") or props.get("organic_peroxide_un"),
         "sadt_c": props.get("sadt_c"),
         "infectious_category": props.get("infectious_category"),
         "infectious_host": props.get("infectious_host"),
@@ -100,10 +122,13 @@ def _rule_inputs(
         "radionuclide_activity": props.get("radionuclide_activity"),
         "transport_index": props.get("transport_index"),
         "corrosive_ingredients_pct": props.get("corrosive_ingredients_pct"),
+        "class8_mixture_pg": class8_calc or props.get("class8_mixture_pg"),
         "aquatic_acute_sum": props.get("aquatic_acute_sum"),
         "aquatic_chronic_sum": props.get("aquatic_chronic_sum"),
+        "aquatic_mixture_category": aquatic_calc or props.get("aquatic_mixture_category"),
         "vapor_saturated_concentration_ppmv": props.get("vapor_saturated_concentration_ppmv"),
         "explosive_test_series": props.get("explosive_test_series"),
+        "explosive_classification_code": props.get("explosive_classification_code"),
         "explosive_division": props.get("explosive_division"),
         "aquatic_acute": any(h.hazard_key == "aquatic_acute" for h in assessment.hazards),
         "aquatic_chronic": any(h.hazard_key == "aquatic_chronic" for h in assessment.hazards),
