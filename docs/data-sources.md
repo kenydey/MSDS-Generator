@@ -175,3 +175,36 @@
 - `dataset_registry.summary_text()` 会提示超过 180 天未更新的数据集。
 - 备份清单已加入 OEL 来源优先级配置。
 - OSHA 同步成功后刷新数据清单并写入审计日志。
+
+
+## ECHA 经口/经皮 DNEL 抓取
+
+- 脚本：`scripts/fetch_echa_dnel.py`
+- 数据：`chemical_database/dnel_echa_2026.json`
+- 来源：ECHA CHEM 公开注册卷宗（REACH registration dossiers）的 Toxicological information Summary (DN(M)ELs)
+- 已抓取 30 个常见工业物质，得到 118 条 DNEL 行；其中：
+  - 经口 24 条；
+  - 经皮 35 条；
+  - 吸入 59 条；
+  - 覆盖工人/一般人群、长期/急性、系统/局部效应。
+- 每条保留注册号、卷宗 ID、来源 URL、最后更新日期。
+- 解析入口：`src/dnel_library.py`；经口/经皮 DNEL 会进入自动检索和第 11 部分。
+- 9 个目标物质在公开卷宗中未解析到 DNEL 行（如二甲苯、乙苯、二氧化钛、炭黑等），不生成推断值。
+- 使用前按 ECHA 当前数据核对；不要将本项目数据视为官方授权副本。
+
+## JT/T 617.2/4/5/7 规则表
+
+- 构建脚本：`scripts/build_jtt617_rules.py`
+- 数据：`chemical_database/jtt617_rules_2018.json`
+- 查询服务：`src/jtt617_rules.py`
+- 已提取：
+  - 617.2 第 1 类配装组、第 3 类包装类别、毒性包装类别、气体组别；
+  - 617.4 包装指南（207 个代码）；
+  - 617.5 危险性识别号（96 个）和标签表；
+  - 617.7 隧道限制代码（12 个）和灭火器配置表。
+- 运输结果新增：
+  - JT617 包装指南说明；
+  - JT617 危险性识别号含义；
+  - JT617 隧道限制说明。
+- 工具菜单新增“JT/T 617 规则表”。
+- 规则表为查询与展示数据；正式分类/包装判定仍需结合 JT/T 617.1 及原文。

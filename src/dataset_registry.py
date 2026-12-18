@@ -28,9 +28,11 @@ DATASETS: Dict[str, tuple] = {
     "oel_supplied": ("chemical_database/oel_supplied_2026.json", "json"),
     "acgih_2024": ("chemical_database/acgih_2024.json", "json"),
     "dnel_dguv_2026": ("chemical_database/dnel_dguv_2026.json", "json"),
+    "dnel_echa_2026": ("chemical_database/dnel_echa_2026.json", "json"),
     "pnec_norman_2026": ("chemical_database/pnec_norman_2026.json", "json"),
     "jtt617_3_2018": ("chemical_database/jtt617_3_2018.json", "json"),
     "jtt617_sections_2018": ("chemical_database/jtt617_sections_2018.json", "json"),
+    "jtt617_rules_2018": ("chemical_database/jtt617_rules_2018.json", "json"),
     "un_tdg_2013_zh": ("chemical_database/un_tdg_2013_zh.json", "json"),
     "transport_modes": ("chemical_database/transport_modes", "dir"),
     # transport_gap_report 是带时间戳的生成型报告，不入清单（否则每次重生成都误报变化）

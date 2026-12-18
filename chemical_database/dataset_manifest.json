@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-18T08:42:14",
+  "generated_at": "2026-12-18T10:13:31",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -63,6 +63,17 @@
       "version": "November 2026",
       "license": "用户提供；使用前按最新官方数据核对"
     },
+    "dnel_echa_2026": {
+      "name": "dnel_echa_2026",
+      "path": "chemical_database/dnel_echa_2026.json",
+      "kind": "json",
+      "exists": true,
+      "size": 105246,
+      "sha256": "a97c96c8e0b604d2d817adaf24a4addb614f3d53c55999772ade1704c3101704",
+      "rows": 118,
+      "source": "ECHA CHEM — REACH registration dossiers (Toxicological information Summary DN(M)ELs)",
+      "version": "fetched 2026-12"
+    },
     "pnec_norman_2026": {
       "name": "pnec_norman_2026",
       "path": "chemical_database/pnec_norman_2026.json",
@@ -94,6 +105,17 @@
       "sha256": "c6059241e7093c4b2cbf49079ce7c0757badf3cbe7f45e48d38f6cf5e5beb609",
       "rows": 0,
       "source": "JT/T 617-2018 全部分册（用户提供，MinerU 解析）"
+    },
+    "jtt617_rules_2018": {
+      "name": "jtt617_rules_2018",
+      "path": "chemical_database/jtt617_rules_2018.json",
+      "kind": "json",
+      "exists": true,
+      "size": 486238,
+      "sha256": "726e43e4dd965e6634ec1cb5191dfe61c7359d432e9c67043d34daa9032c3e4e",
+      "rows": 0,
+      "source": "JT/T 617.2/4/5/7-2018（用户提供，MinerU 解析）",
+      "version": "2018"
     },
     "un_tdg_2013_zh": {
       "name": "un_tdg_2013_zh",

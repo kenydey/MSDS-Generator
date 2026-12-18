@@ -162,6 +162,7 @@ class MSDSMainWindow(QMainWindow):
         tools_menu.addAction("数据版本检查", self._show_dataset_versions)
         tools_menu.addAction("运输数据缺口报告", self._show_transport_gaps)
         tools_menu.addAction("OEL多来源差异检查", self._show_oel_conflicts)
+        tools_menu.addAction("JT/T 617 规则表", self._show_jtt617_rules)
 
     def _new_file(self):
         self.load_form_data({
@@ -1261,6 +1262,13 @@ class MSDSMainWindow(QMainWindow):
             QMessageBox.information(self, "SDS一致性检查", report.summary_text())
         except Exception as e:
             QMessageBox.critical(self, "错误", f"SDS一致性检查失败：{e}")
+
+    def _show_jtt617_rules(self):
+        try:
+            from src.jtt617_rules import summary_text
+            QMessageBox.information(self, "JT/T 617 规则表", summary_text())
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"读取 JT/T 617 规则表失败：{e}")
 
     def _show_oel_conflicts(self):
         try:

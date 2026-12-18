@@ -60,3 +60,13 @@ def test_pnec_library_populates_exposure_rows():
     pnec = [r for r in rows if r["数据类型"] == "PNEC"]
     assert pnec and all(r["来源"] for r in pnec)
     assert {r["终点"] for r in pnec} >= {"淡水", "海水", "沉积物"}
+
+
+def test_echa_dnel_library_has_oral_and_dermal_rows():
+    from src.dnel_library import rows_for_component
+    rows = rows_for_component("67-64-1", "丙酮 Acetone")
+    assert rows
+    endpoints = {r["终点"] for r in rows}
+    assert any("经口" in e for e in endpoints)
+    assert any("经皮" in e for e in endpoints)
+    assert any("ECHA" in r["来源"] for r in rows)

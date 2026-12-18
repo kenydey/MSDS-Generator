@@ -247,13 +247,17 @@ def build_catalog(
     _add_file(items, item_id="database.acgih", category="database",
               label="ACGIH TLV 2024", relative_path="chemical_database/acgih_2024.json")
     _add_file(items, item_id="database.dnel", category="database",
-              label="DNEL 数据", relative_path="chemical_database/dnel_dguv_2026.json")
+              label="DNEL 数据（DGUV）", relative_path="chemical_database/dnel_dguv_2026.json")
+    _add_file(items, item_id="database.dnel_echa", category="database",
+              label="DNEL 数据（ECHA）", relative_path="chemical_database/dnel_echa_2026.json")
     _add_file(items, item_id="database.pnec", category="database",
               label="PNEC 数据", relative_path="chemical_database/pnec_norman_2026.json")
     _add_file(items, item_id="database.jtt617", category="database",
               label="JT/T 617.3 品名表", relative_path="chemical_database/jtt617_3_2018.json")
     _add_file(items, item_id="database.jtt617_sections", category="database",
               label="JT/T 617 分册解析摘要", relative_path="chemical_database/jtt617_sections_2018.json")
+    _add_file(items, item_id="database.jtt617_rules", category="database",
+              label="JT/T 617 规则表", relative_path="chemical_database/jtt617_rules_2018.json")
     _add_file(items, item_id="database.un_tdg", category="database",
               label="UN 危险货物表", relative_path="chemical_database/un_tdg_2013_zh.json")
     _add_dir(items, item_id="database.transport_modes", category="database",

@@ -286,6 +286,8 @@ python example_export.py
 - **敏感/暂定结论**：`estimated`、`provisional`、`unresolved` 以及 M 因子缺失等不会静默变成确认结论，而是进入审核报告。
 - **OSHA/NIOSH 自动同步**：`scripts/update_osha_oel.py`（或 `src/osha_oel_sync.py`）抓取 OSHA Annotated PEL Tables Z-1/Z-2/Z-3，清洗后写入 SQLite（默认 `chemical_database/oel_osha_annotated.sqlite3`），并提供 `--postgres-url` PostgreSQL 切换；工具菜单“更新 OSHA/NIOSH OEL 数据…”可调用同一流程。
 - **PNEC 与 DNEL**：内置 NORMAN Lowest PNEC（`pnec_norman_2026.json`）与 DGUV 吸入 DNEL；经口/经皮 DNEL 通过 `dnel_extra_2026.json` 扩展。
+- **ECHA DNEL**：`scripts/fetch_echa_dnel.py` 抓取 ECHA CHEM 公开注册卷宗的吸入/经口/经皮 DNEL；`dnel_echa_2026.json` 已接入第 11 部分。
+- **JT/T 617 规则表**：`jtt617_rules_2018.json` 提取 617.2/4/5/7 的分类、包装、危险识别号与隧道限制规则。
 - **SDS 数据输出**：第 8 部分 OEL、第 11 部分 DNEL、第 12 部分 PNEC 已接入生成；评估快照会保留 exposure_rows。
 - **数据治理**：`dataset_manifest.json` 记录数据集校验和、行数和来源；工具菜单提供“数据版本检查”“运输数据缺口报告”。
 - **数据质量**：工具菜单“数据质量检查”或 `src.data_quality` 可检查 GB 12268 行数/UN 数/同 PG 变体、GB 6944 优先级矩阵、H/P 覆盖和 OEL 数据表。

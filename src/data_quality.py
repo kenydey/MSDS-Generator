@@ -301,6 +301,44 @@ def validate_pnec() -> Dict[str, Any]:
     return {"source": "pnec_norman_2026.json", "rows": len(rows), "issues": issues, "ok": not issues}
 
 
+def validate_dnel_echa() -> Dict[str, Any]:
+    import json
+    path = DB / "dnel_echa_2026.json"
+    if not path.exists():
+        return {"source": "dnel_echa_2026.json", "rows": 0, "issues": ["缺少 ECHA DNEL 数据"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "dnel_echa_2026.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rows = data.get("rows") or []
+    issues: List[str] = []
+    if not rows:
+        issues.append("rows 为空")
+    if not any(r.get("route") in ("oral", "dermal") for r in rows if isinstance(r, dict)):
+        issues.append("没有经口/经皮 DNEL 行")
+    return {"source": "dnel_echa_2026.json", "rows": len(rows), "issues": issues, "ok": not issues}
+
+
+def validate_jtt617_rules() -> Dict[str, Any]:
+    import json
+    path = DB / "jtt617_rules_2018.json"
+    if not path.exists():
+        return {"source": "jtt617_rules_2018.json", "rows": 0, "issues": ["缺少 JT/T 617 规则表"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "jtt617_rules_2018.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    parts = data.get("parts") or {}
+    issues: List[str] = []
+    if not parts.get("617.4", {}).get("packaging_instructions"):
+        issues.append("缺少 617.4 包装指南")
+    if not parts.get("617.5", {}).get("hazard_identification_numbers"):
+        issues.append("缺少 617.5 危险性识别号")
+    if not parts.get("617.7", {}).get("tunnel_restrictions"):
+        issues.append("缺少 617.7 隧道限制")
+    return {"source": "jtt617_rules_2018.json", "rows": len(parts), "issues": issues, "ok": not issues}
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
@@ -311,11 +349,13 @@ def summary() -> Dict[str, Any]:
         "oel_crosswalk": validate_oel_crosswalk(),
         "oel_supplied": validate_oel_supplied(),
         "dnel": validate_dnel(),
+        "dnel_echa": validate_dnel_echa(),
         "acgih": validate_acgih(),
         "pnec": validate_pnec(),
         "un_tdg": validate_un_tdg(),
         "osha_sqlite": validate_osha_sqlite(),
         "dataset_manifest": validate_dataset_manifest(),
+        "jtt617_rules": validate_jtt617_rules(),
     }
     return {
         "checks": checks,
@@ -335,12 +375,14 @@ def summary_text() -> str:
     lines.append(f"- 运输方式规则表：{c.get('transport_modes', {}).get('modes', {})}")
     lines.append(f"- 公开 OEL 交叉数据集：{c.get('oel_crosswalk', {}).get('rows', 0)} 行")
     lines.append(f"- 用户提供 OEL 对照数据：{c.get('oel_supplied', {}).get('rows', 0)} 行")
-    lines.append(f"- DNEL 数据：{c.get('dnel', {}).get('rows', 0)} 行（含数值 {c.get('dnel', {}).get('with_value', 0)} 行）")
+    lines.append(f"- DNEL 数据（DGUV）：{c.get('dnel', {}).get('rows', 0)} 行（含数值 {c.get('dnel', {}).get('with_value', 0)} 行）")
+    lines.append(f"- DNEL 数据（ECHA）：{c.get('dnel_echa', {}).get('rows', 0)} 行")
     lines.append(f"- ACGIH TLV 数据：{c.get('acgih', {}).get('rows', 0)} 行")
     lines.append(f"- PNEC 数据：{c.get('pnec', {}).get('rows', 0)} 行")
     lines.append(f"- UN 危险货物表：{c.get('un_tdg', {}).get('rows', 0)} 行")
     lines.append(f"- OSHA Annotated PELs：{c.get('osha_sqlite', {}).get('rows', 0)} 行 / {c.get('osha_sqlite', {}).get('limits', 0)} 限值")
     lines.append(f"- 数据版本清单：{c.get('dataset_manifest', {}).get('count', 0)} 个数据集")
+    lines.append(f"- JT/T 617 规则表：{c.get('jtt617_rules', {}).get('rows', 0)} 个分册")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)

@@ -555,6 +555,15 @@ def build_transport_info(
     if physical_transport and candidates:
         status = "provisional" if status == "confirmed" else status
         assumptions.append("同时存在 Class 3/8/6.1 与 Class 2/4/5 候选，需按复合危险性/优先表专项确认")
+    jt_pack_text = jt_hazard_text = jt_tunnel_text = ""
+    try:
+        from src.jtt617_rules import packaging_instruction, hazard_id_meaning, tunnel_restriction
+        mr = modal_record or {}
+        jt_pack_text = packaging_instruction(str(mr.get("packing_instruction") or ""))
+        jt_hazard_text = hazard_id_meaning(str(mr.get("hazard_id") or ""))
+        jt_tunnel_text = tunnel_restriction(str(mr.get("transport_category") or ""))
+    except Exception:
+        pass
     return {
         "UN编号": un_no or "无法判定",
         # 中文 SDS 优先显示 GB 12268 中文正式运输名称；英文名称另存字段。
@@ -603,6 +612,9 @@ def build_transport_info(
         "JT617罐式运输车辆": str((modal_record or {}).get("tank_vehicle") or ""),
         "JT617有限数量": str((modal_record or {}).get("limited_quantity") or ""),
         "JT617例外数量": str((modal_record or {}).get("excepted_quantity") or ""),
+        "JT617包装指南说明": jt_pack_text,
+        "JT617危险性识别号含义": jt_hazard_text,
+        "JT617隧道限制说明": jt_tunnel_text,
         "规则完整性": (
             "GB 12268/GB 6944 全量" if mode_key in ("road", "rail")
             else "GB 12268/GB 6944 全量；IATA/IMDG/JT/T 617 尚未完整收录，需按现行版本核对"

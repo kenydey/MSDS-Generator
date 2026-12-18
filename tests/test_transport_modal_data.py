@@ -56,3 +56,11 @@ def test_transport_gap_report_marks_amendment_modes():
     assert report["jtt617_3"]["rows"] > 2000
     assert report["modes"]["air"]["status"] == "amendment"
     assert report["modes"]["sea"]["status"] in ("missing", "amendment")
+
+
+def test_jtt617_rules_lookup():
+    from src.jtt617_rules import packaging_instruction, hazard_id_meaning, tunnel_restriction, class3_pg
+    assert packaging_instruction("P001")
+    assert "易燃液体" in hazard_id_meaning("30")
+    assert "隧道" in tunnel_restriction("1(C/E)") or "E" in tunnel_restriction("1(C/E)")
+    assert class3_pg(10, 50) == "II"
