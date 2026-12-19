@@ -76,3 +76,36 @@ def test_class7_lsa_sco_and_un_mapping():
     assert un_for_industrial_group("LSA-II", fissile=True, fissile_excepted=False)["un"] == "3324"
     assert un_for_industrial_group("SCO-I", fissile=True, fissile_excepted=False)["un"] == "3326"
     assert assess_package("LSA", group="LSA-I")["un"] == "2912"
+
+
+def test_special_form_design_checklist():
+    from src.adr_radioactive import special_form_test_assessment
+    base = dict(dimension_mm=5, impact_passed=True, percussion_passed=True,
+                bending_passed=True, heat_passed=True, leaching_bq=2000)
+    assert special_form_test_assessment(**base)["status"] == "passed"
+    bad = dict(base, leaching_bq=2001)
+    assert special_form_test_assessment(**bad)["status"] == "failed"
+    missing = dict(base)
+    missing.pop("impact_passed")
+    assert special_form_test_assessment(**missing)["status"] == "not_determinable"
+    capsule = dict(base, capsule=True, capsule_destroy_to_open=False)
+    assert special_form_test_assessment(**capsule)["status"] == "failed"
+    assert special_form_test_assessment(**base)["approval_required"] is True
+
+
+def test_type_a_design_test_conditions():
+    from src.class7_type_a_design import type_a_design_test_assessment
+    base = dict(
+        water_spray_passed=True, drop_height_m=1.2, drop_passed=True,
+        stacking_duration_h=24, stacking_load_pa=50000, package_mass_kg=1000,
+        vertically_projected_area_m2=1.0,
+        penetration_bar_mass_kg=6, penetration_bar_diameter_cm=3.2,
+        penetration_drop_height_m=1.0, penetration_passed=True,
+        leakage_passed=True, radiation_increase_percent=19.9,
+    )
+    assert type_a_design_test_assessment(**base)["status"] == "passed"
+    assert type_a_design_test_assessment(**dict(base, radiation_increase_percent=20.1))["status"] == "failed"
+    assert type_a_design_test_assessment(**dict(base, drop_height_m=1.1))["status"] == "failed"
+    assert type_a_design_test_assessment(**dict(base, stacking_load_pa=40000))["status"] == "failed"
+    missing = dict(base); missing.pop("water_spray_passed")
+    assert type_a_design_test_assessment(**missing)["status"] == "not_determinable"

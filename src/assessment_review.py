@@ -76,6 +76,7 @@ def build_review_report(
     assessment: Optional[MixtureAssessment],
     transport_info: Optional[Dict[str, Any]] = None,
     oel_rows: Optional[List[Dict[str, Any]]] = None,
+    mode_comparison: Optional[Dict[str, Any]] = None,
 ) -> ReviewReport:
     report = ReviewReport()
     if assessment is None:
@@ -118,6 +119,13 @@ def build_review_report(
         add("warning", "transport-assumption", "第14节", str(assumption))
     if "尚未完整收录" in str((transport or {}).get("规则完整性") or ""):
         add("info", "transport-coverage", "第14节", str((transport or {}).get("规则完整性")))
+    if isinstance(mode_comparison, dict):
+        conflicts = mode_comparison.get("conflicts") or []
+        for c in conflicts:
+            add("warning", "multimodal-conflict", "第14节", str(c.get("message") or "多模式不一致"))
+        fp = str(mode_comparison.get("fingerprint") or "")
+        add("info", "multimodal-compare", "第14节",
+            f"多模式比较已生成（指纹 {fp[:16]}）；各模式结果独立，不互相替代")
 
     phys = assessment.physical_properties or {}
     if isinstance(phys, dict) and phys:

@@ -610,3 +610,17 @@
 - `classify_sco()`：SCO-I/II/III 表面污染阈值（β/γ与低毒α、其他α分别处理）。
 - `un_for_industrial_group()`：LSA-I/II/III、SCO-I/II/III 的 UN 2912/3321/3322/3324/3325/2913/3326 映射，区分 FISSILE 与 non-fissile/fissile-excepted。
 - 仍未完成：易裂变包件完整例外/CSI（ADR Volume I 未含 CSI 细节，需 Volume II 或后续权威数据）、Type B/C 设计批准细化、特殊安排完整判定。
+
+
+## P4 多模式比较与审计 / P3 Type A 设计试验
+
+- 多模式：
+  - `src/multimodal_transport.py::build_mode_comparison()` 默认比较道路 JT/T 617、ADR 2025、IMDG 2024，可选 air/rail；
+  - 输出每个模式的 UN/PSN/Class/PG、状态、规则完整性、假设、IMDG/ADR 摘要；
+  - 发现 UN/PSN/Class/PG 不一致时生成 `conflicts`，不改写各模式原始结论；
+  - `fingerprint` 为比较摘要的 SHA-256，写入审核报告和 `review_confirm` 审计事件。
+  - 自动检索弹窗新增「比较多模式」按钮及比较文本区；检索完成自动刷新，比较结果进入审核报告（multimodal-compare / multimodal-conflict）。
+- Type A：
+  - `src/adr_radioactive.py::special_form_test_assessment()`：ADR 2.2.7.2.3.3 特殊形式尺寸、冲击/撞击/弯曲/800°C/10min、浸出 ≤2 kBq 或泄漏率、单方批准 checklist；
+  - `src/class7_type_a_design.py::type_a_design_test_assessment()`：ADR 6.4.7 / 6.4.15 的 Type A 包件设计试验条件（水喷 5 cm/h 1h、自由跌落 1.2 m、堆码 24h max(5×最大重量,13kPa×投影面积)、6kg/3.2cm/1m 贯穿、泄漏与表面剂量率增加 ≤20%）；
+  - 缺失任一必要观测仍返回 not_determinable。

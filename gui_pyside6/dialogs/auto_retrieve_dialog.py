@@ -354,6 +354,7 @@ class AutoRetrieveDialog(QDialog):
         self._review_report = None
         self._review_confirmed = False
         self._review_note = ""
+        self._transport_comparison = None
         self._build_ui()
 
     def _build_ui(self):
@@ -506,6 +507,9 @@ class AutoRetrieveDialog(QDialog):
         for label, value in (("道路", "road"), ("铁路", "rail"), ("海运", "sea"), ("空运", "air"), ("ADR（欧洲道路）", "adr")):
             self._transport_mode_cb.addItem(label, value)
         mode_row.addWidget(self._transport_mode_cb)
+        self._transport_compare_btn = QPushButton("比较多模式")
+        self._transport_compare_btn.clicked.connect(self._on_compare_transport_modes)
+        mode_row.addWidget(self._transport_compare_btn)
         mode_row.addStretch()
         self._transport_text = QTextEdit()
         self._transport_text.setReadOnly(True)
@@ -513,6 +517,11 @@ class AutoRetrieveDialog(QDialog):
         transport_layout = QVBoxLayout(transport_group)
         transport_layout.addLayout(mode_row)
         transport_layout.addWidget(self._transport_text)
+        self._transport_compare_text = QTextEdit()
+        self._transport_compare_text.setReadOnly(True)
+        self._transport_compare_text.setMaximumHeight(170)
+        self._transport_compare_text.setPlaceholderText("点击「比较多模式」生成道路 / ADR / 海运对比与审计指纹")
+        transport_layout.addWidget(self._transport_compare_text)
         content_layout.addWidget(transport_group)
 
         review_group = QGroupBox("审核与签核")
@@ -947,11 +956,12 @@ class AutoRetrieveDialog(QDialog):
             self._transport_text.setPlainText("\n".join(transport_lines))
         except RuntimeError:
             pass
+        comparison = self._refresh_transport_comparison(result)
         try:
             from src.assessment_review import build_review_report
             report = build_review_report(
                 result.get("assessment"),
-                transport_info, oel_rows,
+                transport_info, oel_rows, mode_comparison=comparison,
             )
             self._review_report = report
             self._review_confirmed = False
@@ -973,6 +983,57 @@ class AutoRetrieveDialog(QDialog):
             )
         except RuntimeError:
             pass
+
+    def _refresh_transport_comparison(self, result: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+        res = result or getattr(self._main, "_auto_retrieve_dialog_result", None) or {}
+        assessment = res.get("assessment")
+        if assessment is None:
+            return None
+        try:
+            from src.multimodal_transport import build_mode_comparison
+            preferred_un = ""
+            per_data = res.get("per_ingredient_data") or []
+            if len(res.get("ingredients") or []) == 1 and per_data:
+                preferred_un = str((per_data[0].get("raw") or {}).get("un_number") or "")
+            comp = build_mode_comparison(
+                assessment, res.get("ingredients") or [], per_data,
+                mixture_properties=None, preferred_un=preferred_un,
+                modes=("road", "adr", "sea"),
+            )
+            self._transport_comparison = comp
+            try:
+                self._transport_compare_text.setPlainText(comp.get("comparison_text") or "")
+            except RuntimeError:
+                pass
+            return comp
+        except Exception as exc:
+            self._transport_comparison = None
+            try:
+                self._transport_compare_text.setPlainText(f"多模式比较失败：{exc}")
+            except RuntimeError:
+                pass
+            return None
+
+    def _on_compare_transport_modes(self):
+        res = getattr(self._main, "_auto_retrieve_dialog_result", None) or {}
+        if not res.get("assessment"):
+            QMessageBox.warning(self, "提示", "请先完成检索后再比较运输模式。")
+            return
+        comp = self._refresh_transport_comparison(res)
+        try:
+            from src.assessment_review import build_review_report
+            report = build_review_report(
+                res.get("assessment"), res.get("transport_info") or {},
+                res.get("oel_rows") or [], mode_comparison=comp,
+            )
+            self._review_report = report
+            self._review_confirmed = False
+            self._review_ack_cb.setChecked(False)
+            self._review_ack_cb.setEnabled(not bool(report.blocking))
+            self._review_confirm_btn.setEnabled(not bool(report.blocking))
+            self._review_text.setPlainText(report.summary_text())
+        except Exception as exc:
+            self._review_text.setPlainText(f"多模式审计报告生成失败：{exc}")
 
     def _on_confirm_review(self):
         report = getattr(self, "_review_report", None)
@@ -1009,7 +1070,8 @@ class AutoRetrieveDialog(QDialog):
                 "review_confirm", "msds",
                 str(res.get("productName") or ""),
                 getpass.getuser(),
-                extra={"fingerprint": report.fingerprint, "warnings": len(report.warnings)},
+                extra={"fingerprint": report.fingerprint, "warnings": len(report.warnings),
+                       "mode_comparison_fingerprint": (getattr(self, "_transport_comparison", None) or {}).get("fingerprint", "")},
             )
         except Exception:
             pass

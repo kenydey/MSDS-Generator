@@ -261,6 +261,58 @@ def assess_package(package_type: str, **kwargs: Any) -> Dict[str, Any]:
     return {"status": "not_determinable", "basis": f"未知 Class 7 包装类型：{package_type}"}
 
 
+def special_form_test_assessment(dimension_mm: Optional[float] = None,
+                                 capsule: bool = False,
+                                 capsule_destroy_to_open: Optional[bool] = None,
+                                 impact_passed: Optional[bool] = None,
+                                 percussion_passed: Optional[bool] = None,
+                                 bending_passed: Optional[bool] = None,
+                                 heat_passed: Optional[bool] = None,
+                                 leaching_bq: Optional[float] = None,
+                                 leak_rate_acceptable: Optional[bool] = None,
+                                 unilateral_approval: Optional[bool] = None) -> Dict[str, Any]:
+    """ADR 2.2.7.2.3.3 的特殊形式试验条件；只返回可审计的 checklist 结论。"""
+    checks: List[Dict[str, Any]] = []
+
+    def add(name: str, value: Any, passed: Optional[bool], basis: str) -> None:
+        checks.append({"name": name, "value": value, "passed": passed, "basis": basis})
+
+    if dimension_mm is None:
+        add("dimension_mm", None, None, "至少一个尺寸 >= 5 mm")
+    else:
+        add("dimension_mm", dimension_mm, float(dimension_mm) >= 5.0, "至少一个尺寸 >= 5 mm")
+    if capsule:
+        add("capsule_destroy_to_open", capsule_destroy_to_open, capsule_destroy_to_open,
+            "密封胶囊只能通过破坏打开")
+    for name, value, basis in (
+        ("impact_passed", impact_passed, "冲击试验不破裂"),
+        ("percussion_passed", percussion_passed, "撞击试验不破裂"),
+        ("bending_passed", bending_passed, "弯曲试验不破裂"),
+        ("heat_passed", heat_passed, "800 °C/10 min 不熔化、不分散"),
+    ):
+        add(name, value, value if isinstance(value, bool) else None, basis)
+    if leaching_bq is not None:
+        add("leaching_bq", leaching_bq, float(leaching_bq) <= 2000.0, "浸出液活度 <= 2 kBq")
+    elif leak_rate_acceptable is not None:
+        add("leak_rate_acceptable", leak_rate_acceptable, leak_rate_acceptable,
+            "密封源泄漏率不超过主管机关接受阈值")
+    else:
+        add("leaching_bq/leak_rate", None, None, "缺少浸出或泄漏率结果")
+    if unilateral_approval is not None:
+        add("unilateral_approval", unilateral_approval, unilateral_approval, "特殊形式设计需单方批准")
+    failed = [c for c in checks if c["passed"] is False]
+    unknown = [c for c in checks if c["passed"] is None]
+    if failed:
+        status = "failed"
+    elif unknown:
+        status = "not_determinable"
+    else:
+        status = "passed"
+    return {"status": status, "checks": checks,
+            "approval_required": True,
+            "basis": "ADR 2.2.7.2.3.3.1/2 special form 试验条件"}
+
+
 def classify_lsa(specific_activity_bq_g: Optional[float] = None,
                  a2_tbq: Optional[float] = None,
                  state: str = "solid",
