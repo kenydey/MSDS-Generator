@@ -61,6 +61,8 @@ def classify_from_tests(data: Dict[str, Any]) -> Dict[str, Any]:
         return {"status": "not_class1", "division": "", "basis": "Series 2 判定过于不敏感"}
     if d.get("series3_thermally_stable") is False:
         return {"status": "not_accepted", "division": "", "basis": "Series 3 判定热不稳定"}
+    if d.get("series3_too_sensitive") is True:
+        return {"status": "not_accepted", "division": "", "basis": "Series 3 判定过于敏感/不能分配项别"}
     if d.get("series4_too_dangerous") is True:
         return {"status": "not_accepted", "division": "", "basis": "Series 4 判定过于危险"}
     if d.get("series5_division_1_5") is True:
@@ -88,4 +90,4 @@ def summary_text() -> str:
     ])
 
 
-__all__ = ["lookup_code", "lookup_un", "summary_text"]
+__all__ = ["lookup_code", "lookup_un", "classify_from_tests", "summary_text"]

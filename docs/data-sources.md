@@ -544,3 +544,23 @@
   - 液体 -> M6；
   - 固体 -> M7；
   - 无法确定物态 -> 仅警告，不强行选择。
+
+
+## Class 1 UN Manual 判据执行器
+
+- 模块：`src/un_manual_class1_rules.py`
+- 已绑定 UN Manual Rev.8 的 53/53 个试验类型：
+  - `evaluate_test(code, observations)`：逐试验 +/-、阈值、来源段落和 basis；
+  - `evaluate_series(series, results)`：系列 1–8 的通过/失败/未确定汇总；
+  - `classify_from_test_results(results, compatibility_group)`：调用既有 Class 1 高层流程。
+- 关键阈值示例：
+  - 1(A)/2(A) gap test：管体完全碎裂或见证板击穿；
+  - 1(B)/2(B) Koenen：limiting diameter 1.0/2.0 mm；
+  - 1(C)(I) 最大压力 2070 kPa；
+  - 2(C)(I) 690→2070 kPa 上升时间 <30 ms；
+  - 3(A)(II) lowest impact energy <=2 J；
+  - 3(B)(I) lowest friction load <80 N；
+  - 5(A)/7(A) 铅柱压缩 >=3.2 mm；
+  - 8(E) MBP <5.6 MPa（取自 Manual PDF 18.8.1.4.1）。
+- 缺少观测值返回 `not_determinable`；不会推定 + 或 -。
+- 说明：部分 6(c) / 7 系列视觉或多表判据以结构化布尔观测输入，仍需实验报告和主管机关确认；当前不等同于替代 UN 试验机构。
