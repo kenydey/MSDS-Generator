@@ -497,3 +497,28 @@
   - `adr_class9.recommend_group()` 支持 Table A 或描述自动推荐；
   - `pg_for()` 仅返回 Table A 明确给出的 PG II/III；
   - 规则中增加 Class 9 PG II/III 分支。
+
+
+## Class 9 完整索引与 2.2.9 章节规则
+
+- `adr_2025_class9_index.json`：
+  - 51 行 Table A；
+  - 169 个名称/别名键；
+  - 支持按 UN、英文名、中文名、`or` 变体、括号别名查询；
+  - 服务 `src/adr_class9.py::find_entries`。
+- `recommend_group()` 已升级为 Table A 精确匹配优先，再退回关键词；
+  - 多个变体返回 ambiguous 和 candidates。
+- `validate_entry()`：
+  - 校验 UN/名称；
+  - 比较 Table A packing_group；
+  - 返回 `special_provisions` 和 `pg_conflict`。
+- 2.2.9.1.7 电池：
+  - `recommend_battery()` 覆盖 UN 3090/3091/3480/3481/3536/3551/3552；
+  - 未通过 38.3 测试返回 not_accepted。
+- 2.2.9.1.11 GMO：`recommend_gmo()` → UN 3245 / M8。
+- 2.2.9.1.12：ADR 2025 中为 Deleted，`section_1_12_status()` 明确返回 deleted。
+- 2.2.9.1.14：`recommend_other()` 提示 M11，再用 Table A 索引精确确认。
+- 水生环境分类结果会自动映射：
+  - 液体 -> M6；
+  - 固体 -> M7；
+  - 无法确定物态 -> 仅警告，不强行选择。

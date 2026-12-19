@@ -52,6 +52,7 @@ DATASETS: Dict[str, tuple] = {
     "adr_2025_class8_flow": ("chemical_database/adr_2025_class8_flow.json", "json"),
     "adr_2025_class7_package": ("chemical_database/adr_2025_class7_package.json", "json"),
     "adr_2025_class9_table_a": ("chemical_database/adr_2025_class9_table_a.json", "json"),
+    "adr_2025_class9_index": ("chemical_database/adr_2025_class9_index.json", "json"),
     "transport_modes": ("chemical_database/transport_modes", "dir"),
     # transport_gap_report 是带时间戳的生成型报告，不入清单（否则每次重生成都误报变化）
     "gb12268_2025": ("chemical_database/gb12268_2025.json", "json"),

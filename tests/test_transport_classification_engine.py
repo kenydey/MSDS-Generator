@@ -83,6 +83,11 @@ def test_rule_engine_extended_class_rules():
                for x in match_rules({"infectious_medical_waste": True}))
     assert any(x["hazard_class"] == "9" and x["pg"] == "II"
                for x in match_rules({"class9_group": "M11", "class9_pg": "II"}))
+    assert any(x["un"] == "UN 3480" for x in match_rules({
+        "battery_chemistry": "lithium_ion", "battery_configuration": "standalone",
+        "battery_38_3_passed": True,
+    }))
+    assert any(x["un"] == "UN 3245" for x in match_rules({"is_gmo": True}))
 
 
 def test_class9_auto_from_assessment_ecotoxicity():
@@ -104,6 +109,11 @@ def test_class9_tiered_tested_mixture_input():
     inputs = _rule_inputs(a, [], {"aquatic_mixture_lc50": 0.5})
     assert inputs["aquatic_mixture_category"] == "Acute 1"
     assert inputs["aquatic_mixture_tier"] == "tested-mixture"
+    from src.classification import assess_mixture as _am
+    liquid_a = _am([{"chinese_name": "X", "concentration": "100", "physical_state": "液体"}],
+                   [{"raw": {"h_codes": ["H400"]}}])
+    liquid_i = _rule_inputs(liquid_a, [], {})
+    assert liquid_i["class9_group"] == "M6"
     assert inputs["aquatic_mixture_methods"]["tested-mixture"] == "Acute 1"
     from src.transport_classification.engine import _rule_inputs as _ri
     inputs2 = _ri(a, [], {"aquatic_mixture_noec": 0.05, "aquatic_mixture_rapidly_degradable": False,

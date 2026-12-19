@@ -270,3 +270,21 @@ def test_class9_full_algorithm_helpers():
     assert recommend_group("lithium ion batteries")["group"] == "M4"
     assert pg_for("1841") == "III"
     assert pg_for(group="M11") == ""
+    from src.adr_class9 import find_entries, validate_entry
+    assert find_entries(un="2212")[0]["classification_code"] == "M1"
+    assert find_entries(name="ZINC HYDROSULPHITE")[0]["un"] == "1931"
+    assert validate_entry(un="2212", proposed_pg="II")["status"] == "matched"
+    assert validate_entry(un="2212", proposed_pg="I")["status"] == "pg_conflict"
+    assert recommend_group(description="ASBESTOS, AMPHIBOLE")["group"] == "M1"
+    r = recommend_group(description="GENETICALLY MODIFIED MICROORGANISMS")
+    assert r["group"] == "M8" and r["status"] == "ambiguous"
+
+
+def test_class9_section_1_7_1_11_1_12_1_14():
+    from src.adr_class9 import recommend_battery, recommend_gmo, section_1_12_status
+    assert recommend_battery("lithium_ion", "standalone")["un"] == "3480"
+    assert recommend_battery("lithium_metal", "packed_with_equipment")["un"] == "3091"
+    assert recommend_battery("sodium_ion", "contained_in_equipment")["un"] == "3552"
+    assert recommend_battery("lithium_ion", "standalone", False)["status"] == "not_accepted"
+    assert recommend_gmo()["un"] == "3245"
+    assert section_1_12_status()["status"] == "deleted"

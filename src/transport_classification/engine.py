@@ -177,6 +177,21 @@ def _rule_inputs(
     if aquatic_methods:
         aquatic_calc = more_conservative_category(*aquatic_methods.values())
         aquatic_tier = "+".join(k for k, v in aquatic_methods.items() if v == aquatic_calc)
+    if aquatic_calc and not class9_group:
+        liquid_flag = props.get("class9_liquid")
+        if liquid_flag is None:
+            states = [str(getattr(c, "physical_state", "") or "").lower()
+                      for c in (assessment.components or [])]
+            if any("liquid" in x or "液" in x for x in states):
+                liquid_flag = True
+            elif any("solid" in x or "固" in x for x in states):
+                liquid_flag = False
+        if liquid_flag is True:
+            class9_group = "M6"
+        elif liquid_flag is False:
+            class9_group = "M7"
+        else:
+            aquatic_warnings.append("水生环境危害但无法确定液体/固体，不能自动选择 M6/M7")
     if (aquatic_acute_sum is not None or aquatic_chronic_sum is not None) and not aquatic_calc:
         aquatic_calc = aquatic_mixture_category(
             aquatic_acute_sum, aquatic_chronic_sum,
@@ -235,6 +250,11 @@ def _rule_inputs(
         "explosive_test_series": props.get("explosive_test_series"),
         "class9_group": class9_group,
         "class9_pg": class9_pg,
+        "class9_description": props.get("class9_description"),
+        "battery_chemistry": props.get("battery_chemistry"),
+        "battery_configuration": props.get("battery_configuration"),
+        "battery_38_3_passed": props.get("battery_38_3_passed"),
+        "is_gmo": props.get("is_gmo"),
         "explosive_classification_code": props.get("explosive_classification_code"),
         "explosive_division": props.get("explosive_division"),
         "aquatic_acute": any(h.hazard_key == "aquatic_acute" for h in assessment.hazards),

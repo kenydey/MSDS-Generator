@@ -386,6 +386,49 @@ add("ADR-2025-2.2.9-misc-III", "9", all_of(leaf("class9_group", "exists"),
     basis="Class 9 杂项组，Table A 指定 PG III", inputs=["class9_group", "class9_pg"],
     requires=["class9_group", "class9_pg"])
 
+# Class 9 2.2.9.1.7 battery entries (2.2.9.1.7.1 / 1.7.2).
+for chem, label in (("lithium_metal", "锂金属"), ("lithium_ion", "锂离子"), ("sodium_ion", "钠离子")):
+    for config, un_value, psn in {
+        "lithium_metal": [
+            ("standalone", "3090", "LITHIUM METAL BATTERIES"),
+            ("contained_in_equipment", "3091", "LITHIUM METAL BATTERIES CONTAINED IN EQUIPMENT"),
+            ("packed_with_equipment", "3091", "LITHIUM METAL BATTERIES PACKED WITH EQUIPMENT"),
+            ("installed_in_cargo_transport_unit", "3536", "LITHIUM BATTERIES INSTALLED IN CARGO TRANSPORT UNIT"),
+        ],
+        "lithium_ion": [
+            ("standalone", "3480", "LITHIUM ION BATTERIES"),
+            ("contained_in_equipment", "3481", "LITHIUM ION BATTERIES CONTAINED IN EQUIPMENT"),
+            ("packed_with_equipment", "3481", "LITHIUM ION BATTERIES PACKED WITH EQUIPMENT"),
+            ("installed_in_cargo_transport_unit", "3536", "LITHIUM BATTERIES INSTALLED IN CARGO TRANSPORT UNIT"),
+        ],
+        "sodium_ion": [
+            ("standalone", "3551", "SODIUM ION BATTERIES"),
+            ("contained_in_equipment", "3552", "SODIUM ION BATTERIES CONTAINED IN EQUIPMENT"),
+            ("packed_with_equipment", "3552", "SODIUM ION BATTERIES PACKED WITH EQUIPMENT"),
+        ],
+    }.get(chem, []):
+        add(f"ADR-2025-2.2.9.7-{chem}-{config}", "9",
+            all_of(leaf("battery_chemistry", "eq", chem),
+                   leaf("battery_configuration", "eq", config),
+                   leaf("battery_38_3_passed", "truthy")),
+            un=f"UN {un_value}", psn=psn, status="provisional",
+            source="ADR 2025 2.2.9.1.7", basis=f"{label}电池：{config}",
+            inputs=["battery_chemistry", "battery_configuration", "battery_38_3_passed"],
+            requires=["battery_chemistry", "battery_configuration", "battery_38_3_passed"])
+# Class 9 2.2.9.1.11 GMO
+add("ADR-2025-2.2.9.11-gmo", "9", leaf("is_gmo", "truthy"),
+    un="UN 3245", psn="GENETICALLY MODIFIED MICROORGANISMS or GENETICALLY MODIFIED ORGANISMS",
+    status="provisional", source="ADR 2025 2.2.9.1.11",
+    basis="转基因微生物/生物，需核对非感染性和冷藏变体",
+    inputs=["is_gmo"], requires=["is_gmo"])
+# Class 9 2.2.9.1.12 is deleted; no rule generated.
+# Class 9 2.2.9.1.14 other miscellaneous
+add("ADR-2025-2.2.9.14-other", "9", leaf("class9_description", "exists"),
+    status="not_determinable", source="ADR 2025 2.2.9.1.14",
+    basis="Class 9 其他杂项描述", inputs=["class9_description"],
+    requires=["class9_description"],
+    assumptions=["仍需 Table A 精确条目和特别规定确认"])
+
 # Class 1 test series gate.
 add("ADR-2025-2.2.1-test-series", "1", leaf("explosive_test_series", "exists"),
     status="not_determinable", source="ADR 2025 2.2.1.1.3",

@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-19T13:03:00",
+  "generated_at": "2026-12-19T13:15:40",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -189,8 +189,8 @@
       "path": "chemical_database/adr_2025_transport_rules.json",
       "kind": "json",
       "exists": true,
-      "size": 52023,
-      "sha256": "e355c53da4807dd668b8b33587c201e728abf9310769faecfce18428423a26d5",
+      "size": 65497,
+      "sha256": "120886abe30201abaff18fcd3734bff00c4231822b773f3e4e83a35fb68675ef",
       "rows": 0,
       "source": "ADR 2025 Part 2 2.2.1–2.2.9",
       "version": "ADR 2025"
@@ -325,6 +325,17 @@
       "sha256": "15b4b55ab324ef1ae217663cd12151398f193c4956ad359aa0ff9439f62fd81a",
       "rows": 51,
       "source": "ADR 2025 Table A, Class 9 rows",
+      "version": "ADR 2025"
+    },
+    "adr_2025_class9_index": {
+      "name": "adr_2025_class9_index",
+      "path": "chemical_database/adr_2025_class9_index.json",
+      "kind": "json",
+      "exists": true,
+      "size": 62932,
+      "sha256": "3036b27f8d7ab1719765024abe236fa2589324f2f311fe840c48e6354c525b05",
+      "rows": 51,
+      "source": "ADR 2025 Table A Class 9 + ADR bilingual names",
       "version": "ADR 2025"
     },
     "transport_modes": {

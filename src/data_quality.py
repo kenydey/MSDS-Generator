@@ -659,6 +659,22 @@ def validate_adr_class9_table_a() -> Dict[str, Any]:
             "issues": [] if len(rows) >= 50 else ["Class 9 Table A 行数不足"], "ok": len(rows) >= 50}
 
 
+def validate_adr_class9_index() -> Dict[str, Any]:
+    import json
+    path = DB / "adr_2025_class9_index.json"
+    if not path.exists():
+        return {"source": "adr_2025_class9_index.json", "rows": 0, "issues": ["缺少 Class 9 名称索引"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "adr_2025_class9_index.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rows = data.get("rows") or []
+    names = data.get("by_name") or {}
+    issues = [] if len(rows) >= 50 and names else ["索引行或名称为空"]
+    return {"source": "adr_2025_class9_index.json", "rows": len(rows),
+            "aliases": len(names), "issues": issues, "ok": not issues}
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
@@ -694,6 +710,7 @@ def summary() -> Dict[str, Any]:
         "adr_class8_flow": validate_adr_class8_flow(),
         "adr_class7_package": validate_adr_class7_package(),
         "adr_class9_table_a": validate_adr_class9_table_a(),
+        "adr_class9_index": validate_adr_class9_index(),
         "un_manual_class1": validate_un_manual_class1(),
     }
     return {
@@ -741,6 +758,7 @@ def summary_text() -> str:
     lines.append(f"- ADR 2025 Class 8 流程图：{c.get('adr_class8_flow', {}).get('rows', 0)} 节点 / {c.get('adr_class8_flow', {}).get('edges', 0)} 边")
     lines.append(f"- ADR 2025 Class 7 包装分类：{c.get('adr_class7_package', {}).get('rows', 0)} 段 / {c.get('adr_class7_package', {}).get('tables', 0)} 表")
     lines.append(f"- ADR 2025 Class 9 Table A：{c.get('adr_class9_table_a', {}).get('rows', 0)} 行")
+    lines.append(f"- ADR 2025 Class 9 名称索引：{c.get('adr_class9_index', {}).get('rows', 0)} 行 / {c.get('adr_class9_index', {}).get('aliases', 0)} 个名称键")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)

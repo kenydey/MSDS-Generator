@@ -1909,6 +1909,518 @@
       ]
     },
     {
+      "rule_id": "ADR-2025-2.2.9.7-lithium_metal-standalone",
+      "hazard_class": "9",
+      "when": {
+        "all": [
+          {
+            "field": "battery_chemistry",
+            "op": "eq",
+            "value": "lithium_metal"
+          },
+          {
+            "field": "battery_configuration",
+            "op": "eq",
+            "value": "standalone"
+          },
+          {
+            "field": "battery_38_3_passed",
+            "op": "truthy"
+          }
+        ]
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "",
+        "un": "UN 3090",
+        "psn": "LITHIUM METAL BATTERIES"
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.9.1.7",
+      "basis": "锂金属电池：standalone",
+      "inputs": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ],
+      "assumptions": [],
+      "requires": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9.7-lithium_metal-contained_in_equipment",
+      "hazard_class": "9",
+      "when": {
+        "all": [
+          {
+            "field": "battery_chemistry",
+            "op": "eq",
+            "value": "lithium_metal"
+          },
+          {
+            "field": "battery_configuration",
+            "op": "eq",
+            "value": "contained_in_equipment"
+          },
+          {
+            "field": "battery_38_3_passed",
+            "op": "truthy"
+          }
+        ]
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "",
+        "un": "UN 3091",
+        "psn": "LITHIUM METAL BATTERIES CONTAINED IN EQUIPMENT"
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.9.1.7",
+      "basis": "锂金属电池：contained_in_equipment",
+      "inputs": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ],
+      "assumptions": [],
+      "requires": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9.7-lithium_metal-packed_with_equipment",
+      "hazard_class": "9",
+      "when": {
+        "all": [
+          {
+            "field": "battery_chemistry",
+            "op": "eq",
+            "value": "lithium_metal"
+          },
+          {
+            "field": "battery_configuration",
+            "op": "eq",
+            "value": "packed_with_equipment"
+          },
+          {
+            "field": "battery_38_3_passed",
+            "op": "truthy"
+          }
+        ]
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "",
+        "un": "UN 3091",
+        "psn": "LITHIUM METAL BATTERIES PACKED WITH EQUIPMENT"
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.9.1.7",
+      "basis": "锂金属电池：packed_with_equipment",
+      "inputs": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ],
+      "assumptions": [],
+      "requires": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9.7-lithium_metal-installed_in_cargo_transport_unit",
+      "hazard_class": "9",
+      "when": {
+        "all": [
+          {
+            "field": "battery_chemistry",
+            "op": "eq",
+            "value": "lithium_metal"
+          },
+          {
+            "field": "battery_configuration",
+            "op": "eq",
+            "value": "installed_in_cargo_transport_unit"
+          },
+          {
+            "field": "battery_38_3_passed",
+            "op": "truthy"
+          }
+        ]
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "",
+        "un": "UN 3536",
+        "psn": "LITHIUM BATTERIES INSTALLED IN CARGO TRANSPORT UNIT"
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.9.1.7",
+      "basis": "锂金属电池：installed_in_cargo_transport_unit",
+      "inputs": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ],
+      "assumptions": [],
+      "requires": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9.7-lithium_ion-standalone",
+      "hazard_class": "9",
+      "when": {
+        "all": [
+          {
+            "field": "battery_chemistry",
+            "op": "eq",
+            "value": "lithium_ion"
+          },
+          {
+            "field": "battery_configuration",
+            "op": "eq",
+            "value": "standalone"
+          },
+          {
+            "field": "battery_38_3_passed",
+            "op": "truthy"
+          }
+        ]
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "",
+        "un": "UN 3480",
+        "psn": "LITHIUM ION BATTERIES"
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.9.1.7",
+      "basis": "锂离子电池：standalone",
+      "inputs": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ],
+      "assumptions": [],
+      "requires": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9.7-lithium_ion-contained_in_equipment",
+      "hazard_class": "9",
+      "when": {
+        "all": [
+          {
+            "field": "battery_chemistry",
+            "op": "eq",
+            "value": "lithium_ion"
+          },
+          {
+            "field": "battery_configuration",
+            "op": "eq",
+            "value": "contained_in_equipment"
+          },
+          {
+            "field": "battery_38_3_passed",
+            "op": "truthy"
+          }
+        ]
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "",
+        "un": "UN 3481",
+        "psn": "LITHIUM ION BATTERIES CONTAINED IN EQUIPMENT"
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.9.1.7",
+      "basis": "锂离子电池：contained_in_equipment",
+      "inputs": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ],
+      "assumptions": [],
+      "requires": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9.7-lithium_ion-packed_with_equipment",
+      "hazard_class": "9",
+      "when": {
+        "all": [
+          {
+            "field": "battery_chemistry",
+            "op": "eq",
+            "value": "lithium_ion"
+          },
+          {
+            "field": "battery_configuration",
+            "op": "eq",
+            "value": "packed_with_equipment"
+          },
+          {
+            "field": "battery_38_3_passed",
+            "op": "truthy"
+          }
+        ]
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "",
+        "un": "UN 3481",
+        "psn": "LITHIUM ION BATTERIES PACKED WITH EQUIPMENT"
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.9.1.7",
+      "basis": "锂离子电池：packed_with_equipment",
+      "inputs": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ],
+      "assumptions": [],
+      "requires": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9.7-lithium_ion-installed_in_cargo_transport_unit",
+      "hazard_class": "9",
+      "when": {
+        "all": [
+          {
+            "field": "battery_chemistry",
+            "op": "eq",
+            "value": "lithium_ion"
+          },
+          {
+            "field": "battery_configuration",
+            "op": "eq",
+            "value": "installed_in_cargo_transport_unit"
+          },
+          {
+            "field": "battery_38_3_passed",
+            "op": "truthy"
+          }
+        ]
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "",
+        "un": "UN 3536",
+        "psn": "LITHIUM BATTERIES INSTALLED IN CARGO TRANSPORT UNIT"
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.9.1.7",
+      "basis": "锂离子电池：installed_in_cargo_transport_unit",
+      "inputs": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ],
+      "assumptions": [],
+      "requires": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9.7-sodium_ion-standalone",
+      "hazard_class": "9",
+      "when": {
+        "all": [
+          {
+            "field": "battery_chemistry",
+            "op": "eq",
+            "value": "sodium_ion"
+          },
+          {
+            "field": "battery_configuration",
+            "op": "eq",
+            "value": "standalone"
+          },
+          {
+            "field": "battery_38_3_passed",
+            "op": "truthy"
+          }
+        ]
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "",
+        "un": "UN 3551",
+        "psn": "SODIUM ION BATTERIES"
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.9.1.7",
+      "basis": "钠离子电池：standalone",
+      "inputs": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ],
+      "assumptions": [],
+      "requires": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9.7-sodium_ion-contained_in_equipment",
+      "hazard_class": "9",
+      "when": {
+        "all": [
+          {
+            "field": "battery_chemistry",
+            "op": "eq",
+            "value": "sodium_ion"
+          },
+          {
+            "field": "battery_configuration",
+            "op": "eq",
+            "value": "contained_in_equipment"
+          },
+          {
+            "field": "battery_38_3_passed",
+            "op": "truthy"
+          }
+        ]
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "",
+        "un": "UN 3552",
+        "psn": "SODIUM ION BATTERIES CONTAINED IN EQUIPMENT"
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.9.1.7",
+      "basis": "钠离子电池：contained_in_equipment",
+      "inputs": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ],
+      "assumptions": [],
+      "requires": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9.7-sodium_ion-packed_with_equipment",
+      "hazard_class": "9",
+      "when": {
+        "all": [
+          {
+            "field": "battery_chemistry",
+            "op": "eq",
+            "value": "sodium_ion"
+          },
+          {
+            "field": "battery_configuration",
+            "op": "eq",
+            "value": "packed_with_equipment"
+          },
+          {
+            "field": "battery_38_3_passed",
+            "op": "truthy"
+          }
+        ]
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "",
+        "un": "UN 3552",
+        "psn": "SODIUM ION BATTERIES PACKED WITH EQUIPMENT"
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.9.1.7",
+      "basis": "钠离子电池：packed_with_equipment",
+      "inputs": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ],
+      "assumptions": [],
+      "requires": [
+        "battery_chemistry",
+        "battery_configuration",
+        "battery_38_3_passed"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9.11-gmo",
+      "hazard_class": "9",
+      "when": {
+        "field": "is_gmo",
+        "op": "truthy"
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "",
+        "un": "UN 3245",
+        "psn": "GENETICALLY MODIFIED MICROORGANISMS or GENETICALLY MODIFIED ORGANISMS"
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.9.1.11",
+      "basis": "转基因微生物/生物，需核对非感染性和冷藏变体",
+      "inputs": [
+        "is_gmo"
+      ],
+      "assumptions": [],
+      "requires": [
+        "is_gmo"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9.14-other",
+      "hazard_class": "9",
+      "when": {
+        "field": "class9_description",
+        "op": "exists"
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "",
+        "un": "",
+        "psn": ""
+      },
+      "status": "not_determinable",
+      "source": "ADR 2025 2.2.9.1.14",
+      "basis": "Class 9 其他杂项描述",
+      "inputs": [
+        "class9_description"
+      ],
+      "assumptions": [
+        "仍需 Table A 精确条目和特别规定确认"
+      ],
+      "requires": [
+        "class9_description"
+      ]
+    },
+    {
       "rule_id": "ADR-2025-2.2.1-test-series",
       "hazard_class": "1",
       "when": {

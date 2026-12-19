@@ -298,6 +298,8 @@ def build_catalog(
               label="ADR 2025 Class 7 包装分类", relative_path="chemical_database/adr_2025_class7_package.json")
     _add_file(items, item_id="database.adr_class9_table_a", category="database",
               label="ADR 2025 Class 9 Table A", relative_path="chemical_database/adr_2025_class9_table_a.json")
+    _add_file(items, item_id="database.adr_class9_index", category="database",
+              label="ADR 2025 Class 9 名称/UN 索引", relative_path="chemical_database/adr_2025_class9_index.json")
     _add_dir(items, item_id="database.transport_modes", category="database",
              label="运输方式规则表", relative_path="chemical_database/transport_modes")
     _add_file(items, item_id="database.dataset_manifest", category="database",
