@@ -1,0 +1,35 @@
+# -*- coding: utf-8 -*-
+"""ADR 2025 Chapter 3.3 特殊规定解析/接入测试。"""
+
+from src.adr_special_provisions import (
+    classify_text, evaluate_special_provisions, for_row, lookup,
+)
+
+
+def test_lookup_and_alias():
+    item = lookup("16")
+    assert item and item["page"] == 609 and "competent authorities" in item["text"]
+    alias = lookup("640C")
+    assert alias and alias["requested_id"] == "640C" and alias["base_id"] == "640"
+    assert for_row({"special_provisions": "16 640C"})[1]["base_id"] == "640"
+
+
+def test_classification_and_conservative_flags():
+    assert classify_text("(Reserved)") == "deleted_or_reserved"
+    assert classify_text("The carriage of chemically unstable mixtures is prohibited.") == "prohibited"
+    assert classify_text("These substances are not subject to the requirements of ADR when in concentrations of not more than 50 mg/kg.") == "not_subject"
+    hard = evaluate_special_provisions("113")
+    assert hard["hard_prohibited"] == ["113"]
+    conditional = evaluate_special_provisions("305")
+    assert conditional["not_subject"] == []
+    assert conditional["conditional"] == ["305"]
+    assert evaluate_special_provisions("16 640C")["missing"] == []
+    assert evaluate_special_provisions("9999")["missing"] == ["9999"]
+
+
+def test_adr_block_shows_special_provision_text():
+    from src.adr_service import format_adr_block
+    text = format_adr_block({"un": "0004", "special_provisions": "16 274"})
+    assert "特殊规定（编号）" in text
+    assert "特殊规定原文" in text
+    assert "16:" in text

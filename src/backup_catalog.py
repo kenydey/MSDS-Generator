@@ -274,6 +274,8 @@ def build_catalog(
               label="ADR 2025 类别阈值", relative_path="chemical_database/adr_2025_class_criteria.json")
     _add_file(items, item_id="database.adr_transport_rules", category="database",
               label="ADR 2025 运输规则表达式", relative_path="chemical_database/adr_2025_transport_rules.json")
+    _add_file(items, item_id="database.adr_special_provisions", category="database",
+              label="ADR 2025 Chapter 3.3 特殊规定", relative_path="chemical_database/adr_2025_special_provisions.json")
     _add_file(items, item_id="database.adr_infectious", category="database",
               label="ADR 2025 6.2 Category A 病原体示例", relative_path="chemical_database/adr_2025_infectious_pathogens.json")
     _add_file(items, item_id="database.adr_peroxides", category="database",

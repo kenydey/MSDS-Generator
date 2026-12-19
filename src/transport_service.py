@@ -556,6 +556,7 @@ def build_transport_info(
     modal_record = None
     adr_lookup: Optional[Dict[str, Any]] = None
     adr_conflicts: List[str] = []
+    adr_special: Dict[str, Any] = {}
     if un_no:
         key = un_no
         pg_key = (pg or "").upper()
@@ -592,6 +593,18 @@ def build_transport_info(
             modal_record = lookup_mode_record(
                 mode_key, un_no, pg=pg, name=pref_name, state=state8,
             )
+        if mode_key == "adr" and modal_record:
+            try:
+                from src.adr_special_provisions import evaluate_special_provisions
+                adr_special = evaluate_special_provisions(modal_record)
+                if adr_special.get("hard_prohibited"):
+                    assumptions.append("ADR 特殊规定疑似无条件禁止：" + "、".join(adr_special["hard_prohibited"]))
+                elif adr_special.get("conditional"):
+                    assumptions.append("ADR 条件性特殊规定需逐条核对：" + "、".join(adr_special["conditional"]))
+                if adr_special.get("missing"):
+                    assumptions.append("ADR 特殊规定编号未解析：" + "、".join(adr_special["missing"]))
+            except Exception:
+                adr_special = {}
         modal_desc = describe_mode_record(modal_record or {})
         if modal_record and modal_desc:
             if mode_key == "air":
@@ -692,6 +705,7 @@ def build_transport_info(
             "ADR运输类别": str((modal_record or {}).get("transport_category") or ""),
             "ADR包装说明": str((modal_record or {}).get("packing_instruction") or ""),
             "ADR特殊规定": str((modal_record or {}).get("special_provisions") or ""),
+            "ADR特殊规定解析": adr_special,
             "ADR有限数量": str((modal_record or {}).get("limited_quantity") or ""),
             "ADR例外数量": str((modal_record or {}).get("excepted_quantity") or ""),
             "ADR特殊包装规定": str((modal_record or {}).get("special_packing") or ""),

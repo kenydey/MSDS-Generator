@@ -726,6 +726,29 @@ def validate_jtt617_road() -> Dict[str, Any]:
             "issues": issues, "ok": not issues}
 
 
+def validate_adr_special_provisions() -> Dict[str, Any]:
+    import json
+    path = DB / "adr_2025_special_provisions.json"
+    if not path.exists():
+        return {"source": "adr_2025_special_provisions.json", "rows": 0, "issues": ["缺少 ADR 特殊规定"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "adr_2025_special_provisions.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    quality = data.get("quality") or {}
+    issues = []
+    if quality.get("parsed", 0) < 330:
+        issues.append("特殊规定条款数不足")
+    if quality.get("missing_used", 0):
+        issues.append("存在未解析的 Table A 特殊规定编号")
+    if quality.get("with_text", 0) != quality.get("parsed", 0):
+        issues.append("存在无原文的特殊规定")
+    return {"source": "adr_2025_special_provisions.json", "rows": quality.get("parsed", 0),
+            "used_ids": quality.get("used_ids", 0),
+            "missing_used": quality.get("missing_used", 0),
+            "issues": issues, "ok": not issues}
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
@@ -762,6 +785,7 @@ def summary() -> Dict[str, Any]:
         "adr_class7_package": validate_adr_class7_package(),
         "adr_class9_table_a": validate_adr_class9_table_a(),
         "adr_class9_index": validate_adr_class9_index(),
+        "adr_special_provisions": validate_adr_special_provisions(),
         "imdg_dgl_2024": validate_imdg_2024(),
         "jtt617_road": validate_jtt617_road(),
         "un_manual_class1": validate_un_manual_class1(),
@@ -814,6 +838,7 @@ def summary_text() -> str:
     lines.append(f"- ADR 2025 Class 9 名称索引：{c.get('adr_class9_index', {}).get('rows', 0)} 行 / {c.get('adr_class9_index', {}).get('aliases', 0)} 个名称键")
     lines.append(f"- IMDG 2024 DGL：{c.get('imdg_dgl_2024', {}).get('rows', 0)} 行 / {c.get('imdg_dgl_2024', {}).get('unique_un', 0)} 个 UN")
     lines.append(f"- JT/T 617.3 道路表：{c.get('jtt617_road', {}).get('rows', 0)} 行 / {c.get('jtt617_road', {}).get('unique_un', 0)} 个 UN")
+    lines.append(f"- ADR 2025 特殊规定：{c.get('adr_special_provisions', {}).get('rows', 0)} 条 / Table A 使用 {c.get('adr_special_provisions', {}).get('used_ids', 0)} 个编号")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)
@@ -821,5 +846,5 @@ def summary_text() -> str:
 
 __all__ = [
     "validate_gb12268", "validate_gb6944", "validate_hp_texts",
-    "validate_oel", "validate_imdg_2024", "validate_jtt617_road", "summary", "summary_text",
+    "validate_oel", "validate_imdg_2024", "validate_jtt617_road", "validate_adr_special_provisions", "summary", "summary_text",
 ]

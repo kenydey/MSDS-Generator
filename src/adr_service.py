@@ -165,6 +165,7 @@ def format_adr_block(row: Optional[Dict[str, Any]], status: str = "", warnings: 
         return "\n".join(lines)
     fields = [
         ("运输类别 / 隧道限制代码", "transport_category"),
+        ("特殊规定（编号）", "special_provisions"),
         ("包装说明", "packing_instruction"),
         ("特殊包装规定", "special_packing"),
         ("混合包装规定", "mixed_packing"),
@@ -186,6 +187,24 @@ def format_adr_block(row: Optional[Dict[str, Any]], status: str = "", warnings: 
         value = row.get(key)
         if value not in (None, ""):
             lines.append(f"{label}：{value}")
+    try:
+        from src.adr_special_provisions import evaluate_special_provisions
+        sp = evaluate_special_provisions(row)
+        if sp.get("items"):
+            lines.append("特殊规定原文：")
+            for item in sp["items"]:
+                text = str(item.get("text") or "")
+                if len(text) > 500:
+                    text = text[:497] + "..."
+                lines.append(f"  {item.get('id')}: {text}")
+        if sp.get("hard_prohibited"):
+            lines.append("特殊规定提示：疑似无条件禁止，需核对原文和主管机关要求")
+        elif sp.get("conditional"):
+            lines.append("特殊规定提示：存在条件性条款，需逐条核对：" + "、".join(sp["conditional"]))
+        if sp.get("missing"):
+            lines.append("特殊规定提示：以下编号未解析：" + "、".join(sp["missing"]))
+    except Exception:
+        pass
     if status:
         lines.append(f"ADR 查询状态：{status}")
     for warning in warnings or []:

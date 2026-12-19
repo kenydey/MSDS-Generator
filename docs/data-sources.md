@@ -564,3 +564,21 @@
   - 8(E) MBP <5.6 MPa（取自 Manual PDF 18.8.1.4.1）。
 - 缺少观测值返回 `not_determinable`；不会推定 + 或 -。
 - 说明：部分 6(c) / 7 系列视觉或多表判据以结构化布尔观测输入，仍需实验报告和主管机关确认；当前不等同于替代 UN 试验机构。
+
+
+## ADR 2025 Chapter 3.3 特殊规定
+
+- 来源：`adr-2025-dangerous-goods-road-english-vol-1.pdf`，PDF 第 609–662 页。
+- 构建脚本：`scripts/build_adr_special_provisions.py`
+- 数据：`chemical_database/adr_2025_special_provisions.json`
+  - 369 条特殊规定原文；
+  - Table A 实际使用 331 个编号；
+  - 无原文缺失；
+  - 处理 `640C/D/...` 到 `640` 的 Alias。
+- 查询/解析：`src/adr_special_provisions.py`
+  - `lookup()` / `for_row()` / `evaluate_special_provisions()`；
+  - 输出原文、页码、`kind`、`conditional`、`hard_prohibited`、`not_subject`、`requirements`、`missing`。
+- 接入：
+  - `src/adr_service.py` 的 ADR block 输出特殊规定编号和原文摘要；
+  - `src/transport_service.py` 对条件性条款/疑似无条件禁止/未解析编号写入 assumptions；
+  - 条件性条款不会被直接当作禁止或允许。
