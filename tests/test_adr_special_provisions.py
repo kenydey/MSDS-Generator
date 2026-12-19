@@ -33,3 +33,21 @@ def test_adr_block_shows_special_provision_text():
     assert "特殊规定（编号）" in text
     assert "特殊规定原文" in text
     assert "16:" in text
+
+
+def test_conditional_clause_evaluation_numeric_and_explicit():
+    auto = evaluate_special_provisions("38", {"composition": {"calcium carbide": 0.05}})
+    assert auto["applicable"] == ["38"]
+    assert auto["items"][0]["evaluation"]["status"] == "applicable"
+    assert auto["items"][0]["condition_source"] == "auto_numeric_condition"
+    over = evaluate_special_provisions("38", {"composition": {"calcium carbide": 0.2}})
+    assert over["not_applicable"] == ["38"]
+    assert evaluate_special_provisions("39", {"composition": {"silicon": 95}})["applicable"] == ["39"]
+    assert evaluate_special_provisions("48", {"composition": {"hydrocyanic acid": 25}})["items"][0]["evaluation"]["effect"] == "prohibited"
+    assert evaluate_special_provisions("60", {"concentration_percent": 80})["applicable"] == ["60"]
+    assert evaluate_special_provisions("305", {"concentration_mg_kg": 20})["applicable"] == ["305"]
+    explicit = evaluate_special_provisions("48", {"conditions": {"48": True}})
+    assert explicit["items"][0]["condition_source"] == "explicit_condition"
+    missing = evaluate_special_provisions("48")
+    assert missing["unresolved_conditions"] == ["48"]
+    assert missing["items"][0]["evaluation"]["status"] == "not_determinable"

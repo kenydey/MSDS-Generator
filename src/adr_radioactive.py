@@ -219,10 +219,21 @@ def uf6_package_assignment(fissile: bool = False, fissile_excepted: bool = False
             "requirements": ["固态", "内压不超过大气压", "质量符合包件设计", "留空率不小于 5%"]}
 
 
-def assess_type_b_or_c(package_type: str, certificate_matches: bool = False) -> Dict[str, Any]:
+def assess_type_b_or_c(package_type: str, certificate_matches: bool = False,
+                       certificate: Optional[Dict[str, Any]] = None,
+                       shipment_date: Optional[str] = None,
+                       actual_mode: Optional[str] = None) -> Dict[str, Any]:
     kind = str(package_type or "").strip().upper()
     if kind not in ("B(U)", "B(M)", "C"):
         return {"status": "not_determinable", "basis": "不是 Type B(U)/B(M)/C"}
+    if certificate is not None:
+        from src.class7_authorization import assess_authorization_certificate
+        cert = assess_authorization_certificate(certificate, "design", shipment_date, actual_mode)
+        if cert.get("status") == "valid":
+            return {"status": "authorized", "package_type": kind, "certificate": cert,
+                    "basis": "按主管机关设计批准证书和内容物批准条件"}
+        return {"status": "certificate_" + str(cert.get("status")), "package_type": kind,
+                "certificate": cert, "basis": cert.get("basis")}
     if certificate_matches:
         return {"status": "authorized", "package_type": kind,
                 "basis": "按主管机关设计批准证书和内容物批准条件"}
@@ -245,7 +256,8 @@ def assess_package(package_type: str, **kwargs: Any) -> Dict[str, Any]:
         limits = kwargs.get("limits") or {}
         return type_a_assessment(kwargs.get("activity_tbq"), limits, bool(kwargs.get("special_form")))
     if kind in ("B(U)", "B(M)", "C", "TYPE B(U)", "TYPE B(M)", "TYPE C"):
-        return assess_type_b_or_c(kind.replace("TYPE ", ""), bool(kwargs.get("certificate_matches")))
+        return assess_type_b_or_c(kind.replace("TYPE ", ""), bool(kwargs.get("certificate_matches")),
+                                  kwargs.get("certificate"), kwargs.get("shipment_date"), kwargs.get("actual_mode"))
     if kind in ("UF6", "URANIUM HEXAFLUORIDE"):
         return uf6_package_assignment(kwargs.get("fissile", False),
                                       kwargs.get("fissile_excepted", False),

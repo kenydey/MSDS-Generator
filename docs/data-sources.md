@@ -652,3 +652,25 @@
   - 快照 hash 能验证；
   - 同一输入重建后所有已选字段严格一致；
   - 任何期望变化都提示人工复核，不会被测试静默覆盖。
+
+
+## Class 7 证书与 fissile 组合评估 / special provisions 条件逐条评估
+
+- `src/class7_authorization.py`
+  - `assess_authorization_certificate(certificate, kind, shipment_date, actual_mode)`：
+    - kind = special_arrangement / design / shipment；
+    - 检查必备字段、有效期、批准运输方式、特殊安排声明核心措辞；
+    - 仅做结构化内容检查，不认证签名/主管机关真伪。
+  - `assess_fissile_package(...)`：
+    - 先接受 2.2.7.2.3.5 例外结果；
+    - 否则要求 package CSI（由给定 N_normal/N_accident 计算或直接提供）；
+    - 检查最小外部尺寸 >=10 cm、封记、CSI 合计 <=50；
+    - >50 时要求主管机关批准/特殊安排引用。
+  - `assess_type_b_or_c(..., certificate=...)` 与 `assess_package("Type B(U)", certificate=...)` 已接入证书核心字段检查。
+- `src/adr_special_provisions.py`
+  - `evaluate_special_provisions(value, context)` 新增：
+    - 显式 `context["conditions"][id]=True/False`；
+    - 自动数值条件：contains not more than / more than X % substance、concentration >X%、浓度 mg/kg 阈值；
+    - 每条 item 增加 `condition_result`、`condition_source`、`evaluation`；
+    - 顶层增加 `applicable`、`not_applicable`、`unresolved_conditions`、`coverage`。
+  - 仍不能仅凭自然语言把全部 158 条条件性 special provisions 自动转成语义规则；没有足够上下文时逐条返回 not_determinable，不用猜测补全。

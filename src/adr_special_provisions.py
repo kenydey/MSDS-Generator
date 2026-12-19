@@ -81,8 +81,75 @@ def _conditional(text: str) -> bool:
     return any(marker in f" {low} " for marker in markers) or "(" in low
 
 
-def evaluate_special_provisions(value: Any) -> Dict[str, Any]:
-    """解析 special_provisions 字符串/行；只输出保守提示，不替代逐条法规判断。"""
+def _auto_condition(item: Dict[str, Any], context: Dict[str, Any]) -> Optional[bool]:
+    """对明确的“contains ≤/> X % substance”数值条件做自动求值；其余返回 None。"""
+    text = str(item.get("text") or "")
+    low = text.lower()
+    comp = context.get("composition") or context.get("composition_percent") or {}
+    if not isinstance(comp, dict):
+        comp = {}
+    def value_for(name: str) -> Optional[float]:
+        name = re.sub(r"^of\s+", "", name.strip().lower())
+        for key, value in comp.items():
+            k = str(key).strip().lower()
+            if k == name or (name and (name in k or k in name)):
+                try:
+                    return float(str(value).replace("%", ""))
+                except (TypeError, ValueError):
+                    return None
+        return None
+    # contains not more than 0.1 % calcium carbide
+    m = re.search(r"contains?\s+not\s+more\s+than\s+([\d.]+)\s*%\s*([a-z][a-z \-]+?)(?:[.;,]|\s+calculated|\s+provided|$)", low)
+    if m:
+        value = value_for(m.group(2))
+        if value is None:
+            return None
+        return value <= float(m.group(1))
+    # contains more than 20 % hydrocyanic acid / concentration > 72 %
+    m = re.search(r"contains?\s+more\s+than\s+([\d.]+)\s*%\s*([a-z][a-z \-]+?)(?:[.;,]|\s+is|\s+provided|$)", low)
+    if m:
+        value = value_for(m.group(2))
+        if value is None:
+            return None
+        return value > float(m.group(1))
+    m = re.search(r"concentration\s+is\s+more\s+than\s+([\d.]+)\s*%", low)
+    if m:
+        value = value_for("concentration")
+        if value is None:
+            value = context.get("concentration_percent")
+        if value is None:
+            return None
+        return float(value) > float(m.group(1))
+    # contains less than 30 % or not less than 90 % silicon
+    m = re.search(r"contains?\s+less\s+than\s+([\d.]+)\s*%\s*or\s+not\s+less\s+than\s+([\d.]+)\s*%\s*([a-z][a-z \-]+)", low)
+    if m:
+        value = value_for(m.group(3))
+        if value is None:
+            return None
+        return value < float(m.group(1)) or value >= float(m.group(2))
+    # concentration mg/kg (e.g. 305)
+    m = re.search(r"concentrations?\s+of\s+not\s+more\s+than\s+([\d.]+)\s*mg/kg", low)
+    if m and "concentration_mg_kg" in context:
+        try:
+            return float(context["concentration_mg_kg"]) <= float(m.group(1))
+        except (TypeError, ValueError):
+            return None
+    for key in ("condition", "condition_met"):
+        if key in context and isinstance(context.get(key), bool):
+            return bool(context.get(key))
+    return None
+
+
+def evaluate_special_provisions(value: Any, context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """解析 special_provisions 并逐条给出条件性条款的保守求值结果。
+
+    context 可用：
+      conditions: {"48": true/false, ...} 由有资质人员给出的条件结果；
+      composition: {"hydrocyanic acid": 10, ...} 百分比；
+      concentration_percent、concentration_mg_kg、condition_met 等。
+    """
+    context = context if isinstance(context, dict) else {}
+    explicit = context.get("conditions") or {}
     if isinstance(value, dict):
         raw = value.get("special_provisions")
         if raw in (None, ""):
@@ -98,19 +165,45 @@ def evaluate_special_provisions(value: Any) -> Dict[str, Any]:
             missing.append(token)
             continue
         kind = classify_text(str(item.get("text") or ""))
-        conditional = _conditional(str(item.get("text") or ""))
+        text = str(item.get("text") or "")
+        conditional = _conditional(text)
+        condition_result: Optional[bool] = None
+        condition_source = ""
+        if conditional:
+            if str(token) in explicit and isinstance(explicit.get(str(token)), bool):
+                condition_result = bool(explicit[str(token)])
+                condition_source = "explicit_condition"
+            else:
+                auto = _auto_condition(item, context)
+                if auto is not None:
+                    condition_result = auto
+                    condition_source = "auto_numeric_condition"
+            if condition_result is True:
+                evaluation = {"status": "applicable", "effect": kind}
+            elif condition_result is False:
+                evaluation = {"status": "not_applicable", "effect": kind}
+            else:
+                evaluation = {"status": "not_determinable", "effect": kind}
+        else:
+            evaluation = {"status": "applicable" if kind not in ("deleted_or_reserved",) else "deleted_or_reserved",
+                          "effect": kind}
         items.append({
             "id": token,
             "base_id": item.get("id"),
             "page": item.get("page"),
             "kind": kind,
             "conditional": conditional,
-            "text": item.get("text") or "",
+            "condition_result": condition_result,
+            "condition_source": condition_source,
+            "evaluation": evaluation,
+            "text": text,
         })
     hard_prohibited = [x["id"] for x in items if x["kind"] == "prohibited" and not x["conditional"]]
     not_subject = [x["id"] for x in items if x["kind"] == "not_subject" and not x["conditional"]]
     conditional = [x["id"] for x in items if x["conditional"]]
     requirements = [x["id"] for x in items if x["kind"] == "requirement"]
+    evaluated = [x for x in items if x.get("evaluation", {}).get("status") == "applicable"]
+    unresolved = [x for x in items if x.get("evaluation", {}).get("status") == "not_determinable"]
     return {
         "ids": [x["id"] for x in items if x["base_id"] == x["id"]],
         "items": items,
@@ -119,6 +212,15 @@ def evaluate_special_provisions(value: Any) -> Dict[str, Any]:
         "not_subject": not_subject,
         "conditional": conditional,
         "requirements": requirements,
+        "applicable": [x["id"] for x in evaluated if x.get("conditional")],
+        "not_applicable": [x["id"] for x in items if x.get("evaluation", {}).get("status") == "not_applicable"],
+        "unresolved_conditions": [x["id"] for x in unresolved],
+        "coverage": {
+            "total_items": len(items),
+            "conditional_items": sum(1 for x in items if x.get("conditional")),
+            "condition_evaluated": sum(1 for x in items if x.get("condition_result") is not None),
+            "not_determinable": len(unresolved),
+        },
     }
 
 

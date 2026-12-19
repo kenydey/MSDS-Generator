@@ -134,3 +134,39 @@ def test_fissile_exceptions_csi_and_special_arrangements():
     assert assess_special_arrangement("CA-001", actual_mode="road", approved_modes=["road"])["status"] == "authorized_special_arrangement"
     assert assess_special_arrangement("CA-001", actual_mode="sea", approved_modes=["road"])["status"] == "mode_not_approved"
     assert assess_package("special arrangement", approval_reference="CA-001")["status"] == "authorized_special_arrangement"
+
+
+def test_class7_certificate_and_fissile_package_assessment():
+    from src.class7_authorization import assess_authorization_certificate, assess_fissile_package
+    cert = {
+        "certificate_type": "special arrangement", "authority": "CA", "issue_date": "2026-01-01",
+        "expiry_date": "2027-01-01", "regulations": "ADR 2025",
+        "statement": "This certificate does not relieve the consignor from compliance.", "packaging_description": "P",
+        "authorized_content": "C", "operational_controls": "O", "emergency_arrangements": "E",
+        "management_system": "M", "signature": "S", "approved_modes": ["road"],
+    }
+    assert assess_authorization_certificate(cert, shipment_date="2026-06-01", actual_mode="road")["status"] == "valid"
+    assert assess_authorization_certificate(cert, shipment_date="2027-06-01")["status"] == "expired"
+    assert assess_authorization_certificate(cert, actual_mode="sea")["status"] == "mode_not_approved"
+    incomplete = dict(cert); incomplete.pop("signature")
+    assert assess_authorization_certificate(incomplete)["status"] == "incomplete"
+    assert assess_authorization_certificate(None)["status"] == "not_determinable"
+    assert assess_fissile_package({"status": "excepted", "exceptions": ["2.2.7.2.3.5(d)"]})["status"] == "excepted"
+    assert assess_fissile_package(n_normal=10, n_accident=5, smallest_dimension_cm=10, seal_present=True)["status"] == "within_limit"
+    assert assess_fissile_package(n_normal=10, n_accident=5, smallest_dimension_cm=9, seal_present=True)["status"] == "failed"
+    assert assess_fissile_package(package_csi=30, other_packages_csi=[21])["status"] == "approval_required"
+    assert assess_fissile_package(package_csi=30, other_packages_csi=[21], approval_reference="CA-1")["status"] == "approved_over_50"
+
+
+def test_type_b_design_certificate_wiring():
+    from src.adr_radioactive import assess_type_b_or_c, assess_package
+    cert = {
+        "certificate_type": "design", "authority": "CA", "issue_date": "2026-01-01",
+        "expiry_date": "2027-01-01", "regulations": "ADR 2025", "statement": "x",
+        "package_identification": "PKG-1", "packaging_description": "P",
+        "authorized_content": "C", "containment_system": "CS", "signature": "S",
+    }
+    assert assess_type_b_or_c("B(U)", certificate=cert)["status"] == "authorized"
+    assert assess_package("Type B(U)", certificate=cert)["status"] == "authorized"
+    bad = dict(cert); bad["expiry_date"] = "2020-01-01"
+    assert assess_type_b_or_c("B(U)", certificate=bad, shipment_date="2026-01-01")["status"] == "certificate_expired"
