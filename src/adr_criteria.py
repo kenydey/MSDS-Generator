@@ -108,14 +108,13 @@ def vapor_pg(lc50_ppmv: Optional[float], saturated_vapor_ppmv: Optional[float]) 
     return ""
 
 
-def class8_mixture_pg(ingredients: List[Dict[str, Any]]) -> str:
-    """ADR 2.2.8.1.6.3 的加权浓度计算（通用/特定浓度限值）。
-
-    ingrendients: [{pg: "I"|"II"|"III", concentration: %, scl: {I,II,III}}]
-    """
-    steps = [("I", {"I"}), ("II", {"I", "II"}), ("III", {"I", "II", "III"})]
-    for step, allowed in steps:
+def class8_mixture_trace(ingredients: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """ADR 2.2.8.1.6.3 逐步计算，返回步骤和每条成分贡献。"""
+    steps = [("I", {"I"}, 5.0), ("II", {"I", "II"}, 5.0), ("III", {"I", "II", "III"}, 5.0)]
+    trace = []
+    for step, allowed, gcl in steps:
         total = 0.0
+        contributions = []
         for item in ingredients or []:
             pg = str(item.get("pg") or "")
             if pg not in allowed:
@@ -129,16 +128,29 @@ def class8_mixture_pg(ingredients: List[Dict[str, Any]]) -> str:
             scl = item.get("scl") or {}
             limit = scl.get(step) if isinstance(scl, dict) else None
             if limit is None:
-                limit = item.get(f"scl_{step}") or 5.0
+                limit = item.get(f"scl_{step}") or gcl
             try:
                 limit = float(str(limit).replace("%", ""))
             except (TypeError, ValueError):
-                limit = 5.0
-            if limit > 0:
-                total += conc / limit
-        if total >= 1.0:
-            return step
-    return ""
+                limit = gcl
+            if limit <= 0:
+                limit = gcl
+            term = conc / limit
+            total += term
+            contributions.append({"pg": pg, "concentration": conc, "limit": limit,
+                                  "term": round(term, 6)})
+        passed = total >= 1.0
+        trace.append({"step": step, "set": sorted(allowed), "gcl": gcl,
+                      "sum": round(total, 6), "threshold": 1.0,
+                      "passed": passed, "contributions": contributions})
+        if passed:
+            return {"pg": step, "steps": trace, "status": "matched"}
+    return {"pg": "", "steps": trace, "status": "not_applicable"}
+
+
+def class8_mixture_pg(ingredients: List[Dict[str, Any]]) -> str:
+    """ADR 2.2.8.1.6.3 的加权浓度计算（通用/特定浓度限值）。"""
+    return str(class8_mixture_trace(ingredients).get("pg") or "")
 
 
 def class8_bridging(method: str, tested_pg: str, **kwargs: Any) -> Dict[str, Any]:
@@ -149,20 +161,28 @@ def class8_bridging(method: str, tested_pg: str, **kwargs: Any) -> Dict[str, Any
     method = str(method or "").strip().lower()
     pg = str(tested_pg or "").strip().upper()
     if method in ("dilution", "稀释"):
-        if kwargs.get("diluent_not_class8") and kwargs.get("diluent_not_affect_pg"):
+        if (kwargs.get("diluent_not_class8") and kwargs.get("diluent_not_affect_pg")
+                and kwargs.get("diluent_not_increase_corrosivity", True) is not False):
             return {"status": "supported", "pg": pg, "basis": "稀释：稀释剂不属 Class 8 且不影响 PG"}
     elif method in ("batching", "批次"):
-        if kwargs.get("same_manufacturer"):
+        if (kwargs.get("same_manufacturer")
+                and kwargs.get("no_significant_variation", True) is not False):
             return {"status": "supported", "pg": pg, "basis": "批次：同一制造商/控制条件"}
     elif method in ("concentration_pg1", "浓缩"):
-        if pg == "I" and kwargs.get("concentrated"):
+        if (pg == "I" and kwargs.get("concentrated")
+                and kwargs.get("only_pg1_concentrated", True) is not False):
             return {"status": "supported", "pg": "I", "basis": "PG I 浓缩后仍为 PG I"}
     elif method in ("interpolation", "内插"):
-        if kwargs.get("tested_pg_a") == kwargs.get("tested_pg_b") and kwargs.get("same_ingredients"):
+        if (kwargs.get("tested_pg_a") == kwargs.get("tested_pg_b")
+                and kwargs.get("same_ingredients")
+                and kwargs.get("same_active_ingredients", True) is not False
+                and kwargs.get("intermediate_concentrations", True) is not False):
             return {"status": "supported", "pg": str(kwargs.get("tested_pg_a") or "").upper(),
                     "basis": "同一 PG 内插"}
     elif method in ("similar", "相似"):
-        if kwargs.get("same_ingredients") and kwargs.get("same_pg"):
+        if (kwargs.get("same_ingredients") and kwargs.get("same_pg")
+                and kwargs.get("b_concentration_same", True) is not False
+                and kwargs.get("a_c_equivalent_hazard", True) is not False):
             return {"status": "supported", "pg": pg, "basis": "相似混合物架桥"}
     return {"status": "not_determinable", "pg": "", "basis": "架桥条件不完整或不满足"}
 
@@ -206,6 +226,6 @@ def summary_text() -> str:
 
 __all__ = [
     "class_criteria", "thresholds", "class3_pg", "class61_pg",
-    "class8_pg", "class8_mixture_pg", "class8_bridging", "aquatic_mixture_category",
+    "class8_pg", "class8_mixture_pg", "class8_mixture_trace", "class8_bridging", "aquatic_mixture_category",
     "mixture_ate", "vapor_pg", "summary_text",
 ]

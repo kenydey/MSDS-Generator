@@ -99,6 +99,38 @@ def package_category(surface_dose_mSv_h: Optional[float],
     return ""
 
 
+def limits_for_radionuclide(name: str, generic_category: str = "beta_gamma_only") -> Dict[str, Any]:
+    """优先取具体核素 A1/A2；无匹配时回退通用表并明确 basis。"""
+    target = str(name or "").strip().lower()
+    rows = lookup_radionuclide(name)
+    exact = [r for r in rows if str(r.get("radionuclide") or "").strip().lower() == target]
+    hit = exact[0] if len(exact) == 1 else (rows[0] if len(rows) == 1 else None)
+    if hit:
+        return {"status": "matched", "basis": "具体核素表", "radionuclide": hit.get("radionuclide"),
+                "a1_tbq": hit.get("a1_tbq"), "a2_tbq": hit.get("a2_tbq"),
+                "exempt_concentration_bq_g": hit.get("exempt_concentration_bq_g")}
+    generic = a1_a2(generic_category)
+    if generic:
+        return {"status": "generic", "basis": f"通用类别 {generic_category}", "radionuclide": "",
+                "a1_tbq": generic.get("A1_TBq"), "a2_tbq": generic.get("A2_TBq"),
+                "exempt_concentration_bq_g": generic.get("exempt_concentration_Bq_g")}
+    return {"status": "not_found", "basis": "无具体核素或通用类别数据"}
+
+
+def type_a_assessment(activity_tbq: Optional[float], limits: Dict[str, Any],
+                      special_form: bool = False) -> Dict[str, Any]:
+    """Type A 包件活动活度限值：特殊形式用 A1，其他形式用 A2。"""
+    if activity_tbq is None:
+        return {"status": "not_determinable", "basis": "缺少 activity_tbq"}
+    limit = limits.get("a1_tbq") if special_form else limits.get("a2_tbq")
+    if limit is None:
+        return {"status": "not_determinable", "basis": "缺少 A1/A2"}
+    ok = float(activity_tbq) <= float(limit)
+    return {"status": "within_limit" if ok else "exceeds_limit",
+            "basis": f"Type A {'特殊形式 A1' if special_form else '其他形式 A2'} limit={limit} TBq",
+            "activity_tbq": float(activity_tbq), "limit_tbq": float(limit)}
+
+
 def fissile_exempt(natural_or_depleted_unirradiated: bool = False,
                    total_fissile_g: Optional[float] = None) -> bool:
     """2.2.7.2.2.1 中部分易裂变排除条件。"""
@@ -118,7 +150,7 @@ def summary_text() -> str:
 
 
 __all__ = [
-    "a1_a2", "all_limits", "lookup_radionuclide", "package_data", "package_paragraphs",
-    "transport_index", "package_category",
-    "fissile_exempt", "summary_text",
+    "a1_a2", "all_limits", "lookup_radionuclide", "limits_for_radionuclide",
+    "type_a_assessment", "package_data", "package_paragraphs",
+    "transport_index", "package_category", "fissile_exempt", "summary_text",
 ]

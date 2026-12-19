@@ -38,6 +38,19 @@ def node(node_id: str) -> Dict[str, Any]:
     return {}
 
 
+def classify_mixture(ingredients: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """执行 ADR Figure 2.2.8.1.6.3 的逐步加权计算并返回可审计 trace。"""
+    from src.adr_criteria import class8_mixture_trace
+    result = class8_mixture_trace(ingredients)
+    result["figure"] = "2.2.8.1.6.3"
+    return result
+
+
+def evaluate_bridging(method: str, tested_pg: str, **kwargs: Any) -> Dict[str, Any]:
+    from src.adr_criteria import class8_bridging
+    return class8_bridging(method, tested_pg, **kwargs)
+
+
 def summary_text() -> str:
     return "\n".join([
         "ADR 2025 Figure 2.2.8.1.6.3",
@@ -46,4 +59,4 @@ def summary_text() -> str:
     ])
 
 
-__all__ = ["nodes", "edges", "node", "summary_text"]
+__all__ = ["nodes", "edges", "node", "classify_mixture", "evaluate_bridging", "summary_text"]

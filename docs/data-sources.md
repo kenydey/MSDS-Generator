@@ -582,3 +582,18 @@
   - `src/adr_service.py` 的 ADR block 输出特殊规定编号和原文摘要；
   - `src/transport_service.py` 对条件性条款/疑似无条件禁止/未解析编号写入 assumptions；
   - 条件性条款不会被直接当作禁止或允许。
+
+
+## Class 8 流程图执行与 Class 7 包装辅助（P3）
+
+- Class 8：
+  - `src/adr_criteria.py::class8_mixture_trace()` 按 Figure 2.2.8.1.6.3 逐步计算并返回每一步的 `sum`、阈值、贡献项和 `passed`；
+  - `class8_mixture_pg()` 复用同一 trace，不重复两套算法；
+  - `src/adr_class8.py::classify_mixture()` 提供流程图执行入口；
+  - `class8_bridging()` 增加稀释、批次、浓缩、内插、相似混合物的例外条件参数；
+  - ADR 例子 2 可复现：PG I sum=0.2、PG II sum=0.8、PG III sum=3.0 -> PG III。
+- Class 7：
+  - `limits_for_radionuclide()`：具体核素优先，无匹配回退通用 A1/A2，并标明 basis；
+  - `type_a_assessment()`：Type A 特殊形式按 A1、其他形式按 A2 校验活动活度；
+  - 已有 `transport_index()`、`package_category()`、`fissile_exempt()`。
+- 限制：Class 7 的除包例外、LSA/SCO、Type B/C、易裂变包件和临界安全指数仍需按 2.2.7.2.4/后续表格逐项补齐；当前不会用缺失数据伪造结论。
