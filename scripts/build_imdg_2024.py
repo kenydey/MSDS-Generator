@@ -32,6 +32,7 @@ DEFAULT_JSON = Path.home() / "Downloads" / "imdg_dgl_full18_final.json"
 DEFAULT_PDF = Path.home() / "Downloads" / "IMDG_Code-amdt_42_24.pdf"
 DETAIL_OUT = DB / "imdg_dgl_2024.json"
 SEA_OUT = DB / "transport_modes" / "sea.json"
+GB_PATH = DB / "gb12268_2025.json"
 
 
 def clean_cell(value: Any) -> str:
@@ -123,6 +124,47 @@ def extract_pdf_rows(pdf_path: Path) -> List[Dict[str, Any]]:
                     "source_page": pno,
                 })
     return rows
+
+
+def clean_gb_zh(value: Any) -> str:
+    s = clean_zh(value)
+    s = s.replace("$200\\mL/m^3$", "200 mL/m³")
+    s = s.replace("$500\\LC_{50}$", "500 LC₅₀")
+    s = s.replace("$200\\ mL/m^3$", "200 mL/m³")
+    s = s.replace("$500\\ LC_{50}$", "500 LC₅₀")
+    s = s.replace("$200\\text{mL/m}^3$", "200 mL/m³")
+    return s
+
+
+def fill_zh_from_gb(rows: List[Dict[str, Any]]) -> int:
+    """仅补缺失中文：使用 GB 12268-2025 对应 UN/Class/PG 的中文名称。"""
+    if not GB_PATH.exists():
+        return 0
+    gb = json.loads(GB_PATH.read_text(encoding="utf-8"))
+    by_key: Dict[Tuple[str, str, str], str] = {}
+    for r in gb.get("rows") or []:
+        key = (str(r.get("un") or ""), cls_norm(r.get("class")), pg_norm(r.get("pg")))
+        if list(r.get("name_cn") or ""):
+            by_key.setdefault(key, clean_gb_zh(r.get("name_cn")))
+    filled = 0
+    for row in rows:
+        if row.get("name_zh"):
+            row.setdefault("name_zh_source", "json")
+            continue
+        key = (str(row.get("un") or ""), cls_norm(row.get("class_div")), pg_norm(row.get("packing_group")))
+        zh = by_key.get(key, "")
+        if not zh:
+            key2 = (key[0], key[1], "")
+            zh = by_key.get(key2, "")
+        if zh:
+            row["name_zh"] = zh
+            row["name_cn"] = zh
+            row["name_zh_source"] = "GB 12268-2025"
+            row["name_zh_status"] = "present"
+            filled += 1
+        else:
+            row["name_zh_source"] = ""
+    return filled
 
 
 def load_json_rows(json_path: Path) -> List[Dict[str, Any]]:
@@ -251,6 +293,7 @@ def main() -> int:
     raw = load_json_rows(json_path)
     pdf_rows = extract_pdf_rows(pdf_path)
     rows, pdf_only, json_only = match_rows(pdf_rows, raw)
+    zh_filled_from_gb = fill_zh_from_gb(rows)
 
     # 原始 JSON 与 XLSX 的一致性检查（如果 XLSX 可用）。
     xlsx_consistent: Optional[bool] = None
@@ -280,6 +323,7 @@ def main() -> int:
         "json_only_rows": len(json_only),
         "rows_with_zh": sum(1 for r in rows if r.get("name_zh")),
         "rows_without_zh": sum(1 for r in rows if not r.get("name_zh")),
+        "rows_zh_filled_from_gb": zh_filled_from_gb,
         "rows_with_empty_en": sum(1 for r in rows if not r.get("name_en")),
         "xlsx_consistent": xlsx_consistent,
         "official_pdf": "IMDG_Code-amdt_42_24.pdf (954 pages)",
@@ -292,7 +336,7 @@ def main() -> int:
         "effective_date": "2026-01-01",
         "mode": "sea",
         "status": "complete",
-        "note": "英文 DGL 字段以官方 PDF 表格为准；中文/德文名称从用户提供 JSON 匹配补充；未匹配行隔离；不伪造缺失数据。",
+        "note": "英文 DGL 字段以官方 PDF 表格为准；中文/德文名称从用户提供 JSON 匹配补充；缺失中文用 GB 12268-2025 同 UN/Class/PG 名称补齐；未匹配行隔离；不伪造缺失数据。",
         "official_pdf": pdf_path.name,
         "source_json": json_path.name,
         "rows": rows,

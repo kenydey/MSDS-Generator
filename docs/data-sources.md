@@ -116,9 +116,9 @@
   - PDF 表格偶有空单元格时仅用 JSON 字段回退，不覆盖 PDF 的非空英文值。
 - 质量结果：
   - 2857 行英文名称全部非空；
-  - 2822 行有中文名称，35 行为中文缺失（不伪造）；
+  - 2857 行均有中文名称：2822 行来自提供的 JSON，35 行缺失后用 GB 12268-2025 相同 UN/Class/PG 的中文名称补齐（`name_zh_source = "GB 12268-2025"`）；
   - JSON/XLSX 一致性：true。
-- 数据限制：中文名称仍非官方中文 IMDG 版；缺失中文保持空值或 warnings。`stowage/properties` 已改用官方 PDF 英文表格值，不再使用旧 JSON 的德语字段。
+- 数据限制：其中 35 行中文为 GB 12268-2025 交叉引用，不是 IMDG 官方中文版逐字翻译；`3488` 的 LaTeX 公式已转成可读的 `200 mL/m³`、`500 LC₅₀`。缺失的英文/中文不再存在；`stowage/properties` 已改用官方 PDF 英文表格值，不再使用旧 JSON 的德语字段。
 
 
 ## OSHA Annotated PEL Tables 自动同步脚本

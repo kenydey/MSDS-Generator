@@ -84,4 +84,8 @@ def test_cleaned_imdg_2024_dgl_and_modal_lookup():
     assert lookup_mode_record("sea", "1169") is None
     assert all(r.get("class_div") and r.get("name_en") for r in table["rows"])
     assert not any(str(r.get("name_zh") or "").endswith("!") for r in table["rows"])
+    assert all(r.get("name_zh") for r in table["rows"])
+    assert lookup_mode_record("sea", "3488", pg="I")["name_zh"].startswith("吸入毒性液体")
+    assert "LC₅₀" in lookup_mode_record("sea", "3488", pg="I")["name_zh"]
+    assert lookup_mode_record("sea", "3536")["name_zh"].startswith("装在货物运输装置中的锂电池")
     assert lookup_mode_record("sea", "1993", pg="III")["packing_group"] == "III"

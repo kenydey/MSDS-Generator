@@ -691,6 +691,8 @@ def validate_imdg_2024() -> Dict[str, Any]:
         issues.append("IMDG 行数不足")
     if quality.get("rows_with_empty_en"):
         issues.append("存在空英文名称")
+    if quality.get("rows_without_zh"):
+        issues.append("存在空中文名称")
     if not quality.get("xlsx_consistent", False):
         issues.append("JSON/XLSX 不一致")
     return {"source": "imdg_dgl_2024.json", "rows": len(rows),
