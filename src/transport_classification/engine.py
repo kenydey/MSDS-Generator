@@ -21,7 +21,11 @@ from .rules import (
 )
 from .rule_engine import match_rules
 from src.adr_criteria import aquatic_mixture_category, class8_mixture_pg
-from src.adr_aquatic import mixture_from_ingredients
+from src.adr_aquatic import (
+    aquatic_bridging,
+    classify_tested_mixture,
+    mixture_from_ingredients,
+)
 
 
 def _aquatic_ingredients_from_assessment(assessment: MixtureAssessment) -> List[Dict[str, Any]]:
@@ -108,20 +112,46 @@ def _rule_inputs(
     if isinstance(props.get("corrosive_ingredients"), list):
         class8_calc = class8_mixture_pg(props.get("corrosive_ingredients") or [])
     aquatic_calc = ""
+    aquatic_tier = ""
     aquatic_warnings: List[str] = []
     aquatic_acute_sum = props.get("aquatic_acute_sum")
     aquatic_chronic_sum = props.get("aquatic_chronic_sum")
-    if not isinstance(props.get("aquatic_ingredients"), list) or not props.get("aquatic_ingredients"):
-        auto_ingredients = _aquatic_ingredients_from_assessment(assessment)
-    else:
-        auto_ingredients = props.get("aquatic_ingredients") or []
-    if auto_ingredients:
-        mix = mixture_from_ingredients(auto_ingredients)
-        if mix.get("category"):
-            aquatic_calc = str(mix.get("category"))
-        aquatic_acute_sum = mix.get("acute1_sum", aquatic_acute_sum)
-        aquatic_chronic_sum = mix.get("chronic1_sum", aquatic_chronic_sum)
-        aquatic_warnings = list(mix.get("warnings") or [])
+    # 第一层：测试混合物 / 第二层：架桥 / 第三层：成分加和。
+    if any(props.get(k) is not None for k in (
+        "aquatic_mixture_lc50", "aquatic_mixture_noec", "aquatic_mixture_ecx",
+    )):
+        tested = classify_tested_mixture(
+            lc50=props.get("aquatic_mixture_lc50"),
+            noec=props.get("aquatic_mixture_noec"),
+            ecx=props.get("aquatic_mixture_ecx"),
+            rapidly_degradable=props.get("aquatic_mixture_rapidly_degradable", False),
+            bcf=props.get("aquatic_mixture_bcf"),
+            log_kow=props.get("aquatic_mixture_log_kow"),
+        )
+        aquatic_calc = str(tested.get("category") or "")
+        aquatic_tier = "tested-mixture"
+    elif isinstance(props.get("aquatic_bridging"), dict):
+        b = props.get("aquatic_bridging") or {}
+        bridged = aquatic_bridging(
+            str(b.get("method") or ""), str(b.get("tested_category") or ""),
+            **{k: v for k, v in b.items() if k not in ("method", "tested_category")},
+        )
+        if bridged.get("status") == "supported":
+            aquatic_calc = str(bridged.get("category") or "")
+            aquatic_tier = "bridging"
+    if not aquatic_calc:
+        if not isinstance(props.get("aquatic_ingredients"), list) or not props.get("aquatic_ingredients"):
+            auto_ingredients = _aquatic_ingredients_from_assessment(assessment)
+        else:
+            auto_ingredients = props.get("aquatic_ingredients") or []
+        if auto_ingredients:
+            mix = mixture_from_ingredients(auto_ingredients)
+            if mix.get("category"):
+                aquatic_calc = str(mix.get("category"))
+            aquatic_acute_sum = mix.get("acute1_sum", aquatic_acute_sum)
+            aquatic_chronic_sum = mix.get("chronic1_sum", aquatic_chronic_sum)
+            aquatic_warnings = list(mix.get("warnings") or [])
+            aquatic_tier = str(mix.get("tier") or "summation")
     if (aquatic_acute_sum is not None or aquatic_chronic_sum is not None) and not aquatic_calc:
         aquatic_calc = aquatic_mixture_category(
             aquatic_acute_sum, aquatic_chronic_sum,
@@ -173,6 +203,7 @@ def _rule_inputs(
         "aquatic_acute_sum": aquatic_acute_sum,
         "aquatic_chronic_sum": aquatic_chronic_sum,
         "aquatic_mixture_category": aquatic_calc or props.get("aquatic_mixture_category"),
+        "aquatic_mixture_tier": aquatic_tier,
         "aquatic_mixture_warnings": aquatic_warnings,
         "vapor_saturated_concentration_ppmv": props.get("vapor_saturated_concentration_ppmv"),
         "explosive_test_series": props.get("explosive_test_series"),

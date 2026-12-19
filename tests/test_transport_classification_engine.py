@@ -93,3 +93,12 @@ def test_class9_auto_from_assessment_ecotoxicity():
     inputs = _rule_inputs(a, [], {})
     assert inputs["aquatic_mixture_category"] == "Acute 1"
     assert inputs["aquatic_acute_sum"] == 1000.0
+
+
+def test_class9_tiered_tested_mixture_input():
+    from src.classification import assess_mixture
+    from src.transport_classification.engine import _rule_inputs
+    a = assess_mixture([], [])
+    inputs = _rule_inputs(a, [], {"aquatic_mixture_lc50": 0.5})
+    assert inputs["aquatic_mixture_category"] == "Acute 1"
+    assert inputs["aquatic_mixture_tier"] == "tested-mixture"

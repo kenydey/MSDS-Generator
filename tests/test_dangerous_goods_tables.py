@@ -222,6 +222,13 @@ def test_un_manual_class1_manual_data():
     assert criteria_for("1(a)")
     assert paragraph("11.1.1") and "three types of test" in paragraph("11.1.1")["text"]
     assert any(f["figure"] == "10.2" for f in figures())
+    from src.adr_aquatic import classify_tested_mixture, additivity_acute, aquatic_bridging
+    assert classify_tested_mixture(lc50=0.5)["category"] == "Acute 1"
+    assert classify_tested_mixture(noec=0.05, rapidly_degradable=False)["chronic"] == "Chronic 1"
+    assert classify_tested_mixture(noec=0.05, rapidly_degradable=True)["chronic"] == "Chronic 2"
+    assert abs(additivity_acute([{"concentration": 50, "lc50": 1}, {"concentration": 50, "lc50": 1}]) - 1) < 1e-6
+    assert aquatic_bridging("dilution", "Acute 1", diluent_equivalent_or_less_hazardous=True,
+                            diluent_not_affect_hazard=True)["status"] == "supported"
     assert len(test_types("8")) >= 5
 
 

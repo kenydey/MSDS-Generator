@@ -454,3 +454,22 @@
   - 自动输出 Acute 1/Chronic 1/Chronic 2；
   - 返回 warnings 和 tier=summation。
 - 运输规则引擎已自动读取 assessment 中的生态毒理成分数据，不需要手工传 `aquatic_ingredients`。
+
+
+## Class 9 完整自动判断升级（分层）
+
+- `src/adr_aquatic.py` 新增：
+  - `classify_tested_mixture()`：按 2.2.9.1.10.4.3 / Table 2.2.9.1.10.3.1 直接分类测试混合物；
+  - `additivity_acute()`：急性 L(E)C50m 加和公式；
+  - `additivity_chronic()`：慢性 EqNOECm 加和公式；
+  - `aquatic_bridging()`：稀释/批次/浓缩/内插/相似混合物架桥校验。
+- `mixture_from_ingredients()` 现在：
+  - 已分类成分按 summation + M 因子；
+  - 未分类但有 LC50/NOEC 的成分先计算 additivity，再将得到的部分类别送入 summation；
+  - 缺少急/慢性数据的相关成分输出 warnings；
+  - 返回 `tier = summation` 或 `summation+additivity`。
+- `transport_classification/engine.py` 现在按层级读取：
+  1. `aquatic_mixture_lc50/noec/ecx`（tested mixture）
+  2. `aquatic_bridging`（bridging）
+  3. `aquatic_ingredients` 或 assessment 自动生态数据（summation/additivity）
+  并输出 `aquatic_mixture_tier`、`aquatic_mixture_warnings`。
