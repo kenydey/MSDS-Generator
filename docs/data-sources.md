@@ -597,3 +597,12 @@
   - `type_a_assessment()`：Type A 特殊形式按 A1、其他形式按 A2 校验活动活度；
   - 已有 `transport_index()`、`package_category()`、`fissile_exempt()`。
 - 限制：Class 7 的除包例外、LSA/SCO、Type B/C、易裂变包件和临界安全指数仍需按 2.2.7.2.4/后续表格逐项补齐；当前不会用缺失数据伪造结论。
+
+
+## Class 7 包装分类补充（P3）
+
+- `excepted_package_limit()` / `assess_excepted_package()`：Table 2.2.7.2.4.1.2 的固体/液体/气体、特殊形式/其他形式、仪器/物品/材料、item/package 活动限值，以及 5 μSv/h 外表面剂量率和 UF6 <0.1 kg 条件。
+- `type_a_mixture_assessment()`：多核素 Type A 的 ΣB_i/A1_i + ΣC_j/A2_j <= 1。
+- `uf6_package_assignment()`：UF6 UN 2977/2978/3507 分配条件和固态/内压/空率要求。
+- `assess_type_b_or_c()`：Type B(U)/B(M)/C 必须提供匹配的主管机关批准证书；无证书返回 not_determinable。
+- `assess_package()`：包装分类总入口；excepted / Type A / UF6 / B(U)/B(M)/C 已接入，LSA、SCO、特殊安排仍明确返回 not_determinable。

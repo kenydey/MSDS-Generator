@@ -131,6 +131,130 @@ def type_a_assessment(activity_tbq: Optional[float], limits: Dict[str, Any],
             "activity_tbq": float(activity_tbq), "limit_tbq": float(limit)}
 
 
+EXCEPTED_LIMIT_FACTORS: Dict[str, Dict[str, Any]] = {
+    ("solid", "special_form"): {"unit": "A1", "instrument_item": 1e-2, "instrument_package": 1.0, "material_package": 1e-3},
+    ("solid", "other"): {"unit": "A2", "instrument_item": 1e-2, "instrument_package": 1.0, "material_package": 1e-3},
+    ("liquid", "other"): {"unit": "A2", "instrument_item": 1e-3, "instrument_package": 1e-1, "material_package": 1e-4},
+    ("gas", "tritium"): {"unit": "A2", "instrument_item": 2e-2, "instrument_package": 2e-1, "material_package": 2e-2},
+    ("gas", "special_form"): {"unit": "A1", "instrument_item": 1e-3, "instrument_package": 1e-2, "material_package": 1e-3},
+    ("gas", "other"): {"unit": "A2", "instrument_item": 1e-3, "instrument_package": 1e-2, "material_package": 1e-3},
+}
+
+
+def excepted_package_limit(limits: Dict[str, Any], physical_state: str,
+                           form: str, contents_kind: str = "material") -> Dict[str, Any]:
+    """Table 2.2.7.2.4.1.2 excepted package activity limit（单位 TBq）。"""
+    state = str(physical_state or "").strip().lower()
+    f = str(form or "other").strip().lower().replace(" ", "_")
+    if state == "liquid":
+        f = "other"
+    key = (state, f)
+    row = EXCEPTED_LIMIT_FACTORS.get(key)
+    if not row:
+        return {"status": "not_determinable", "basis": f"未支持的状态/形式组合 {state}/{form}"}
+    unit = row["unit"]
+    base = limits.get("a1_tbq") if unit == "A1" else limits.get("a2_tbq")
+    if base is None:
+        return {"status": "not_determinable", "basis": f"缺少 {unit}"}
+    kind = str(contents_kind or "material").lower()
+    factor = row["material_package"] if kind in ("material", "substance") else row["instrument_package"]
+    return {"status": "matched", "unit": unit, "factor": factor,
+            "limit_tbq": float(base) * float(factor), "basis": f"Table 2.2.7.2.4.1.2 {state}/{f}/{kind}"}
+
+
+def assess_excepted_package(limits: Dict[str, Any], physical_state: str, form: str,
+                            contents_kind: str, activity_tbq: Optional[float],
+                            surface_dose_usv_h: Optional[float] = None,
+                            empty_package: bool = False,
+                            natural_uranium_article: bool = False,
+                            uf6_mass_kg: Optional[float] = None) -> Dict[str, Any]:
+    if surface_dose_usv_h is not None and float(surface_dose_usv_h) > 5.0:
+        return {"status": "failed", "basis": "外表面剂量率 > 5 μSv/h"}
+    if empty_package or natural_uranium_article:
+        return {"status": "passed", "basis": "空包件或天然/贫化铀/天然钍制品条件"}
+    if uf6_mass_kg is not None and float(uf6_mass_kg) >= 0.1:
+        return {"status": "failed", "basis": "UN 3507 要求每个包件 UF6 少于 0.1 kg"}
+    lim = excepted_package_limit(limits, physical_state, form, contents_kind)
+    if lim.get("status") != "matched" or activity_tbq is None:
+        return {"status": "not_determinable", "basis": lim.get("basis") or "缺少 activity_tbq",
+                "limit": lim}
+    ok = float(activity_tbq) <= float(lim["limit_tbq"])
+    return {"status": "passed" if ok else "failed", "basis": f"活动 <= {lim['limit_tbq']:g} TBq" if ok else "活动超过例外包件限值",
+            "activity_tbq": float(activity_tbq), "limit": lim}
+
+
+def type_a_mixture_assessment(components: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Type A 多核素：Σ特殊形式 Bi/A1i + Σ其他形式 Cj/A2j <= 1。"""
+    total = 0.0
+    missing = []
+    for item in components or []:
+        try:
+            activity = float(item.get("activity_tbq", 0))
+        except (TypeError, ValueError):
+            missing.append("activity_tbq")
+            continue
+        special = bool(item.get("special_form"))
+        limit = item.get("a1_tbq") if special else item.get("a2_tbq")
+        if limit in (None, ""):
+            missing.append("a1_tbq/a2_tbq")
+            continue
+        total += activity / float(limit)
+    if missing:
+        return {"status": "not_determinable", "basis": "缺少 " + "/".join(dict.fromkeys(missing))}
+    return {"status": "within_limit" if total <= 1.0 else "exceeds_limit",
+            "sum_ratio": round(total, 6), "basis": "Type A 多核素 ΣB/A1 + ΣC/A2 <= 1"}
+
+
+def uf6_package_assignment(fissile: bool = False, fissile_excepted: bool = False,
+                           mass_kg: Optional[float] = None) -> Dict[str, Any]:
+    if mass_kg is None:
+        return {"status": "not_determinable", "un": "", "basis": "缺少 UF6 每包件质量"}
+    if float(mass_kg) >= 0.1 and fissile and not fissile_excepted:
+        un = "2977"
+    elif float(mass_kg) < 0.1:
+        un = "3507"
+    else:
+        un = "2978"
+    return {"status": "matched", "un": un, "basis": "ADR 2.2.7.2.4.5",
+            "requirements": ["固态", "内压不超过大气压", "质量符合包件设计", "留空率不小于 5%"]}
+
+
+def assess_type_b_or_c(package_type: str, certificate_matches: bool = False) -> Dict[str, Any]:
+    kind = str(package_type or "").strip().upper()
+    if kind not in ("B(U)", "B(M)", "C"):
+        return {"status": "not_determinable", "basis": "不是 Type B(U)/B(M)/C"}
+    if certificate_matches:
+        return {"status": "authorized", "package_type": kind,
+                "basis": "按主管机关设计批准证书和内容物批准条件"}
+    return {"status": "not_determinable", "basis": "缺少匹配的 competent authority certificate of approval"}
+
+
+def assess_package(package_type: str, **kwargs: Any) -> Dict[str, Any]:
+    """Class 7 2.2.7.2.4 的顶层包装分类入口。
+
+    结果只使用已提供的数据；LSA/SCO、证书/主管机关信息缺失时保持
+    not_determinable，不把未知包装类型当成 Type A。
+    """
+    kind = str(package_type or "").strip().upper().replace("_", " ")
+    if kind in ("EXCEPTED", "EXCEPTED PACKAGE", "例外包件"):
+        return assess_excepted_package(**kwargs)
+    if kind in ("TYPE A", "A", "TYPE A PACKAGE"):
+        components = kwargs.get("components")
+        if components is not None:
+            return type_a_mixture_assessment(components)
+        limits = kwargs.get("limits") or {}
+        return type_a_assessment(kwargs.get("activity_tbq"), limits, bool(kwargs.get("special_form")))
+    if kind in ("B(U)", "B(M)", "C", "TYPE B(U)", "TYPE B(M)", "TYPE C"):
+        return assess_type_b_or_c(kind.replace("TYPE ", ""), bool(kwargs.get("certificate_matches")))
+    if kind in ("UF6", "URANIUM HEXAFLUORIDE"):
+        return uf6_package_assignment(kwargs.get("fissile", False),
+                                      kwargs.get("fissile_excepted", False),
+                                      kwargs.get("mass_kg"))
+    if kind in ("LSA", "SCO", "SPECIAL ARRANGEMENT"):
+        return {"status": "not_determinable", "basis": f"{kind} 需按 2.2.7.2.4.2/3 或 2.2.7.2.5 定义、条件和主管机关批准逐项核对"}
+    return {"status": "not_determinable", "basis": f"未知 Class 7 包装类型：{package_type}"}
+
+
 def fissile_exempt(natural_or_depleted_unirradiated: bool = False,
                    total_fissile_g: Optional[float] = None) -> bool:
     """2.2.7.2.2.1 中部分易裂变排除条件。"""
@@ -151,6 +275,9 @@ def summary_text() -> str:
 
 __all__ = [
     "a1_a2", "all_limits", "lookup_radionuclide", "limits_for_radionuclide",
-    "type_a_assessment", "package_data", "package_paragraphs",
-    "transport_index", "package_category", "fissile_exempt", "summary_text",
+    "type_a_assessment", "type_a_mixture_assessment", "excepted_package_limit",
+    "assess_excepted_package", "uf6_package_assignment", "assess_type_b_or_c",
+    "assess_package",
+    "package_data", "package_paragraphs", "transport_index", "package_category",
+    "fissile_exempt", "summary_text",
 ]
