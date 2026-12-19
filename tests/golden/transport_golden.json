@@ -1,0 +1,267 @@
+{
+  "schema": "msds-transport-golden-v1",
+  "note": "Golden snapshots; changes require manual review.",
+  "cases": [
+    {
+      "kind": "transport",
+      "id": "road_solvent",
+      "classification": "Flam. Liq. 2",
+      "h": "H225",
+      "props": {
+        "flash_point_c": 10,
+        "boiling_point_c": 50
+      },
+      "preferred_un": "1993",
+      "mode": "road",
+      "expected": {
+        "运输方式代码": "road",
+        "状态": "confirmed",
+        "UN编号": "UN 1993",
+        "运输名称": "易燃液体，未另作规定的",
+        "运输危险类别": "3",
+        "包装类别": "II",
+        "规则完整性": "GB 12268/GB 6944 全量；JT/T 617.3-2018 已清洗",
+        "运输方式规则版本": "JT/T 617.3-2018 2018"
+      }
+    },
+    {
+      "kind": "transport",
+      "id": "adr_solvent",
+      "classification": "Flam. Liq. 2",
+      "h": "H225",
+      "props": {
+        "flash_point_c": 10,
+        "boiling_point_c": 50
+      },
+      "preferred_un": "1993",
+      "mode": "adr",
+      "expected": {
+        "运输方式代码": "adr",
+        "状态": "provisional",
+        "UN编号": "UN 1993",
+        "运输名称": "易燃液体，未另作规定的",
+        "运输危险类别": "3",
+        "包装类别": "II",
+        "规则完整性": "GB 12268/GB 6944 全量；ADR 2025 Table A",
+        "运输方式规则版本": "ADR 2025 2025"
+      }
+    },
+    {
+      "kind": "transport",
+      "id": "sea_solvent",
+      "classification": "Flam. Liq. 2",
+      "h": "H225",
+      "props": {
+        "flash_point_c": 10,
+        "boiling_point_c": 50
+      },
+      "preferred_un": "1993",
+      "mode": "sea",
+      "expected": {
+        "运输方式代码": "sea",
+        "状态": "confirmed",
+        "UN编号": "UN 1993",
+        "运输名称": "易燃液体，未另作规定的",
+        "运输危险类别": "3",
+        "包装类别": "II",
+        "规则完整性": "GB 12268/GB 6944 全量；IMDG 2024 Amendment 42-24 DGL",
+        "运输方式规则版本": "International Maritime Organization (IMO) 42-24 (2024 Edition)"
+      }
+    },
+    {
+      "kind": "transport",
+      "id": "adr_corrosive",
+      "classification": "Skin Corr. 1",
+      "h": "H314",
+      "props": {
+        "flash_point_c": 40,
+        "boiling_point_c": 100
+      },
+      "preferred_un": "1760",
+      "mode": "adr",
+      "expected": {
+        "运输方式代码": "adr",
+        "状态": "provisional",
+        "UN编号": "UN 1760",
+        "运输名称": "腐蚀性液体，未另作规定的",
+        "运输危险类别": "8",
+        "包装类别": "II",
+        "规则完整性": "GB 12268/GB 6944 全量；ADR 2025 Table A",
+        "运输方式规则版本": "ADR 2025 2025"
+      }
+    },
+    {
+      "kind": "transport",
+      "id": "adr_environment",
+      "classification": "Aquatic Chronic 1",
+      "h": "H410",
+      "props": {},
+      "preferred_un": "3082",
+      "mode": "adr",
+      "expected": {
+        "运输方式代码": "adr",
+        "状态": "provisional",
+        "UN编号": "UN 3082",
+        "运输名称": "对环境有害的液态物质，未另作规定的",
+        "运输危险类别": "9",
+        "包装类别": "III",
+        "规则完整性": "GB 12268/GB 6944 全量；ADR 2025 Table A",
+        "运输方式规则版本": "ADR 2025 2025"
+      }
+    },
+    {
+      "kind": "class1",
+      "id": "class1_1a_positive",
+      "code": "1(A)",
+      "observations": {
+        "tube_completely_fragmented": true
+      },
+      "expected": {
+        "status": "positive",
+        "result": "+",
+        "paragraph": "11.4.1",
+        "criteria_paragraphs": [
+          "11.4.1.4"
+        ]
+      }
+    },
+    {
+      "kind": "class1",
+      "id": "class1_1b_boundary",
+      "code": "1(B)",
+      "observations": {
+        "limiting_diameter_mm": 1.0
+      },
+      "expected": {
+        "status": "positive",
+        "result": "+",
+        "paragraph": "11.5.1",
+        "criteria_paragraphs": [
+          "11.5.1.4"
+        ]
+      }
+    },
+    {
+      "kind": "class1",
+      "id": "class1_2c_time",
+      "code": "2(C)(I)",
+      "observations": {
+        "pressure_rise_time_ms": 29.9
+      },
+      "expected": {
+        "status": "positive",
+        "result": "+",
+        "paragraph": "12.6.1",
+        "criteria_paragraphs": [
+          "12.6.1.4"
+        ]
+      }
+    },
+    {
+      "kind": "class1",
+      "id": "class1_8e",
+      "code": "8(E)",
+      "observations": {
+        "mbp_mpa": 5.59
+      },
+      "expected": {
+        "status": "positive",
+        "result": "+",
+        "paragraph": "18.8.1",
+        "criteria_paragraphs": [
+          "18.8.1.4"
+        ]
+      }
+    },
+    {
+      "kind": "special",
+      "id": "special_113",
+      "input": "113",
+      "expected": {
+        "hard_prohibited": [
+          "113"
+        ],
+        "conditional": [],
+        "missing": []
+      }
+    },
+    {
+      "kind": "special",
+      "id": "special_305",
+      "input": "305",
+      "expected": {
+        "hard_prohibited": [],
+        "conditional": [
+          "305"
+        ],
+        "missing": []
+      }
+    },
+    {
+      "kind": "special_alias",
+      "id": "special_640C",
+      "input": "640C",
+      "expected": {
+        "base_id": "640",
+        "page": 649
+      }
+    },
+    {
+      "kind": "class7_excepted",
+      "id": "class7_excepted_co60",
+      "expected": {
+        "status": "matched",
+        "unit": "A1",
+        "factor": 0.001,
+        "limit_tbq": 0.0004,
+        "basis": "Table 2.2.7.2.4.1.2 solid/special_form/material"
+      }
+    },
+    {
+      "kind": "class7_lsa",
+      "id": "class7_lsa_ii_tritium",
+      "expected": {
+        "status": "matched",
+        "group": "LSA-II",
+        "basis": "水/氚浓度 <= 0.8 TBq/l"
+      }
+    },
+    {
+      "kind": "class7_sco",
+      "id": "class7_sco_ii",
+      "expected": {
+        "status": "matched",
+        "group": "SCO-II",
+        "basis": "满足 SCO-II 污染限值"
+      }
+    },
+    {
+      "kind": "class7_csi",
+      "id": "class7_csi_formula",
+      "expected": {
+        "status": "matched",
+        "csi": 10.0,
+        "n": 5.0,
+        "basis": "ADR 6.4.11.14 CSI = 50 / min(N正常, N事故)"
+      }
+    },
+    {
+      "kind": "multimodal",
+      "id": "multimodal_solvent",
+      "expected": {
+        "modes": [
+          "road",
+          "adr",
+          "sea"
+        ],
+        "mode_status": {
+          "road": "confirmed",
+          "adr": "provisional",
+          "sea": "confirmed"
+        },
+        "conflicts": [],
+        "fingerprint": "97fda3f6477b4ba06f824ebec57fec30ecf0f2330b2a0b722b8b84831d45e896"
+      }
+    }
+  ]
+}

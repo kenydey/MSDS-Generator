@@ -633,3 +633,22 @@
 - `criticality_summary()`：CSI 合计 <=50 校验；超过 50 标记 exceeds_limit，需主管机关批准/特殊安排。
 - `assess_special_arrangement()`：必须有主管机关批准引用；支持有效期、批准运输方式检查；缺失批准返回 not_determinable；`assess_package("special arrangement", ...)` 已接入。
 - 仍未实现：完整 6.4.11 临界安全评估（中子通量/几何/燃耗等 N 值计算）、全部 Z 值表与 6.4.11.2 豁免计算、6.4.11.5-13 的完整分析。
+
+
+## P6 golden tests、回归和审计
+
+- Golden：`tests/golden/transport_golden.json`（17 个已审阅案例）+ `.sha256` 完整性摘要。
+  - 覆盖道路/ADR/海运运输结果、Class 1 判据、ADR special provisions、Class 7 例外/LSA/SCO/CSI、多模式比较。
+  - 快照只能通过 `python scripts/generate_transport_golden.py` 重新生成，生成后必须人工审阅 diff 并更新摘录。
+- 回归入口：
+  ```powershell
+  python scripts/run_p6_regression.py          # 9 个关键文件
+  python scripts/run_p6_regression.py --full   # 全量
+  ```
+- 审计：`src/transport_audit.py`
+  - `transport_audit_record(info)`：模式、状态、UN/PSN/Class/PG、规则版本、规则完整性、假设数量及 SHA-256；
+  - `multimodal_audit_record(comparison)`：多模式指纹、冲突字段与记录指纹。
+- Golden 测试要求：
+  - 快照 hash 能验证；
+  - 同一输入重建后所有已选字段严格一致；
+  - 任何期望变化都提示人工复核，不会被测试静默覆盖。

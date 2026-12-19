@@ -296,6 +296,7 @@ python example_export.py
 - **ECHA DNEL**：`scripts/fetch_echa_dnel.py` 抓取 ECHA CHEM 公开注册卷宗的吸入/经口/经皮 DNEL；`dnel_echa_2026.json` 已接入第 11 部分。
 - **JT/T 617 规则表**：`jtt617_rules_2018.json` 提取 617.2/4/5/7 的分类、包装、危险识别号与隧道限制规则。
 - **ADR 特殊规定**：`adr_2025_special_provisions.json` 保存 Chapter 3.3 的 369 条原文，Table A 使用的 331 个编号均有原文；`src/adr_special_provisions.py` 提供查询、条件性提示和 ADR 输出接入。
+- **P6 回归/审计**：`tests/golden/transport_golden.json` 固定 17 个运输 golden 案例；`python scripts/run_p6_regression.py` 运行关键回归，`src/transport_audit.py` 生成运输记录和审计指纹。
 - **SDS 数据输出**：第 8 部分 OEL、第 11 部分 DNEL、第 12 部分 PNEC 已接入生成；评估快照会保留 exposure_rows。
 - **数据治理**：`dataset_manifest.json` 记录数据集校验和、行数和来源；工具菜单提供“数据版本检查”“运输数据缺口报告”。
 - **数据质量**：工具菜单“数据质量检查”或 `src.data_quality` 可检查 GB 12268 行数/UN 数/同 PG 变体、GB 6944 优先级矩阵、H/P 覆盖和 OEL 数据表。
