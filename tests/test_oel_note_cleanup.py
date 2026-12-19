@@ -43,3 +43,8 @@ def test_legacy_merged_remark_is_normalized_without_losing_source():
     assert clean_oel_remark(row["备注"], row) == "Z-1"
     assert format_oel_note(row) == "NIOSH REL | 美国 | OSHA Annotated PELs | Z-1"
     assert "抓取" not in format_oel_note(row)
+
+
+def test_legacy_note_without_structured_fields_is_also_cleaned():
+    note = "Z-1 表；抓取 2026-12-16T21:52:35；https://www.osha.gov/annotated-pels/table-z-1"
+    assert clean_oel_remark(note) == "Z-1"

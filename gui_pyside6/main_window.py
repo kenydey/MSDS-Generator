@@ -532,6 +532,10 @@ class MSDSMainWindow(QMainWindow):
                 if clear_oel:
                     clear_oel()
                 if add_oel:
+                    try:
+                        from src.oel_notes import clean_oel_remark
+                    except Exception:
+                        clean_oel_remark = lambda x, _row=None: x
                     for line in value.splitlines():
                         parts = [p.strip() for p in line.split("\t")]
                         add_oel(
@@ -539,7 +543,7 @@ class MSDSMainWindow(QMainWindow):
                             parts[1] if len(parts) > 1 else "",
                             parts[2] if len(parts) > 2 else "",
                             parts[3] if len(parts) > 3 else "",
-                            parts[4] if len(parts) > 4 else "",
+                            clean_oel_remark(parts[4] if len(parts) > 4 else ""),
                         )
                 return
             for k in ("工程控制", "呼吸系统防护", "眼睛防护", "手防护", "皮肤和身体防护", "特殊条件下的特殊防护措施"):
@@ -589,13 +593,17 @@ class MSDSMainWindow(QMainWindow):
                 if clear_oel:
                     clear_oel()
                 if add_oel:
+                    try:
+                        from src.oel_notes import clean_oel_remark
+                    except Exception:
+                        clean_oel_remark = lambda x, _row=None: x
                     for row in oel_rows:
                         if isinstance(row, (list, tuple)) and len(row) >= 5:
-                            add_oel(row[0], row[1], row[2], row[3], row[4])
+                            add_oel(row[0], row[1], row[2], row[3], clean_oel_remark(row[4]))
                             applied_count += 1
                         elif isinstance(row, (list, tuple)):
                             parts = [str(x or "") for x in row] + ["", "", "", "", ""]
-                            add_oel(parts[0], parts[1], parts[2], parts[3], parts[4])
+                            add_oel(parts[0], parts[1], parts[2], parts[3], clean_oel_remark(parts[4]))
                             applied_count += 1
                     if not oel_rows and add_oel:
                         add_oel("", "", "", "", "")

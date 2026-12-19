@@ -709,3 +709,4 @@
 - 兼容旧数据：已有 `备注` 中的“抓取 …；https://…”会被清除；重复的来源/区域/版本片段不会再次拼接。
 - `oel_service` 的 OEL 行去重键加入 `标准版本` 和 `备注`（表号），不合并 NIOSH REL、OSHA PEL、Cal/OSHA PEL 等不同来源/不同表的行。
 - 回归测试：`tests/test_oel_note_cleanup.py`。
+- 旧数据迁移：主窗口载入旧 `__oel_rows__` 或旧第 8 部分表格文本时，也会清理第 5 列中的抓取时间/URL。
