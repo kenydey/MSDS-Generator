@@ -200,8 +200,10 @@ class IngredientDialog(QDialog):
             QMessageBox.warning(self, "错误", "成分表管理器不可用。")
             return
         self.setWindowTitle("成分表管理")
-        self.setMinimumSize(1000, 750)
-        self.resize(1150, 850)
+        # 左右分栏需要足够宽度：左栏最小约 810px，右栏提示宽度约 500px。
+        # 旧默认 1150px 会让左栏被裁切并挤压右栏。
+        self.setMinimumSize(1200, 760)
+        self.resize(1480, 960)
         self._build_ui()
         self._reload_categories_for_company()
         self._product_edit.setText(getattr(self._main, "_product_name", "") or "")
@@ -236,8 +238,9 @@ class IngredientDialog(QDialog):
         body.addWidget(right_panel)
         body.setStretchFactor(0, 3)
         body.setStretchFactor(1, 2)
-        body.setSizes([650, 450])
+        body.setSizes([900, 540])
         layout.addWidget(body, 1)
+        QTimer.singleShot(0, self._apply_default_split_sizes)
 
         # 公司配置
         company_group = QGroupBox("公司配置")
@@ -463,7 +466,7 @@ class IngredientDialog(QDialog):
             self._physical_test_widget = None
             mixture_widget = QLabel("混合物试验数据组件加载失败")
         self._right_splitter.addWidget(mixture_widget)
-        self._right_splitter.setSizes([330, 430])
+        self._right_splitter.setSizes([360, 500])
 
         # 底部动作按钮（不随左右列滚动）
         btn_layout = QHBoxLayout()
@@ -489,6 +492,30 @@ class IngredientDialog(QDialog):
         close_btn.clicked.connect(self._on_close_clicked)
         btn_layout.addWidget(close_btn)
         layout.addLayout(btn_layout)
+
+    def _apply_default_split_sizes(self) -> None:
+        """首次显示后按实际窗口宽度分配左右栏，避免使用旧固定尺寸导致裁切。"""
+        try:
+            body = getattr(self, "_body_splitter", None)
+            if body is None:
+                return
+            total = max(body.width(), 100)
+            left_min = 810
+            right_min = 500
+            if total < left_min + right_min:
+                # 窗口被用户缩到极窄时允许滚动，但仍保持两栏结构。
+                left = max(260, int(total * 0.6))
+                right = max(200, total - left)
+            else:
+                left = max(left_min, min(940, int(total * 0.62)))
+                right = max(right_min, total - left)
+            body.setSizes([left, right])
+            rs = getattr(self, "_right_splitter", None)
+            if rs is not None and rs.height() > 0:
+                h = rs.height()
+                rs.setSizes([max(260, int(h * 0.42)), max(280, h - max(260, int(h * 0.42)))])
+        except Exception:
+            pass
 
     def _refresh_table(self):
         """刷新成分表格"""

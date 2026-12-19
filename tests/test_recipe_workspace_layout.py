@@ -85,3 +85,20 @@ def test_formula_database_round_trips_mixture_test_data(tmp_path):
     rows = db.get_by_company_product("测试公司", "测试产品")
     assert rows and rows[0]["混合物试验数据"]["flash_point_c"] == "25"
     assert rows[0]["混合物试验数据"]["source"] == "试验报告"
+
+
+def test_recipe_dialog_default_size_fits_both_columns(qapp):
+    from gui_pyside6.dialogs.ingredient_dialog import IngredientDialog
+    main = _FakeMain()
+    dlg = IngredientDialog(main)
+    dlg.show()
+    qapp.processEvents()
+    dlg._apply_default_split_sizes()
+    qapp.processEvents()
+    assert dlg.width() >= 1450
+    left_scroll = dlg._body_splitter.widget(0)
+    right_panel = dlg._body_splitter.widget(1)
+    assert left_scroll.viewport().width() >= left_scroll.widget().minimumSizeHint().width()
+    assert right_panel.width() >= right_panel.sizeHint().width()
+    assert dlg._right_splitter.count() == 2
+    dlg.close()
