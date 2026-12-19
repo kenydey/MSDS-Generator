@@ -51,3 +51,12 @@ def test_conditional_clause_evaluation_numeric_and_explicit():
     missing = evaluate_special_provisions("48")
     assert missing["unresolved_conditions"] == ["48"]
     assert missing["items"][0]["evaluation"]["status"] == "not_determinable"
+
+
+def test_more_conditional_patterns_are_conservative():
+    assert evaluate_special_provisions("145", {"receptacle_capacity_l": 250})["applicable"] == ["145"]
+    assert evaluate_special_provisions("145", {"receptacle_capacity_l": 251})["not_applicable"] == ["145"]
+    assert evaluate_special_provisions("190", {"capacity_ml": 50, "only_non_toxic_constituents": True})["applicable"] == ["190"]
+    assert evaluate_special_provisions("190", {"capacity_ml": 60, "only_non_toxic_constituents": True})["not_applicable"] == ["190"]
+    assert evaluate_special_provisions("37", {"coated": True})["applicable"] == ["37"]
+    assert evaluate_special_provisions("37", {"coated": False})["not_applicable"] == ["37"]

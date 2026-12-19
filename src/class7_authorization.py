@@ -53,11 +53,19 @@ def assess_fissile_package(exception: Optional[Dict[str, Any]] = None,
                            other_packages_csi: Optional[Sequence[float]] = None,
                            smallest_dimension_cm: Optional[float] = None,
                            seal_present: Optional[bool] = None,
-                           approval_reference: Optional[str] = None) -> Dict[str, Any]:
+                           approval_reference: Optional[str] = None,
+                           criticality_analysis: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """组合 2.2.7.2.3.5 例外、6.4.11 的 CSI 及 FISSILE 包装基础条件。"""
     if isinstance(exception, dict) and exception.get("status") == "excepted":
         return {"status": "excepted", "basis": "满足 2.2.7.2.3.5 例外，不按 FISSILE 条目",
                 "exceptions": list(exception.get("exceptions") or [])}
+    if criticality_analysis is not None:
+        from src.adr_radioactive import criticality_analysis_assessment
+        analysis = criticality_analysis_assessment(criticality_analysis)
+        if analysis.get("status") != "accepted":
+            return {"status": "criticality_evidence_" + str(analysis.get("status")),
+                    "analysis": analysis, "basis": analysis.get("basis")}
+        package_csi = analysis.get("csi")
     if package_csi is None:
         from src.adr_radioactive import criticality_safety_index
         csi_result = criticality_safety_index(n_normal, n_accident)

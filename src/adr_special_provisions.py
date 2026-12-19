@@ -134,6 +134,25 @@ def _auto_condition(item: Dict[str, Any], context: Dict[str, Any]) -> Optional[b
             return float(context["concentration_mg_kg"]) <= float(m.group(1))
         except (TypeError, ValueError):
             return None
+    # receptacles of 250 litres or less (e.g. 145)
+    m = re.search(r"receptacles?\s+of\s+([\d.]+)\s*(?:litres|liters)\s+or\s+less", low)
+    if m and "receptacle_capacity_l" in context:
+        try:
+            return float(context["receptacle_capacity_l"]) <= float(m.group(1))
+        except (TypeError, ValueError):
+            return None
+    # capacity not exceeding 50 ml containing only non-toxic constituents (190/191)
+    m = re.search(r"capacity\s+not\s+exceeding\s+([\d.]+)\s*ml", low)
+    if m and "capacity_ml" in context and "non-toxic" in low:
+        try:
+            toxic = context.get("only_non_toxic_constituents")
+            if toxic is None:
+                return None
+            return float(context["capacity_ml"]) <= float(m.group(1)) and bool(toxic)
+        except (TypeError, ValueError):
+            return None
+    if "when coated" in low and "coated" in context and isinstance(context.get("coated"), bool):
+        return bool(context["coated"])
     for key in ("condition", "condition_met"):
         if key in context and isinstance(context.get(key), bool):
             return bool(context.get(key))

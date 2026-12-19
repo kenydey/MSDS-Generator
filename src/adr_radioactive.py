@@ -277,6 +277,137 @@ def assess_package(package_type: str, **kwargs: Any) -> Dict[str, Any]:
     return {"status": "not_determinable", "basis": f"未知 Class 7 包装类型：{package_type}"}
 
 
+Z_TABLE = [(1.5, 2200.0), (5.0, 850.0), (10.0, 660.0), (20.0, 580.0), (100.0, 450.0)]
+
+
+def z_for_enrichment(enrichment_pct: float) -> Optional[float]:
+    """ADR 2025 Table 6.4.11.2；包件含多个富集度时调用者应传最高富集度。"""
+    try:
+        value = float(enrichment_pct)
+    except (TypeError, ValueError):
+        return None
+    for ceiling, z in Z_TABLE:
+        if value <= ceiling:
+            return z
+    return None
+
+
+def fissile_exception_csi(kind: str, u235_g: float, other_fissile_g: float = 0.0,
+                          enrichment_pct: Optional[float] = None) -> Dict[str, Any]:
+    """ADR 6.4.11.2(a)/(b)/(c) 的 CSI 简化公式（不是任意 N 计算）。"""
+    k = str(kind or "").strip().lower()
+    try:
+        u = float(u235_g)
+        other = float(other_fissile_g or 0.0)
+    except (TypeError, ValueError):
+        return {"status": "not_determinable", "basis": "缺少 U-235/其他裂变核素质量"}
+    if u < 0 or other < 0:
+        return {"status": "not_determinable", "basis": "裂变核素质量不能为负"}
+    if k in ("a", "b"):
+        if enrichment_pct is None:
+            return {"status": "not_determinable", "basis": "缺少最高 U-235 富集度"}
+        z = z_for_enrichment(enrichment_pct)
+        if z is None:
+            return {"status": "not_determinable", "basis": "富集度不在 Z 表范围 0–100% 内"}
+        factor = 5.0 if k == "a" else 2.0
+        csi = 50.0 * factor * (u / z + other / 280.0)
+        return {"status": "matched", "csi": csi, "z": z, "factor": factor,
+                "basis": f"ADR 6.4.11.2({k}) CSI = 50×{factor:g}×(U-235/Z + 其他裂变核素/280)"}
+    if k == "c":
+        csi = 50.0 * 2.0 * (u / 450.0 + other / 280.0)
+        return {"status": "matched", "csi": csi, "z": 450.0, "factor": 2.0,
+                "basis": "ADR 6.4.11.2(c) CSI = 50×2×(U-235/450 + 其他裂变核素/280)"}
+    return {"status": "not_determinable", "basis": "未知 6.4.11.2 例外种类 a/b/c"}
+
+
+def moderator_condition_assessment(moderator_mass_g: Optional[float], fissile_mass_g: Optional[float],
+                                   concentration_g_per_1000g: Optional[float] = None,
+                                   beryllium_in_copper_alloy_pct: Optional[float] = None) -> Dict[str, Any]:
+    """ADR 6.4.11.2(d) 的慢化剂/铍/石墨/氘质量限制。"""
+    if concentration_g_per_1000g is not None and float(concentration_g_per_1000g) <= 1.0:
+        return {"status": "satisfied", "basis": "(d) 慢化剂总浓度不超过 1 g/1000 g"}
+    if moderator_mass_g is None or fissile_mass_g is None:
+        return {"status": "not_determinable", "basis": "缺少慢化剂或裂变核素总质量"}
+    m = float(moderator_mass_g)
+    if beryllium_in_copper_alloy_pct is not None and float(beryllium_in_copper_alloy_pct) <= 4.0:
+        pass  # 铜合金中的铍可不计入；调用者应传入已扣除铜合金铍后的质量
+    if m <= float(fissile_mass_g):
+        return {"status": "satisfied", "basis": "(d) 慢化剂总质量不大于裂变核素质量"}
+    return {"status": "failed", "basis": "(d) 慢化剂总质量大于裂变核素质量"}
+
+
+def assess_6_4_11_2_exception(kind: str, csi: float, smallest_dimension_cm: Optional[float] = None,
+                              retained_contents: Optional[bool] = None,
+                              preserves_dimension_cm: Optional[float] = None,
+                              prevents_10cm_cube: Optional[bool] = None,
+                              total_fissile_g: Optional[float] = None,
+                              moderator: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """检查 ADR 6.4.11.2 (a)/(b)/(c) 的尺寸、试验后完整性、CSI 与(d)条件。"""
+    k = str(kind or "").strip().lower()
+    if k not in ("a", "b", "c"):
+        return {"status": "not_determinable", "basis": "未知 6.4.11.2 例外种类"}
+    checks = []
+    checks.append(("smallest_dimension_cm", smallest_dimension_cm,
+                   (smallest_dimension_cm is not None and float(smallest_dimension_cm) >= (30.0 if k == "b" else 10.0))))
+    if k in ("b", "c"):
+        checks.append(("retained_contents", retained_contents, retained_contents is True))
+        checks.append(("preserves_dimension_cm", preserves_dimension_cm,
+                       preserves_dimension_cm is not None and float(preserves_dimension_cm) >= (30.0 if k == "b" else 10.0)))
+        checks.append(("prevents_10cm_cube", prevents_10cm_cube, prevents_10cm_cube is True))
+    if k in ("a", "b"):
+        checks.append(("csi_le_10", csi, csi is not None and float(csi) <= 10.0))
+    if k == "c":
+        checks.append(("total_fissile_le_15g", total_fissile_g,
+                       total_fissile_g is not None and float(total_fissile_g) <= 15.0))
+    if moderator is not None:
+        checks.append(("moderator_d", moderator, moderator.get("status") == "satisfied"))
+    if any(c[2] is False for c in checks):
+        return {"status": "failed", "checks": [{"name": n, "value": v, "passed": p} for n, v, p in checks],
+                "basis": "6.4.11.2 例外条件未全部满足"}
+    if any(c[1] is None or c[2] is None for c in checks):
+        return {"status": "not_determinable", "checks": [{"name": n, "value": v, "passed": p} for n, v, p in checks],
+                "basis": "6.4.11.2 例外条件不完整"}
+    return {"status": "excepted", "checks": [{"name": n, "value": v, "passed": p} for n, v, p in checks],
+            "basis": f"符合 ADR 6.4.11.2({k}) 例外；仍需满足 6.4.11.1 的其他要求"}
+
+
+def plutonium_exception_assessment(plutonium_mass_g: Optional[float],
+                                   fissile_pu_fraction_pct: Optional[float] = None,
+                                   uranium_mass_g: Optional[float] = None) -> Dict[str, Any]:
+    """ADR 6.4.11.3：<=1000 g Pu、易裂变 Pu <=20%、U <=1% Pu 质量。"""
+    if plutonium_mass_g is None or fissile_pu_fraction_pct is None:
+        return {"status": "not_determinable", "basis": "缺少钚质量或易裂变钚质量分数"}
+    pu = float(plutonium_mass_g)
+    if pu > 1000.0:
+        return {"status": "not_excepted", "basis": "钚质量 >1000 g"}
+    if float(fissile_pu_fraction_pct) > 20.0:
+        return {"status": "not_excepted", "basis": "易裂变钚质量分数 >20%"}
+    u = 0.0 if uranium_mass_g is None else float(uranium_mass_g)
+    if u > 0.01 * pu:
+        return {"status": "not_excepted", "basis": "铀质量 >1% 的钚质量"}
+    csi = 50.0 * 2.0 * pu / 1000.0
+    return {"status": "excepted", "csi": csi, "basis": "ADR 6.4.11.3 钚例外；CSI=50×2×钚质量/1000"}
+
+
+def criticality_analysis_assessment(record: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """接受合格临界安全分析证据并计算 CSI；不执行中子输运求解。"""
+    rec = record if isinstance(record, dict) else {}
+    required = ["method", "code_name", "code_version", "isotopic_composition", "geometry",
+                "moderation", "reflection", "report_id", "qualified_by", "approved_method",
+                "n_normal", "n_accident"]
+    missing = [k for k in required if rec.get(k) in (None, "", [], {})]
+    if missing:
+        return {"status": "not_determinable", "missing": missing,
+                "basis": "缺少合格临界安全分析证据"}
+    if rec.get("approved_method") is not True:
+        return {"status": "not_accepted", "missing": [], "basis": "所用方法未标明为批准/认可方法"}
+    csi = criticality_safety_index(rec.get("n_normal"), rec.get("n_accident"))
+    if csi.get("status") != "matched":
+        return {"status": "not_accepted", "missing": [], "basis": csi.get("basis")}
+    return {"status": "accepted", "csi": csi["csi"], "n": csi.get("n"),
+            "report_id": rec.get("report_id"), "basis": csi.get("basis")}
+
+
 def fissile_exception_assessment(
     u235_enrichment_pct: Optional[float] = None,
     pu_u233_pct_of_u235: Optional[float] = None,

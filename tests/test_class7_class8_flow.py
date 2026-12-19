@@ -170,3 +170,34 @@ def test_type_b_design_certificate_wiring():
     assert assess_package("Type B(U)", certificate=cert)["status"] == "authorized"
     bad = dict(cert); bad["expiry_date"] = "2020-01-01"
     assert assess_type_b_or_c("B(U)", certificate=bad, shipment_date="2026-01-01")["status"] == "certificate_expired"
+
+
+def test_adr_6_4_11_2_exception_formulas_and_evidence():
+    from src.adr_radioactive import (
+        z_for_enrichment, fissile_exception_csi, moderator_condition_assessment,
+        assess_6_4_11_2_exception, plutonium_exception_assessment, criticality_analysis_assessment,
+    )
+    assert z_for_enrichment(1.5) == 2200 and z_for_enrichment(5) == 850
+    assert z_for_enrichment(10) == 660 and z_for_enrichment(100) == 450
+    a = fissile_exception_csi("a", 10, 0, 10)
+    assert abs(a["csi"] - 50 * 5 * 10 / 660) < 1e-12
+    b = fissile_exception_csi("b", 10, 0, 10)
+    assert abs(b["csi"] - 50 * 2 * 10 / 660) < 1e-12
+    c = fissile_exception_csi("c", 10, 0)
+    assert abs(c["csi"] - 50 * 2 * 10 / 450) < 1e-12
+    assert moderator_condition_assessment(5, 10)["status"] == "satisfied"
+    assert moderator_condition_assessment(15, 10)["status"] == "failed"
+    ex = assess_6_4_11_2_exception("a", a["csi"], 10, moderator={"status": "satisfied"})
+    assert ex["status"] == "excepted"
+    assert assess_6_4_11_2_exception("a", 11, 10, moderator={"status": "satisfied"})["status"] == "failed"
+    assert plutonium_exception_assessment(100, 15)["status"] == "excepted"
+    assert plutonium_exception_assessment(1001, 15)["status"] == "not_excepted"
+    rec = {"method": "approved transport criticality method", "code_name": "X", "code_version": "1",
+           "isotopic_composition": {"U-235": 1.0}, "geometry": {"outer": "cylinder"},
+           "moderation": {"water": "flooded"}, "reflection": {"water_cm": 20},
+           "report_id": "R1", "qualified_by": "Q", "approved_method": True, "n_normal": 10, "n_accident": 5}
+    assert criticality_analysis_assessment(rec)["status"] == "accepted"
+    assert criticality_analysis_assessment({})["status"] == "not_determinable"
+    assert criticality_analysis_assessment(dict(rec, approved_method=False))["status"] == "not_accepted"
+    from src.class7_authorization import assess_fissile_package
+    assert assess_fissile_package(criticality_analysis=rec, smallest_dimension_cm=10, seal_present=True)["status"] == "within_limit"

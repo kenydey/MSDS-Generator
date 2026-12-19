@@ -674,3 +674,19 @@
     - 每条 item 增加 `condition_result`、`condition_source`、`evaluation`；
     - 顶层增加 `applicable`、`not_applicable`、`unresolved_conditions`、`coverage`。
   - 仍不能仅凭自然语言把全部 158 条条件性 special provisions 自动转成语义规则；没有足够上下文时逐条返回 not_determinable，不用猜测补全。
+
+
+## Class 7 6.4.11.2 例外公式（ADR 2025 Volume II）
+
+- 数据来源：ADR 2025 Volume II（`adr-2025-vol-ii.pdf`，6.4.11.2/Table 6.4.11.2；官方 PDF：https://www.euraca.eu/media/frmeo2lm/adr-2025-vol-ii.pdf）。
+- 新增 `z_for_enrichment()`：Z = 2200 / 850 / 660 / 580 / 450，按最高富集度选值。
+- `fissile_exception_csi(kind, ...)`：
+  - (a) `CSI = 50×5×(U-235/Z + 其他裂变核素/280)`
+  - (b) `CSI = 50×2×(U-235/Z + 其他裂变核素/280)`
+  - (c) `CSI = 50×2×(U-235/450 + 其他裂变核素/280)`
+- `assess_6_4_11_2_exception()`：检查最小尺寸、试验后保持内容物/尺寸/防止 10 cm 立方体进入、CSI<=10（a/b）、总裂变核素<=15 g（c）及 (d) 慢化剂条件。
+- `moderator_condition_assessment()`：Be/含氘氢化材料/石墨/其他同素异形碳的总质量限制，1 g/1000 g 豁免。
+- `plutonium_exception_assessment()`：6.4.11.3 ≤1000 g Pu、易裂变 Pu<=20%、U<=1% Pu 质量；CSI=50×2×Pu/1000。
+- `criticality_analysis_assessment()`：接收合格临界安全分析证据（方法/代码版本/同位素组成/几何/慢化/反射/报告/合格人员/N_normal/N_accident），只接受标明 approved_method=True 的分析并计算 CSI；不做中子输运求解。
+- `assess_fissile_package(..., criticality_analysis=...)` 已接入该证据检查。
+- 仍未自动完成：真实中子输运/临界安全物理求解本身。
