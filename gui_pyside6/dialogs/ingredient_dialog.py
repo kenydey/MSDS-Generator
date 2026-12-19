@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QGridLayout,
     QTextEdit,
+    QSplitter,
 )
 from PySide6.QtCore import Qt, QThread, QTimer, Signal
 
@@ -210,7 +211,35 @@ class IngredientDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
 
-        # 公司配置（在版本信息之上）
+        # 主工作区分成左右两栏：左栏是配方/成分/生产工艺等；
+        # 右列再用垂直分隔器分为“理化性质”和“混合物试验数据”两个独立滚动区。
+        body = QSplitter(Qt.Horizontal)
+        self._body_splitter = body
+        left_scroll = QScrollArea()
+        left_scroll.setWidgetResizable(True)
+        left_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        left_scroll.setStyleSheet("QScrollArea { border: none; background: white; }")
+        left_content = QWidget()
+        left_layout = QVBoxLayout(left_content)
+        left_layout.setContentsMargins(0, 0, 8, 0)
+        left_layout.setSpacing(12)
+        left_scroll.setWidget(left_content)
+        body.addWidget(left_scroll)
+
+        right_panel = QWidget()
+        right_layout = QVBoxLayout(right_panel)
+        right_layout.setContentsMargins(0, 0, 0, 0)
+        right_layout.setSpacing(0)
+        self._right_splitter = QSplitter(Qt.Vertical)
+        self._right_splitter.setChildrenCollapsible(False)
+        right_layout.addWidget(self._right_splitter)
+        body.addWidget(right_panel)
+        body.setStretchFactor(0, 3)
+        body.setStretchFactor(1, 2)
+        body.setSizes([650, 450])
+        layout.addWidget(body, 1)
+
+        # 公司配置
         company_group = QGroupBox("公司配置")
         company_layout = QHBoxLayout(company_group)
         company_layout.addWidget(QLabel("公司名称："))
@@ -232,7 +261,7 @@ class IngredientDialog(QDialog):
         load_company_btn.setCursor(Qt.PointingHandCursor)
         load_company_btn.clicked.connect(self._on_load_company_info)
         company_layout.addWidget(load_company_btn)
-        layout.addWidget(company_group)
+        left_layout.addWidget(company_group)
 
         # 产品标识（公司 → 类别 → 自动匹配前缀/中英文名 → 自动型号）
         product_id_group = QGroupBox("产品标识")
@@ -303,7 +332,7 @@ class IngredientDialog(QDialog):
         self._id_error_label.setStyleSheet("color: #dc2626; font-size: 8pt;")
         self._id_error_label.setWordWrap(True)
         pid_layout.addWidget(self._id_error_label)
-        layout.addWidget(product_id_group)
+        left_layout.addWidget(product_id_group)
 
         # 版本信息
         version_group = QGroupBox("版本信息")
@@ -329,7 +358,7 @@ class IngredientDialog(QDialog):
         export_ingredient_btn.setCursor(Qt.PointingHandCursor)
         export_ingredient_btn.clicked.connect(self._on_export_ingredient_table)
         version_layout.addWidget(export_ingredient_btn)
-        layout.addWidget(version_group)
+        left_layout.addWidget(version_group)
 
         # 添加成分
         add_group = QGroupBox("添加成分")
@@ -364,7 +393,7 @@ class IngredientDialog(QDialog):
         auto_fill_btn.clicked.connect(self._on_auto_fill_info)
         row2.addWidget(auto_fill_btn)
         add_layout.addLayout(row2)
-        layout.addWidget(add_group)
+        left_layout.addWidget(add_group)
 
         # 成分列表
         list_group = QGroupBox("成分列表")
@@ -375,19 +404,23 @@ class IngredientDialog(QDialog):
         self._table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self._table.setMaximumHeight(280)
         list_layout.addWidget(self._table)
-        layout.addWidget(list_group)
+        left_layout.addWidget(list_group)
 
-        # 理化性质（第九部分）
+        # 理化性质（第九部分）——右列上半部分
+        right_top = QWidget()
+        right_top_layout = QVBoxLayout(right_top)
+        right_top_layout.setContentsMargins(0, 0, 0, 0)
+        right_top_layout.setSpacing(0)
         phys_group = QGroupBox("理化性质（第九部分）")
         phys_main = QVBoxLayout(phys_group)
         phys_scroll = QScrollArea()
         phys_scroll.setWidgetResizable(True)
-        phys_scroll.setMaximumHeight(260)
-        phys_scroll.setStyleSheet("QScrollArea { border: none; }")
+        phys_scroll.setMinimumHeight(150)
+        phys_scroll.setStyleSheet("QScrollArea { border: none; background: white; }")
         phys_content = QWidget()
         self._phys_grid = QGridLayout(phys_content)
         phys_scroll.setWidget(phys_content)
-        phys_main.addWidget(phys_scroll)
+        phys_main.addWidget(phys_scroll, 1)
         cached_props = getattr(self._main, "_last_physical_props", []) or []
         if cached_props:
             for label_text, value_text in cached_props:
@@ -401,7 +434,8 @@ class IngredientDialog(QDialog):
         add_prop_btn.setCursor(Qt.PointingHandCursor)
         add_prop_btn.clicked.connect(self._on_add_physical_prop_field)
         phys_main.addWidget(add_prop_btn)
-        layout.addWidget(phys_group)
+        right_top_layout.addWidget(phys_group, 1)
+        self._right_splitter.addWidget(right_top)
 
         # 生产工艺
         process_group = QGroupBox("生产工艺")
@@ -413,9 +447,25 @@ class IngredientDialog(QDialog):
         if cached_process:
             self._process_edit.setPlainText(cached_process)
         process_layout.addWidget(self._process_edit)
-        layout.addWidget(process_group)
+        left_layout.addWidget(process_group)
 
-        # 按钮
+        # 右列下半部分：混合物试验数据（可独立滚动）
+        try:
+            from .physical_test_dialog import PhysicalTestDialog
+            mixture_widget = PhysicalTestDialog(
+                (getattr(self._main, "_form_data", {}) or {}).get("physical_test_data") or {},
+                getattr(self._main, "_product_name", "") or "",
+                self,
+                embedded=True,
+            )
+            self._physical_test_widget = mixture_widget
+        except Exception:
+            self._physical_test_widget = None
+            mixture_widget = QLabel("混合物试验数据组件加载失败")
+        self._right_splitter.addWidget(mixture_widget)
+        self._right_splitter.setSizes([330, 430])
+
+        # 底部动作按钮（不随左右列滚动）
         btn_layout = QHBoxLayout()
         self._import_btn = QPushButton("一键导入")
         self._import_btn.setStyleSheet("background: #10b981; color: white; border: none; padding: 10px 24px;")
@@ -815,6 +865,9 @@ class IngredientDialog(QDialog):
         process_text = ""
         if hasattr(self, "_process_edit"):
             process_text = (self._process_edit.toPlainText() or "").strip()
+        physical_test_data = self._collect_physical_test_data(show_warning=True)
+        if physical_test_data is None:
+            return
         try:
             from src.formula_database import FormulaDatabase
 
@@ -831,6 +884,7 @@ class IngredientDialog(QDialog):
                 "成分列表": ingredients,
                 "理化性质": physical_props,
                 "生产工艺": process_text,
+                "混合物试验数据": physical_test_data,
             }
             if parsed is None and myh_code:
                 try:
@@ -854,6 +908,7 @@ class IngredientDialog(QDialog):
                 self._main._last_physical_props = self._collect_physical_props()
             if hasattr(self._main, "_last_production_process"):
                 self._main._last_production_process = process_text
+            self._store_physical_test_data_in_main(physical_test_data)
             QMessageBox.information(self, "完成", f"已保存到配方管理数据库。（产品ID：{product_id}）")
         except Exception as e:
             QMessageBox.critical(self, "错误", str(e))
@@ -1082,6 +1137,12 @@ class IngredientDialog(QDialog):
             process_text = str(record.get("生产工艺") or "").strip()
             self._process_edit.setPlainText(process_text)
             self._main._last_production_process = process_text
+        mixture_data = record.get("混合物试验数据")
+        if isinstance(mixture_data, dict):
+            if self._main is not None and hasattr(self._main, "_form_data"):
+                self._main._form_data["physical_test_data"] = dict(mixture_data)
+            if getattr(self, "_physical_test_widget", None) is not None:
+                self._physical_test_widget.set_data(mixture_data)
 
     def _add_physical_prop_row(self, label_text: str = "字段名称", value_text: str = "") -> None:
         """添加一条理化性质字段（标签 + 输入框 + 删除），并放入网格下一空位。"""
@@ -1108,7 +1169,7 @@ class IngredientDialog(QDialog):
         del_btn.clicked.connect(lambda: self._remove_physical_prop_row(row_widget))
         row_layout.addWidget(del_btn)
         self._physical_props_fields.append({"label": lbl, "value": value_edit, "row_widget": row_widget})
-        self._phys_grid.addWidget(row_widget, idx // 3, idx % 3)
+        self._phys_grid.addWidget(row_widget, idx, 0)
 
     def _remove_physical_prop_row(self, row_widget: QWidget) -> None:
         """移除一条理化性质字段并重新排布网格。"""
@@ -1126,7 +1187,7 @@ class IngredientDialog(QDialog):
         for i, entry in enumerate(self._physical_props_fields):
             w = entry.get("row_widget")
             if w:
-                self._phys_grid.addWidget(w, i // 3, i % 3)
+                self._phys_grid.addWidget(w, i, 0)
 
     def _on_add_physical_prop_field(self) -> None:
         """添加字段按钮：新增一条默认标签为「字段名称」的理化性质行。"""
@@ -1280,6 +1341,23 @@ class IngredientDialog(QDialog):
             self._ingredient_manager.clear()
             self._refresh_table()
 
+    def _collect_physical_test_data(self, show_warning: bool = False):
+        """收集右下方混合物试验数据；校验失败返回 None。"""
+        widget = getattr(self, "_physical_test_widget", None)
+        if widget is None or not hasattr(widget, "collect_validated_data"):
+            return {}
+        try:
+            data, err = widget.collect_validated_data()
+        except Exception as exc:
+            if show_warning:
+                QMessageBox.warning(self, "混合物试验数据", str(exc))
+            return None
+        if err:
+            if show_warning:
+                QMessageBox.warning(self, "混合物试验数据", err)
+            return None
+        return data or {}
+
     def _collect_physical_props(self) -> List[Tuple[str, str]]:
         """收集当前理化性质字段，返回 (label, value) 列表。"""
         physical_props: List[Tuple[str, str]] = []
@@ -1294,6 +1372,23 @@ class IngredientDialog(QDialog):
             value = (value_w.text() or "").strip()
             physical_props.append((label_text, value))
         return physical_props
+
+    def _store_physical_test_data_in_main(self, data: Optional[Dict[str, Any]] = None) -> None:
+        main = getattr(self, "_main", None)
+        if main is None or not hasattr(main, "_form_data"):
+            return
+        if data is None:
+            data = self._collect_physical_test_data(show_warning=False)
+        if data is None:
+            return
+        old = (main._form_data or {}).get("physical_test_data") or {}
+        if old != data:
+            main._form_data["physical_test_data"] = dict(data)
+            for attr in ("_last_assessment", "_assessment_review_ack"):
+                if hasattr(main, attr):
+                    setattr(main, attr, None)
+            main._form_data["assessment_snapshot"] = {}
+            main._form_data["review_approval"] = {}
 
     def _save_dialog_state_to_main(self) -> None:
         """将当前弹窗中的关键信息缓存回主窗口，供下次打开时恢复。"""
@@ -1316,6 +1411,7 @@ class IngredientDialog(QDialog):
         if hasattr(self, "_process_edit") and hasattr(main, "_last_production_process"):
             process_text = (self._process_edit.toPlainText() or "").strip()
             main._last_production_process = process_text
+        self._store_physical_test_data_in_main()
 
     def _hand_off_running_workers(self) -> None:
         """关闭弹窗时，把仍在运行的后台线程交由主窗口持有，避免被回收导致闪退。"""

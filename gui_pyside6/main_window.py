@@ -155,7 +155,6 @@ class MSDSMainWindow(QMainWindow):
         tools_menu.addAction("备份还原", self._show_backup_restore)
         tools_menu.addAction("依赖管理", self._show_dependency_manager)
         tools_menu.addAction("文件模板管理", self._show_file_template_management)
-        tools_menu.addAction("混合物试验数据", self._show_physical_test_data)
         tools_menu.addAction("SDS一致性检查", self._show_consistency_check)
         tools_menu.addAction("数据质量检查", self._show_data_quality)
         tools_menu.addAction("更新 OSHA/NIOSH OEL 数据…", self._update_osha_oel)
@@ -285,7 +284,6 @@ class MSDSMainWindow(QMainWindow):
             ("保存至数据库", self._save_to_msds_database),
             ("导出Word", self._export_word),
             ("导出PDF", self._export_pdf),
-            ("混合物试验数据", self._show_physical_test_data),
             ("GHS标签设计器", self._show_label_designer),
             ("TDS生成器", self._show_tds_generator),
             ("配置管理", self._show_config),

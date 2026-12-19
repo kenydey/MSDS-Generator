@@ -1,0 +1,87 @@
+# -*- coding: utf-8 -*-
+"""成分/配方管理弹窗：左右分栏与内嵌混合物试验数据。"""
+
+import pytest
+
+
+@pytest.fixture(scope="module")
+def qapp():
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance()
+    if app is None:
+        app = QApplication([])
+    return app
+
+
+class _FakeManager:
+    def get_all(self):
+        return []
+
+    def add_ingredient(self, *args, **kwargs):
+        return None
+
+    def remove_ingredient(self, *args, **kwargs):
+        return None
+
+    def clear(self):
+        return None
+
+
+class _FakeMain:
+    _ingredient_manager = _FakeManager()
+    _product_name = "测试产品"
+    _version = "1.0"
+    _revision_date = "2026-01-01"
+    _last_physical_props = []
+    _last_production_process = ""
+
+    def __init__(self):
+        self._form_data = {"physical_test_data": {"flash_point_c": "10", "source": "混合物试验报告"}}
+        self._last_assessment = object()
+        self._assessment_review_ack = object()
+
+
+def test_recipe_dialog_has_left_and_two_right_scrollable_sections(qapp):
+    from PySide6.QtWidgets import QSplitter, QScrollArea
+    from gui_pyside6.dialogs.ingredient_dialog import IngredientDialog
+    main = _FakeMain()
+    dlg = IngredientDialog(main)
+    assert isinstance(dlg._body_splitter, QSplitter)
+    assert isinstance(dlg._right_splitter, QSplitter)
+    assert dlg._right_splitter.count() == 2
+    right_top = dlg._right_splitter.widget(0)
+    right_bottom = dlg._right_splitter.widget(1)
+    assert isinstance(right_top, object) and right_top.isAncestorOf(dlg._physical_props_fields[0]["label"])
+    assert right_bottom is dlg._physical_test_widget
+    assert not dlg._body_splitter.widget(0).widget().isAncestorOf(dlg._physical_props_fields[0]["label"])
+    assert isinstance(right_bottom, QScrollArea) or right_bottom.findChild(QScrollArea)
+    assert dlg._physical_test_widget.get_data().get("flash_point_c") == "10"
+    dlg.close()
+
+
+def test_recipe_dialog_persists_embedded_mixture_data_and_invalidates_review(qapp):
+    from gui_pyside6.dialogs.ingredient_dialog import IngredientDialog
+    main = _FakeMain()
+    dlg = IngredientDialog(main)
+    dlg._physical_test_widget._widgets["flash_point_c"].setText("25")
+    data = dlg._collect_physical_test_data(show_warning=False)
+    assert data and data["flash_point_c"] == "25"
+    dlg._store_physical_test_data_in_main(data)
+    assert main._form_data["physical_test_data"]["flash_point_c"] == "25"
+    assert main._last_assessment is None and main._assessment_review_ack is None
+    dlg._physical_test_widget._widgets["flash_point_c"].setText("not-a-number")
+    assert dlg._collect_physical_test_data(show_warning=False) is None
+    dlg.close()
+
+
+def test_formula_database_round_trips_mixture_test_data(tmp_path):
+    from src.formula_database import FormulaDatabase
+    db = FormulaDatabase(tmp_path)
+    db.add_record({
+        "公司名称": "测试公司", "产品名称": "测试产品", "版本号": "1.0",
+        "成分列表": [], "理化性质": [], "生产工艺": "测试",
+        "混合物试验数据": {"flash_point_c": "25", "source": "试验报告"},
+    })
+    rows = db.get_by_company_product("测试公司", "测试产品")
+    assert rows and rows[0]["混合物试验数据"]["flash_point_c"] == "25"
+    assert rows[0]["混合物试验数据"]["source"] == "试验报告"

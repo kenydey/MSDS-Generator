@@ -36,10 +36,16 @@ class PhysicalTestDialog(QDialog):
         data: Optional[Dict[str, Any]] = None,
         product_name: str = "",
         parent: Optional[QWidget] = None,
+        embedded: bool = False,
     ):
         super().__init__(parent)
-        self.setWindowTitle("混合物试验数据（物理/毒理/生态）")
-        self.resize(760, 760)
+        self._embedded = bool(embedded)
+        if self._embedded:
+            self.setWindowFlags(Qt.Widget)
+            self.setModal(False)
+        else:
+            self.setWindowTitle("混合物试验数据（物理/毒理/生态）")
+            self.resize(760, 760)
         self._data = dict(data or {})
         self._widgets: Dict[str, QWidget] = {}
         self._build_ui()
@@ -202,20 +208,23 @@ class PhysicalTestDialog(QDialog):
         scroll.setWidget(content)
         main.addWidget(scroll, 1)
 
-        buttons = QHBoxLayout()
-        clear_btn = QPushButton("清空本页")
-        clear_btn.clicked.connect(self._clear)
-        buttons.addWidget(clear_btn)
-        buttons.addStretch()
-        box = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
-        )
-        box.button(QDialogButtonBox.StandardButton.Save).setText("保存到当前产品")
-        box.button(QDialogButtonBox.StandardButton.Cancel).setText("取消")
-        box.accepted.connect(self._on_save)
-        box.rejected.connect(self.reject)
-        buttons.addWidget(box)
-        main.addLayout(buttons)
+        if not self._embedded:
+            self._buttons_container = QWidget()
+            buttons = QHBoxLayout(self._buttons_container)
+            buttons.setContentsMargins(0, 0, 0, 0)
+            clear_btn = QPushButton("清空本页")
+            clear_btn.clicked.connect(self._clear)
+            buttons.addWidget(clear_btn)
+            buttons.addStretch()
+            box = QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
+            )
+            box.button(QDialogButtonBox.StandardButton.Save).setText("保存到当前产品")
+            box.button(QDialogButtonBox.StandardButton.Cancel).setText("取消")
+            box.accepted.connect(self._on_save)
+            box.rejected.connect(self.reject)
+            buttons.addWidget(box)
+            main.addWidget(self._buttons_container)
 
     # ------------------------------------------------------------------
     # load / save
@@ -288,6 +297,18 @@ class PhysicalTestDialog(QDialog):
             except ValueError:
                 pass
         return None
+
+    def collect_validated_data(self) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+        data = self._collect()
+        err = self._validate(data)
+        if err:
+            return None, err
+        self._data = data
+        return data, None
+
+    def set_data(self, data: Optional[Dict[str, Any]]) -> None:
+        self._data = dict(data or {})
+        self._load_data()
 
     def _on_save(self) -> None:
         data = self._collect()

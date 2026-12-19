@@ -30,6 +30,7 @@ def _default_record() -> Dict[str, Any]:
         "成分列表": [],
         "理化性质": [],
         "生产工艺": "",
+        "混合物试验数据": {},
     }
 
 
@@ -75,6 +76,8 @@ def _normalize_record(rec: Dict[str, Any]) -> Dict[str, Any]:
     else:
         out["理化性质"] = []
     out["生产工艺"] = str(rec.get("生产工艺") or "").strip()
+    mix = rec.get("混合物试验数据")
+    out["混合物试验数据"] = dict(mix) if isinstance(mix, dict) else {}
     return out
 
 
