@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-19T18:40:25",
+  "generated_at": "2026-12-19T18:50:35",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",

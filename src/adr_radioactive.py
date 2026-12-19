@@ -250,9 +250,96 @@ def assess_package(package_type: str, **kwargs: Any) -> Dict[str, Any]:
         return uf6_package_assignment(kwargs.get("fissile", False),
                                       kwargs.get("fissile_excepted", False),
                                       kwargs.get("mass_kg"))
-    if kind in ("LSA", "SCO", "SPECIAL ARRANGEMENT"):
-        return {"status": "not_determinable", "basis": f"{kind} 需按 2.2.7.2.4.2/3 或 2.2.7.2.5 定义、条件和主管机关批准逐项核对"}
+    if kind in ("LSA", "SCO"):
+        group = kwargs.get("group") or kwargs.get("lsa_group") or kwargs.get("sco_group") or ""
+        if group:
+            return un_for_industrial_group(str(group), bool(kwargs.get("fissile", False)),
+                                            bool(kwargs.get("fissile_excepted", True)))
+        return {"status": "not_determinable", "basis": f"{kind} 需要先确定 LSA/SCO 组别"}
+    if kind == "SPECIAL ARRANGEMENT":
+        return {"status": "not_determinable", "basis": "特殊安排需按 1.7.4 和主管机关批准"}
     return {"status": "not_determinable", "basis": f"未知 Class 7 包装类型：{package_type}"}
+
+
+def classify_lsa(specific_activity_bq_g: Optional[float] = None,
+                 a2_tbq: Optional[float] = None,
+                 state: str = "solid",
+                 lsa_i_ore_or_natural: bool = False,
+                 lsa_i_a2_unlimited: bool = False,
+                 lsa_i_specific_limit_bq_g: Optional[float] = None,
+                 exempt_concentration_bq_g: Optional[float] = None,
+                 tritium_tbq_per_l: Optional[float] = None,
+                 solid_distributed: bool = False,
+                 is_powder: bool = False) -> Dict[str, Any]:
+    """按 2.2.7.2.3.1 的 LSA-I/II/III 阈值分类。"""
+    st = str(state or "solid").strip().lower()
+    if lsa_i_ore_or_natural or lsa_i_a2_unlimited:
+        return {"status": "matched", "group": "LSA-I", "basis": "LSA-I 矿/天然铀钍或 A2 unlimited"}
+    if lsa_i_specific_limit_bq_g is not None:
+        specific_limit = float(lsa_i_specific_limit_bq_g)
+    elif exempt_concentration_bq_g is not None:
+        specific_limit = 30.0 * float(exempt_concentration_bq_g)
+    else:
+        specific_limit = None
+    if specific_limit is not None and specific_activity_bq_g is not None and float(specific_activity_bq_g) <= specific_limit:
+        return {"status": "matched", "group": "LSA-I", "basis": "estimated average specific activity 满足 LSA-I 条件"}
+    if tritium_tbq_per_l is not None and float(tritium_tbq_per_l) <= 0.8:
+        return {"status": "matched", "group": "LSA-II", "basis": "水/氚浓度 <= 0.8 TBq/l"}
+    if a2_tbq is not None and specific_activity_bq_g is not None:
+        a2_bq_g = float(a2_tbq) * 1e12
+        factor = 1e-5 if st == "liquid" else 1e-4
+        if float(specific_activity_bq_g) <= factor * a2_bq_g:
+            return {"status": "matched", "group": "LSA-II", "basis": f"比活度 <= {factor:g} A2/g（{st}）"}
+        if st == "solid" and solid_distributed and not is_powder and float(specific_activity_bq_g) <= 2e-3 * a2_bq_g:
+            return {"status": "matched", "group": "LSA-III", "basis": "固体分布均匀、非粉末且比活度 <= 2e-3 A2/g"}
+    return {"status": "not_determinable", "basis": "缺少比活度/A2 或 LSA 条件不足"}
+
+
+def classify_sco(non_fixed_accessible_bq_cm2: Optional[float],
+                 fixed_accessible_bq_cm2: Optional[float],
+                 total_inaccessible_bq_cm2: Optional[float],
+                 alpha_other: bool = False,
+                 sco3_large_object: bool = False,
+                 sco3_sealed_and_dry: bool = False) -> Dict[str, Any]:
+    """按 2.2.7.2.3.2 的 SCO-I/II/III 表面污染阈值分类。"""
+    if None in (non_fixed_accessible_bq_cm2, fixed_accessible_bq_cm2, total_inaccessible_bq_cm2):
+        return {"status": "not_determinable", "basis": "缺少表面污染测量值"}
+    nf, fx, inh = map(float, (non_fixed_accessible_bq_cm2, fixed_accessible_bq_cm2, total_inaccessible_bq_cm2))
+    if alpha_other:
+        i_limits = (0.4, 4e3, 4e3)
+        ii_limits = (40, 8e4, 8e4)
+        iii_limits = (0.4, 8e4)
+    else:
+        i_limits = (4, 4e4, 4e4)
+        ii_limits = (400, 8e5, 8e5)
+        iii_limits = (4, 8e5)
+    if nf <= i_limits[0] and fx <= i_limits[1] and inh <= i_limits[2]:
+        return {"status": "matched", "group": "SCO-I", "basis": "满足 SCO-I 污染限值"}
+    if nf <= ii_limits[0] and fx <= ii_limits[1] and inh <= ii_limits[2]:
+        return {"status": "matched", "group": "SCO-II", "basis": "满足 SCO-II 污染限值"}
+    if sco3_large_object and sco3_sealed_and_dry and nf <= iii_limits[0] and inh <= iii_limits[1]:
+        return {"status": "matched", "group": "SCO-III", "basis": "大型密封干燥物体满足 SCO-III 限值"}
+    return {"status": "not_determinable", "basis": "超过 SCO-I/II 限值且未满足 SCO-III 条件"}
+
+
+def un_for_industrial_group(group: str, fissile: bool = False, fissile_excepted: bool = True) -> Dict[str, Any]:
+    kind = str(group or "").strip().upper()
+    if kind in ("LSA-I", "LSA I"):
+        if fissile and not fissile_excepted:
+            return {"status": "not_determinable", "un": "", "basis": "LSA-I 无独立 FISSILE 条目，需按 2.2.7.2.3.5 评估"}
+        return {"status": "matched", "un": "2912", "basis": "LSA-I 非易裂变/易裂变例外"}
+    maps = {"LSA-II": ("3321", "3324"), "LSA-III": ("3322", "3325"),
+            "SCO-I": ("2913", "3326"), "SCO-II": ("2913", "3326")}
+    if kind in maps:
+        nonfissile, fission = maps[kind]
+        if fissile and not fissile_excepted:
+            return {"status": "matched", "un": fission, "basis": f"{kind} FISSILE"}
+        return {"status": "matched", "un": nonfissile, "basis": f"{kind} 非易裂变/易裂变例外"}
+    if kind == "SCO-III":
+        if fissile and not fissile_excepted:
+            return {"status": "not_determinable", "un": "", "basis": "SCO-III 无独立 FISSILE 条目"}
+        return {"status": "matched", "un": "2913", "basis": "SCO-III 非易裂变/易裂变例外"}
+    return {"status": "not_determinable", "un": "", "basis": "未知 LSA/SCO 组别"}
 
 
 def fissile_exempt(natural_or_depleted_unirradiated: bool = False,

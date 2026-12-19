@@ -61,3 +61,18 @@ def test_class7_package_helpers_and_dispatch():
     assert assess_package("Type A", limits=limits, activity_tbq=0.3)["status"] == "within_limit"
     assert assess_package("Type A", limits=limits, activity_tbq=0.5)["status"] == "exceeds_limit"
     assert assess_package("LSA")["status"] == "not_determinable"
+
+
+def test_class7_lsa_sco_and_un_mapping():
+    from src.adr_radioactive import classify_lsa, classify_sco, un_for_industrial_group, assess_package
+    assert classify_lsa(lsa_i_ore_or_natural=True)["group"] == "LSA-I"
+    assert classify_lsa(1e5, 2.0, state="solid", exempt_concentration_bq_g=1e4)["group"] == "LSA-I"
+    assert classify_lsa(tritium_tbq_per_l=0.8)["group"] == "LSA-II"
+    assert classify_lsa(1e-5 * 2e12, 2.0, state="liquid")["group"] == "LSA-II"
+    assert classify_lsa(1e-3 * 2e12, 2.0, state="solid", solid_distributed=True)["group"] == "LSA-III"
+    assert classify_sco(3, 3e4, 3e4)["group"] == "SCO-I"
+    assert classify_sco(300, 7e5, 7e5)["group"] == "SCO-II"
+    assert classify_sco(3, 3e6, 7e5, sco3_large_object=True, sco3_sealed_and_dry=True)["group"] == "SCO-III"
+    assert un_for_industrial_group("LSA-II", fissile=True, fissile_excepted=False)["un"] == "3324"
+    assert un_for_industrial_group("SCO-I", fissile=True, fissile_excepted=False)["un"] == "3326"
+    assert assess_package("LSA", group="LSA-I")["un"] == "2912"

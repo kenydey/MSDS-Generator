@@ -605,4 +605,8 @@
 - `type_a_mixture_assessment()`：多核素 Type A 的 ΣB_i/A1_i + ΣC_j/A2_j <= 1。
 - `uf6_package_assignment()`：UF6 UN 2977/2978/3507 分配条件和固态/内压/空率要求。
 - `assess_type_b_or_c()`：Type B(U)/B(M)/C 必须提供匹配的主管机关批准证书；无证书返回 not_determinable。
-- `assess_package()`：包装分类总入口；excepted / Type A / UF6 / B(U)/B(M)/C 已接入，LSA、SCO、特殊安排仍明确返回 not_determinable。
+- `assess_package()`：包装分类总入口；excepted / Type A / UF6 / B(U)/B(M)/C 已接入，LSA、SCO 在给定 group 时映射 UN，特殊安排仍明确返回 not_determinable。
+- `classify_lsa()`：LSA-I/II/III 阈值，支持 LSA-I 矿/天然铀、30×豁免浓度、氚 0.8 TBq/l、A2/g 阈值、LSA-III 固体非粉末条件。
+- `classify_sco()`：SCO-I/II/III 表面污染阈值（β/γ与低毒α、其他α分别处理）。
+- `un_for_industrial_group()`：LSA-I/II/III、SCO-I/II/III 的 UN 2912/3321/3322/3324/3325/2913/3326 映射，区分 FISSILE 与 non-fissile/fissile-excepted。
+- 仍未完成：易裂变包件完整例外/CSI（ADR Volume I 未含 CSI 细节，需 Volume II 或后续权威数据）、Type B/C 设计批准细化、特殊安排完整判定。
