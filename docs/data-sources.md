@@ -699,3 +699,13 @@
 - shipment 证书现要求：类型、主管机关、签发/到期日期、法规、声明、操作控制、包装设计引用、实际内容、应急安排、管理体系、签名。
 - `CERT_OPTIONAL_FISSILE` 列出易裂变证书附加字段：CSI、临界安全证明、空隙假设、辐照裕量、环境温度范围；当前作为提示/可选字段，不能替代主管机关批准。
 - 仍未验证：签名/发证机关真伪、外部数据库核验、法律效力。
+
+
+## OEL 第 8 部分备注清理
+
+- OSHA Annotated PELs SQLite 行的 `备注` 现在只保留表号（Z-1/Z-2/Z-3）；`来源URL`、`抓取时间` 继续保留在数据行中作审计，不进入第 8 部分显示。
+- `src/oel_notes.py::format_oel_note()` 统一生成：`标准来源 | 区域 | 标准版本 | 临界效应 | 表号`。
+  例：`NIOSH REL | 美国 | OSHA Annotated PELs | Z-1`。
+- 兼容旧数据：已有 `备注` 中的“抓取 …；https://…”会被清除；重复的来源/区域/版本片段不会再次拼接。
+- `oel_service` 的 OEL 行去重键加入 `标准版本` 和 `备注`（表号），不合并 NIOSH REL、OSHA PEL、Cal/OSHA PEL 等不同来源/不同表的行。
+- 回归测试：`tests/test_oel_note_cleanup.py`。

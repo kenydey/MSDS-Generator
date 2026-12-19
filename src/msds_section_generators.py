@@ -315,14 +315,18 @@ def _format_oel_rows(oel_rows: List[Dict[str, Any]]) -> str:
     for r in oel_rows or []:
         if not isinstance(r, dict):
             continue
-        note_parts = [
-            str(r.get("标准来源") or ""),
-            str(r.get("区域") or ""),
-            str(r.get("标准版本") or ""),
-            str(r.get("临界效应") or ""),
-            str(r.get("备注") or ""),
-        ]
-        note = " | ".join(x for x in note_parts if x)
+        try:
+            from src.oel_notes import format_oel_note
+            note = format_oel_note(r)
+        except Exception:
+            note_parts = [
+                str(r.get("标准来源") or ""),
+                str(r.get("区域") or ""),
+                str(r.get("标准版本") or ""),
+                str(r.get("临界效应") or ""),
+                str(r.get("备注") or ""),
+            ]
+            note = " | ".join(x for x in note_parts if x)
         cols = [
             str(r.get("组分名称") or ""), str(r.get("CAS No.") or ""),
             str(r.get("限值") or ""), str(r.get("类型") or ""), note,

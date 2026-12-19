@@ -107,7 +107,10 @@ def rows_for_component(cas: str = "", name: str = "") -> List[Dict[str, str]]:
             "类型": str(row.get("limit_type") or ""),
             "限值": str(row.get("limit_text") or ""),
             "临界效应": "",
-            "备注": f"{row.get('table_name') or ''} 表；抓取 {fetched}；{row.get('source_url') or ''}",
+            "备注": str(row.get("table_name") or ""),
+            # 抓取时间/URL 保留作数据审计，不进第 8 部分显示备注。
+            "来源URL": str(row.get("source_url") or ""),
+            "抓取时间": fetched,
         })
     return out
 

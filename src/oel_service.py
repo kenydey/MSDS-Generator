@@ -87,7 +87,9 @@ def build_oel_rows(
                 chosen = []
         # 本地公开/用户提供的跨标准补充数据：OSHA/NIOSH/ACGIH/EH40/EU。
         def _row_key(row: Dict[str, Any]) -> tuple:
-            return tuple(str(row.get(k) or "").strip().upper() for k in ("标准来源", "类型", "限值"))
+            # 不合并不同来源/不同 OSHA 表的行；表号放在备注中。
+            return tuple(str(row.get(k) or "").strip().upper()
+                         for k in ("标准来源", "标准版本", "类型", "限值", "备注"))
 
         known_keys = {_row_key(r) for r in chosen if isinstance(r, dict)}
         for module_name in ("oel_crosswalk", "oel_supplied", "acgih_library", "oel_osha_store"):
@@ -161,7 +163,11 @@ def build_oel_rows(
             r["类型"] = str(r.get("类型") or "")
             r["限值"] = str(r.get("限值") or "")
             r["临界效应"] = str(r.get("临界效应") or "")
-            r["备注"] = remark
+            try:
+                from src.oel_notes import clean_oel_remark
+                r["备注"] = clean_oel_remark(remark, r)
+            except Exception:
+                r["备注"] = remark
             rows.append(r)
     return rows
 
