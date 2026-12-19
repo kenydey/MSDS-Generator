@@ -9,19 +9,25 @@ CERT_REQUIRED = {
     "special_arrangement": [
         "certificate_type", "authority", "issue_date", "expiry_date", "regulations",
         "statement", "packaging_description", "authorized_content", "operational_controls",
-        "emergency_arrangements", "management_system", "signature",
+        "compensatory_measures", "emergency_arrangements", "management_system", "signature",
     ],
     "design": [
         "certificate_type", "authority", "issue_date", "expiry_date", "regulations",
-        "statement", "package_identification", "packaging_description",
-        "authorized_content", "containment_system", "signature",
+        "statement", "package_identification", "packaging_description", "drawings",
+        "authorized_content", "containment_system", "operational_controls",
+        "emergency_arrangements", "management_system", "signature",
     ],
     "shipment": [
         "certificate_type", "authority", "issue_date", "expiry_date", "regulations",
         "statement", "operational_controls", "package_design_ref", "actual_content",
-        "management_system", "signature",
+        "emergency_arrangements", "management_system", "signature",
     ],
 }
+
+CERT_OPTIONAL_FISSILE = [
+    "fissile_csi", "fissile_supporting_docs", "criticality_safety_assessment",
+    "void_space_assumptions", "irradiation_allowance", "ambient_temperature_range",
+]
 
 
 def assess_authorization_certificate(certificate: Optional[Dict[str, Any]], kind: str = "special_arrangement",
@@ -31,7 +37,13 @@ def assess_authorization_certificate(certificate: Optional[Dict[str, Any]], kind
     if not isinstance(certificate, dict) or not certificate:
         return {"status": "not_determinable", "missing": [], "basis": "未提供主管机关批准证书内容"}
     required = CERT_REQUIRED.get(kind, CERT_REQUIRED["special_arrangement"])
-    missing = [f for f in required if certificate.get(f) in (None, "", [], {})]
+    if kind == "special_arrangement":
+        modes = certificate.get("approved_modes") or certificate.get("modes")
+        missing = [f for f in required if certificate.get(f) in (None, "", [], {})]
+        if not modes:
+            missing.append("approved_modes")
+    else:
+        missing = [f for f in required if certificate.get(f) in (None, "", [], {})]
     if missing:
         return {"status": "incomplete", "missing": missing, "basis": "批准证书缺少必备字段"}
     if shipment_date and str(shipment_date) > str(certificate.get("expiry_date")):

@@ -143,7 +143,7 @@ def test_class7_certificate_and_fissile_package_assessment():
         "expiry_date": "2027-01-01", "regulations": "ADR 2025",
         "statement": "This certificate does not relieve the consignor from compliance.", "packaging_description": "P",
         "authorized_content": "C", "operational_controls": "O", "emergency_arrangements": "E",
-        "management_system": "M", "signature": "S", "approved_modes": ["road"],
+        "compensatory_measures": "CM", "management_system": "M", "signature": "S", "approved_modes": ["road"],
     }
     assert assess_authorization_certificate(cert, shipment_date="2026-06-01", actual_mode="road")["status"] == "valid"
     assert assess_authorization_certificate(cert, shipment_date="2027-06-01")["status"] == "expired"
@@ -163,8 +163,9 @@ def test_type_b_design_certificate_wiring():
     cert = {
         "certificate_type": "design", "authority": "CA", "issue_date": "2026-01-01",
         "expiry_date": "2027-01-01", "regulations": "ADR 2025", "statement": "x",
-        "package_identification": "PKG-1", "packaging_description": "P",
-        "authorized_content": "C", "containment_system": "CS", "signature": "S",
+        "package_identification": "PKG-1", "packaging_description": "P", "drawings": "D",
+        "authorized_content": "C", "containment_system": "CS", "operational_controls": "O",
+        "emergency_arrangements": "E", "management_system": "M", "signature": "S",
     }
     assert assess_type_b_or_c("B(U)", certificate=cert)["status"] == "authorized"
     assert assess_package("Type B(U)", certificate=cert)["status"] == "authorized"
