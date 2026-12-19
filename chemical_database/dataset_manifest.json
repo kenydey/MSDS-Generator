@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-19T13:15:40",
+  "generated_at": "2026-12-19T14:34:54",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -343,14 +343,26 @@
       "path": "chemical_database/transport_modes",
       "kind": "dir",
       "exists": true,
-      "size": 5334808,
-      "sha256": "c51a5b0bad9045a0ea6e0a9d43bf9591e188fac49c24ff497b4e6e449a0654ae",
+      "size": 9108764,
+      "sha256": "98a74e60fa89b334798f9dc14ba75bd81917be34fd4de2acce3eeb318eb88d3a",
       "files": [
         "chemical_database\\transport_modes\\adr.json",
         "chemical_database\\transport_modes\\air.json",
-        "chemical_database\\transport_modes\\road.json"
+        "chemical_database\\transport_modes\\road.json",
+        "chemical_database\\transport_modes\\sea.json"
       ],
       "rows": 0
+    },
+    "imdg_dgl_2024": {
+      "name": "imdg_dgl_2024",
+      "path": "chemical_database/imdg_dgl_2024.json",
+      "kind": "json",
+      "exists": true,
+      "size": 3774071,
+      "sha256": "025ec641c54b563501b790b3eb1e303a6434c060d03376f38b45e5277072717c",
+      "rows": 2857,
+      "source": "IMDG Code Amendment 42-24 (2024 Edition) Dangerous Goods List",
+      "version": "42-24 (2024 Edition)"
     },
     "gb12268_2025": {
       "name": "gb12268_2025",

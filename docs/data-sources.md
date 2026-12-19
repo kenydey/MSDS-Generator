@@ -100,11 +100,25 @@
 - 处理结果：`chemical_database/un_tdg_2013_zh.json`（2819 行）
 - 仅作历史对照/候选检索，不作为现行版本；当前运输判定仍以 GB 12268-2025 / GB 6944-2025 为准。
 
-### IMDG 修正案与 42-24 修正案
+### IMDG Code 2024 Amendment 42-24 DGL
 
-- 来源：用户提供的 `《国际海运危险货物规则》(IMDG CODE)修正案.pdf` 和 `国际海运危险货物规则.pdf`
-- MinerU 已解析，当前内容主要是修正案条款、有机过氧化物表及 UN 修改列表，不是完整 IMDG 危险货物一览表。
-- 未用其生成完整 `sea.json`，避免把修正案误当作完整海运表。
+- 权威来源：`IMDG_Code-amdt_42_24.pdf`（954 页，IMO Amendment 42-24 英文完整文本）。
+- 中文/德文名称补充：`imdg_dgl_full18_final.json` / `.xlsx`（用户提供，JSON 与 XLSX 逐行一致）。
+- 构建脚本：`scripts/build_imdg_2024.py`
+- 清洗结果：
+  - `chemical_database/imdg_dgl_2024.json`：2857 行，2346 个 UN，英文 DGL 字段以官方 PDF 表格为准；中文/德文名称在匹配后补充。
+  - `chemical_database/transport_modes/sea.json`：运输引擎加载的完整海运表，状态 `complete`。
+- 清洗处理：
+  - 英文名称从 PDF 恢复空格；`UN 3082` 等异常名称已修正；
+  - 中文名称末尾 `!` 清除；
+  - 官方 PDF 中有但 JSON 没有的 13 行为 PDF-only，保留并标注中文缺失；
+  - JSON 中无法匹配官方 PDF 的 4 行进入 `quarantine`（含空行 `1169` 与重复/错位 `1479`、`1481` 行），不进入运行表；
+  - PDF 表格偶有空单元格时仅用 JSON 字段回退，不覆盖 PDF 的非空英文值。
+- 质量结果：
+  - 2857 行英文名称全部非空；
+  - 2822 行有中文名称，35 行为中文缺失（不伪造）；
+  - JSON/XLSX 一致性：true。
+- 数据限制：中文名称仍非官方中文 IMDG 版；缺失中文保持空值或 warnings。`stowage/properties` 已改用官方 PDF 英文表格值，不再使用旧 JSON 的德语字段。
 
 
 ## OSHA Annotated PEL Tables 自动同步脚本

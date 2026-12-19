@@ -675,6 +675,30 @@ def validate_adr_class9_index() -> Dict[str, Any]:
             "aliases": len(names), "issues": issues, "ok": not issues}
 
 
+def validate_imdg_2024() -> Dict[str, Any]:
+    import json
+    path = DB / "imdg_dgl_2024.json"
+    if not path.exists():
+        return {"source": "imdg_dgl_2024.json", "rows": 0, "issues": ["缺少 IMDG 2024 DGL"], "ok": False}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"source": "imdg_dgl_2024.json", "rows": 0, "issues": ["JSON 无法解析"], "ok": False}
+    rows = data.get("rows") or []
+    quality = data.get("quality") or {}
+    issues = []
+    if len(rows) < 2800:
+        issues.append("IMDG 行数不足")
+    if quality.get("rows_with_empty_en"):
+        issues.append("存在空英文名称")
+    if not quality.get("xlsx_consistent", False):
+        issues.append("JSON/XLSX 不一致")
+    return {"source": "imdg_dgl_2024.json", "rows": len(rows),
+            "unique_un": quality.get("unique_un", 0),
+            "quarantine": len(data.get("quarantine") or []),
+            "issues": issues, "ok": not issues}
+
+
 def summary() -> Dict[str, Any]:
     checks = {
         "gb12268": validate_gb12268(),
@@ -711,6 +735,7 @@ def summary() -> Dict[str, Any]:
         "adr_class7_package": validate_adr_class7_package(),
         "adr_class9_table_a": validate_adr_class9_table_a(),
         "adr_class9_index": validate_adr_class9_index(),
+        "imdg_dgl_2024": validate_imdg_2024(),
         "un_manual_class1": validate_un_manual_class1(),
     }
     return {
@@ -759,6 +784,7 @@ def summary_text() -> str:
     lines.append(f"- ADR 2025 Class 7 包装分类：{c.get('adr_class7_package', {}).get('rows', 0)} 段 / {c.get('adr_class7_package', {}).get('tables', 0)} 表")
     lines.append(f"- ADR 2025 Class 9 Table A：{c.get('adr_class9_table_a', {}).get('rows', 0)} 行")
     lines.append(f"- ADR 2025 Class 9 名称索引：{c.get('adr_class9_index', {}).get('rows', 0)} 行 / {c.get('adr_class9_index', {}).get('aliases', 0)} 个名称键")
+    lines.append(f"- IMDG 2024 DGL：{c.get('imdg_dgl_2024', {}).get('rows', 0)} 行 / {c.get('imdg_dgl_2024', {}).get('unique_un', 0)} 个 UN")
     for issue in result["issues"]:
         lines.append(f"- 问题：{issue}")
     return "\n".join(lines)
@@ -766,5 +792,5 @@ def summary_text() -> str:
 
 __all__ = [
     "validate_gb12268", "validate_gb6944", "validate_hp_texts",
-    "validate_oel", "summary", "summary_text",
+    "validate_oel", "validate_imdg_2024", "summary", "summary_text",
 ]

@@ -55,7 +55,7 @@ def test_transport_gap_report_marks_amendment_modes():
     assert report["gb12268"]["unique_un"] > 2000
     assert report["jtt617_3"]["rows"] > 2000
     assert report["modes"]["air"]["status"] == "amendment"
-    assert report["modes"]["sea"]["status"] in ("missing", "amendment")
+    assert report["modes"]["sea"]["status"] == "complete"
 
 
 def test_jtt617_rules_lookup():
@@ -64,3 +64,24 @@ def test_jtt617_rules_lookup():
     assert "易燃液体" in hazard_id_meaning("30")
     assert "隧道" in tunnel_restriction("1(C/E)") or "E" in tunnel_restriction("1(C/E)")
     assert class3_pg(10, 50) == "II"
+
+
+def test_cleaned_imdg_2024_dgl_and_modal_lookup():
+    from src.transport_modal_data import load_mode_table, lookup_mode_record, describe_mode_record
+    table = load_mode_table("sea")
+    assert table["status"] == "complete"
+    assert len(table["rows"]) == 2857
+    assert table["authority"].startswith("International Maritime Organization")
+    assert "42-24" in table["version"]
+    ac = lookup_mode_record("sea", "1090", pg="II")
+    assert ac and ac["name_en"] == "ACETONE"
+    assert ac["ems"] == "F-E, S-D"
+    assert ac["stowage_handling"] == "Category E"
+    assert "积载与操作" in describe_mode_record(ac)
+    env = lookup_mode_record("sea", "3082", pg="III")
+    assert env and env["name_en"] == "ENVIRONMENTALLY HAZARDOUS SUBSTANCE, LIQUID, N.O.S."
+    assert env["name_zh"] == "对环境有害的液态物质，未另作规定的"
+    assert lookup_mode_record("sea", "1169") is None
+    assert all(r.get("class_div") and r.get("name_en") for r in table["rows"])
+    assert not any(str(r.get("name_zh") or "").endswith("!") for r in table["rows"])
+    assert lookup_mode_record("sea", "1993", pg="III")["packing_group"] == "III"

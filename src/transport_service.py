@@ -713,7 +713,8 @@ def build_transport_info(
         "规则完整性": (
             "GB 12268/GB 6944 全量" if mode_key in ("road", "rail")
             else ("GB 12268/GB 6944 全量；ADR 2025 Table A" if mode_key == "adr"
-                  else "GB 12268/GB 6944 全量；IATA/IMDG/JT/T 617 尚未完整收录，需按现行版本核对")
+                  else ("GB 12268/GB 6944 全量；IMDG 2024 Amendment 42-24 DGL" if mode_key == "sea"
+                        else "GB 12268/GB 6944 全量；IATA/JT/T 617 尚未完整收录，需按现行版本核对"))
         ),
         "运输方式": mode_label,
         "运输方式代码": mode_key,
