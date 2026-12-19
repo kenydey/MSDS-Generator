@@ -711,7 +711,7 @@ def build_transport_info(
             "ADR冲突": list(adr_conflicts),
         } if mode_key == "adr" else {}),
         "规则完整性": (
-            "GB 12268/GB 6944 全量" if mode_key in ("road", "rail")
+            "GB 12268/GB 6944 全量；JT/T 617.3-2018 已清洗" if mode_key == "road"
             else ("GB 12268/GB 6944 全量；ADR 2025 Table A" if mode_key == "adr"
                   else ("GB 12268/GB 6944 全量；IMDG 2024 Amendment 42-24 DGL" if mode_key == "sea"
                         else "GB 12268/GB 6944 全量；IATA/JT/T 617 尚未完整收录，需按现行版本核对"))

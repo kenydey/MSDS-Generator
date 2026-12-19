@@ -94,6 +94,38 @@ def class3_pg(flash_point: Optional[float], boiling_point: Optional[float]) -> s
     return ""
 
 
+def class1_compatibility_group(classification_code: str) -> str:
+    """返回 JT/T 617.2 配装组代码（取分类代码末尾字母，如 1.1D -> D）。"""
+    code = str(classification_code or "").strip().upper()
+    m = re.search(r"([A-S])$", code)
+    if not m:
+        return ""
+    group = m.group(1)
+    rows = (_load().get("parts") or {}).get("617.2", {}).get("class_1_compatibility_groups") or []
+    for row in rows:
+        if row and str(row[0]).strip().upper() == group:
+            return group
+    return ""
+
+
+def toxic_pg(oral: Optional[float] = None, dermal: Optional[float] = None,
+             inhalation_dust_mist: Optional[float] = None) -> str:
+    """按 JT/T 617.2 急性毒性阈值给包装类别；取最严重可用途径。"""
+    values = [v for v in (oral, dermal, inhalation_dust_mist) if isinstance(v, (int, float))]
+    if not values:
+        return ""
+    if ((oral is not None and oral <= 5) or (dermal is not None and dermal <= 50)
+            or (inhalation_dust_mist is not None and inhalation_dust_mist <= 0.2)):
+        return "I"
+    if ((oral is not None and oral <= 50) or (dermal is not None and dermal <= 200)
+            or (inhalation_dust_mist is not None and inhalation_dust_mist <= 2)):
+        return "II"
+    if ((oral is not None and oral <= 300) or (dermal is not None and dermal <= 1000)
+            or (inhalation_dust_mist is not None and inhalation_dust_mist <= 4)):
+        return "III"
+    return ""
+
+
 def summary_text() -> str:
     parts = _load().get("parts") or {}
     return "\n".join([
@@ -107,5 +139,5 @@ def summary_text() -> str:
 
 __all__ = [
     "packaging_instruction", "hazard_id_meaning", "tunnel_restriction",
-    "class3_pg", "summary_text",
+    "class3_pg", "class1_compatibility_group", "toxic_pg", "summary_text",
 ]

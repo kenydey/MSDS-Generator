@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-19T15:17:47",
+  "generated_at": "2026-12-19T16:21:50",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -89,8 +89,8 @@
       "path": "chemical_database/jtt617_3_2018.json",
       "kind": "json",
       "exists": true,
-      "size": 2282449,
-      "sha256": "4387182262d863f8e5de0a2eac023e9fb8b4fde149cf77e1768e5680fdd2f6c1",
+      "size": 2534861,
+      "sha256": "2380cc6a3747fd5f48552915f6896b91210928ee442975641b74f977353a92f3",
       "rows": 2901,
       "source": "JT/T 617.3-2018 危险货物道路运输规则 第3部分：品名及运输要求索引（用户提供，MinerU 解析）",
       "version": "2018",
@@ -105,6 +105,16 @@
       "sha256": "c6059241e7093c4b2cbf49079ce7c0757badf3cbe7f45e48d38f6cf5e5beb609",
       "rows": 0,
       "source": "JT/T 617-2018 全部分册（用户提供，MinerU 解析）"
+    },
+    "jtt617_road_crosswalk": {
+      "name": "jtt617_road_crosswalk",
+      "path": "chemical_database/jtt617_road_crosswalk.json",
+      "kind": "json",
+      "exists": true,
+      "size": 1383,
+      "sha256": "7aac64e6ae330ad20d4a8d8456c97ac2c7a05ea1cfcde751e939069d86a93f24",
+      "rows": 0,
+      "source": "JT/T 617.3-2018 cleaned vs GB 12268-2025"
     },
     "jtt617_rules_2018": {
       "name": "jtt617_rules_2018",
@@ -343,8 +353,8 @@
       "path": "chemical_database/transport_modes",
       "kind": "dir",
       "exists": true,
-      "size": 9207111,
-      "sha256": "0ec6205ef46aa2719b2fbd3adca283dd7980527cf800d879261f8afda94afbf6",
+      "size": 9459385,
+      "sha256": "16a9b398c8b86c35bc13f2c353b8940b635f3696d529f450c70ce3e9fa330af6",
       "files": [
         "chemical_database\\transport_modes\\adr.json",
         "chemical_database\\transport_modes\\air.json",

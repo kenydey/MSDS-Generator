@@ -32,6 +32,7 @@ DATASETS: Dict[str, tuple] = {
     "pnec_norman_2026": ("chemical_database/pnec_norman_2026.json", "json"),
     "jtt617_3_2018": ("chemical_database/jtt617_3_2018.json", "json"),
     "jtt617_sections_2018": ("chemical_database/jtt617_sections_2018.json", "json"),
+    "jtt617_road_crosswalk": ("chemical_database/jtt617_road_crosswalk.json", "json"),
     "jtt617_rules_2018": ("chemical_database/jtt617_rules_2018.json", "json"),
     "un_tdg_2013_zh": ("chemical_database/un_tdg_2013_zh.json", "json"),
     "un_dgl_source": ("chemical_database/un_dgl_source.json", "json"),

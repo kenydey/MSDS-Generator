@@ -76,15 +76,23 @@
 - 代码入口：`src/dnel_library.py`、`src/exposure_data.py`。
 - 这是吸入 DNEL 列表，不是 PNEC 完整库。
 
-### JT/T 617.3-2018 道路品名表
+### JT/T 617.3-2018 道路品名表（已清洗）
 
-- 来源：用户提供的 JT/T 617.3-2018 扫描 PDF
-- MinerU 解析：440 页，全部切片
+- 来源：用户提供的 JT/T 617.3-2018 扫描 PDF，MinerU 解析：440 页。
+- 清洗脚本：`scripts/build_jtt617_road.py`
 - 处理结果：
   - `chemical_database/jtt617_3_2018.json`（2901 行，2309 个 UN）
-  - `chemical_database/transport_modes/road.json`（装载为道路模式补充表）
-- 字段：中文/英文名称、类别、分类代码、PG、特殊规定、有限/例外数量、包装、罐体、运输类别、装卸/操作、危险性识别号等。
-- 状态：`partial`（扫描解析结果需与 GB 12268-2025 核对）。
+  - `chemical_database/transport_modes/road.json`（道路模式表，状态 `complete`）
+  - `chemical_database/jtt617_road_crosswalk.json`（与 GB 12268-2025 的覆盖交叉校验）
+- 清洗内容：
+  - `class` 中 OCR 的中文数字 `三` 修正为 `3`；
+  - `pg` 的 `1/2/3` 规范为 `I/II/III`；
+  - `pg` 字段中的“禁运”“不受 JT/T 617…限制”分离为 `road_status` / `road_restriction`，不再当作包装类别；
+  - 名称/字段空白清理；保留 `pg_raw` 便于审计；
+  - 与 GB 12268-2025 按 UN 交叉：重叠 2308 个 UN，JT-only 1 个、GB-only 39 个（版本/体系差异，详见 crosswalk）。
+- 字段：中文/英文名称、类别、分类代码、PG、道路状态、特殊规定、有限/例外数量、包装、罐体、运输类别、装卸/操作、危险性识别号等。
+- 说明：`complete` 表示 JT/T 617.3-2018 表内已全量导入/清洗；与 GB 12268-2025 的版本差异仍应按 crosswalk 和现行法规核对。
+- 规则辅助：`src/jtt617_rules.py` 还提供 `class1_compatibility_group()`（Class 1 配装组）和 `toxic_pg()`（JT/T 617.2 急性毒性包装类别阈值）。
 
 ### IATA DGR 66 版中文增编
 

@@ -89,3 +89,35 @@ def test_cleaned_imdg_2024_dgl_and_modal_lookup():
     assert "LC₅₀" in lookup_mode_record("sea", "3488", pg="I")["name_zh"]
     assert lookup_mode_record("sea", "3536")["name_zh"].startswith("装在货物运输装置中的锂电池")
     assert lookup_mode_record("sea", "1993", pg="III")["packing_group"] == "III"
+
+
+def test_cleaned_jtt617_road_table_and_crosswalk():
+    import json
+    from pathlib import Path
+    from src.transport_modal_data import load_mode_table, lookup_mode_record
+    road = load_mode_table("road")
+    assert road["status"] == "complete"
+    assert len(road["rows"]) == 2901
+    assert all(r.get("class") != "三" for r in road["rows"])
+    assert all(r.get("pg", "") in ("", "I", "II", "III") for r in road["rows"])
+    row = lookup_mode_record("road", "1228", pg="II")
+    assert row and row["class"] == "3" and row["pg"] == "II"
+    prohibited = lookup_mode_record("road", "0020", name="AMMUNITION,TOXIC", pg="")
+    assert prohibited and prohibited["road_status"] == "prohibited" and prohibited["pg"] == ""
+    not_subject = lookup_mode_record("road", "1327", pg="")
+    assert not_subject and not_subject["road_status"] == "not_subject"
+    cross = json.loads(Path("chemical_database/jtt617_road_crosswalk.json").read_text(encoding="utf-8"))
+    assert cross["jt_rows"] == 2901
+    assert cross["overlap_un"] == 2308
+    assert len(cross["jt_only_un"]) == 1
+    assert len(cross["gb_only_un"]) == 39
+
+
+def test_jtt617_classification_helpers():
+    from src.jtt617_rules import class1_compatibility_group, toxic_pg
+    assert class1_compatibility_group("1.1D") == "D"
+    assert class1_compatibility_group("1.4S") == "S"
+    assert toxic_pg(oral=10) == "II"
+    assert toxic_pg(oral=3) == "I"
+    assert toxic_pg(inhalation_dust_mist=3) == "III"
+    assert toxic_pg() == ""

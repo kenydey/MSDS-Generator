@@ -1,6 +1,6 @@
 {
   "schema": "msds-transport-gap-report",
-  "generated_at": "2026-12-19T15:17:46",
+  "generated_at": "2026-12-19T16:21:48",
   "reference": "GB 12268-2025 (current runtime basis)",
   "gb12268": {
     "rows": 2861,
@@ -8,7 +8,7 @@
   },
   "jtt617_3": {
     "name": "JT/T 617.3-2018",
-    "status": "partial",
+    "status": "complete",
     "rows": 2901,
     "unique_un": 2309,
     "missing_vs_gb": 39,
@@ -166,7 +166,7 @@
   "modes": {
     "road": {
       "file_exists": true,
-      "status": "partial",
+      "status": "complete",
       "authority": "JT/T 617.3-2018",
       "version": "2018",
       "rows": 2901,
@@ -206,9 +206,9 @@
     }
   },
   "notes": [
-    "JT/T 617.3-2018 为扫描件 MinerU 解析结果，需与 GB 12268-2025 核对；状态暂为 partial。",
+    "JT/T 617.3-2018 表已清洗（class/PG OCR、禁运/不受限状态规范化）；与 GB 12268-2025 的覆盖差异见 jtt617_road_crosswalk.json。",
     "IATA 66 版中文文件是增编（amendment），不是完整 DGR。",
-    "IMDG 文件是修正案（amendment），不是完整危险货物一览表；sea 未启用完整表。",
+    "IMDG 2024 Amendment 42-24 DGL 已清洗并接入 sea.json（2857 行）。",
     "Class 1/5.2 缺少专项选型时保持 not_determinable。"
   ]
 }

@@ -440,7 +440,7 @@ def test_transport_variants_same_pg_use_name_or_state_and_mode_status():
         preferred_un="1993", mode="road",
     )
     assert road["运输方式"] == "道路"
-    assert road["规则完整性"] == "GB 12268/GB 6944 全量"
+    assert road["规则完整性"] == "GB 12268/GB 6944 全量；JT/T 617.3-2018 已清洗"
     assert road["状态"] == "confirmed"
 
 

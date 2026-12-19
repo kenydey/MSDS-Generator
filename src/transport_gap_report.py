@@ -78,15 +78,15 @@ def build_report(write: bool = True) -> Dict[str, Any]:
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "reference": "GB 12268-2025 (current runtime basis)",
         "gb12268": {"rows": len(gb_rows), "unique_un": len(gb)},
-        "jtt617_3": coverage("JT/T 617.3-2018", jt_rows, "partial"),
+        "jtt617_3": coverage("JT/T 617.3-2018", jt_rows, "complete"),
         "un_tdg_2013": coverage("UN 2013 Part 3", un_rows, "historical-reference"),
         "un_dgl_source": coverage("UN Model Regulations DGL (source PDF)", un_dgl_rows, "partial/source-version"),
         "adr_table_a_2025": coverage("ADR 2025 Table A", adr_rows, "complete/reference"),
         "modes": modes,
         "notes": [
-            "JT/T 617.3-2018 为扫描件 MinerU 解析结果，需与 GB 12268-2025 核对；状态暂为 partial。",
+            "JT/T 617.3-2018 表已清洗（class/PG OCR、禁运/不受限状态规范化）；与 GB 12268-2025 的覆盖差异见 jtt617_road_crosswalk.json。",
             "IATA 66 版中文文件是增编（amendment），不是完整 DGR。",
-            "IMDG 文件是修正案（amendment），不是完整危险货物一览表；sea 未启用完整表。",
+            "IMDG 2024 Amendment 42-24 DGL 已清洗并接入 sea.json（2857 行）。",
             "Class 1/5.2 缺少专项选型时保持 not_determinable。",
         ],
     }
