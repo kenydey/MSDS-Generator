@@ -23,26 +23,55 @@ def _load() -> Dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
+def _decade_factor(value: float, upper: float, base_m: int) -> int:
+    """表内区间之外的 10 倍区间继续推算。"""
+    m = base_m
+    upper_bound = upper
+    lower_bound = upper / 10.0
+    while value <= lower_bound and lower_bound > 0:
+        m *= 10
+        upper_bound = lower_bound
+        lower_bound /= 10.0
+    return m
+
+
 def m_factor_acute(lc50: Optional[float]) -> Optional[int]:
-    if lc50 is None:
+    if lc50 is None or lc50 <= 0:
         return None
+    # 表内上限小于等于 1；大于 1 不需要 M 因子（按 1 处理）。
+    if lc50 > 1.0:
+        return 1
+    base_upper = 1.0
+    base_m = 1
     for row in _load().get("acute") or []:
         if row["min_exclusive"] < lc50 <= row["max_inclusive"]:
             return int(row["m"])
-    if lc50 <= 0:
-        return None
-    return 1
+        # 找到最接近的基准区间用于继续推算。
+        base_upper = float(row["max_inclusive"])
+        base_m = int(row["m"])
+    return _decade_factor(lc50, base_upper, base_m)
 
 
 def m_factor_chronic(noec: Optional[float], rapidly_degradable: bool = False) -> Optional[int]:
-    if noec is None:
+    if noec is None or noec <= 0:
         return None
+    if (rapidly_degradable and noec > 0.01) or (not rapidly_degradable and noec > 0.1):
+        return 1
+    if rapidly_degradable:
+        # 0.01<NOEC<=0.1 档 ADR 表为 "-"；不适用 M 因子，按 1 进入求和。
+        if noec > 0.01:
+            return 1
+        base_m = 1
+        base_upper = 0.01
+    else:
+        base_m = 1
+        base_upper = 0.1
     for row in _load().get("chronic") or []:
         if row["min_exclusive"] < noec <= row["max_inclusive"]:
             return int(row["m_rd"] if rapidly_degradable else row["m_nrd"])
-    if noec <= 0:
-        return None
-    return 1
+        base_upper = float(row["max_inclusive"])
+        base_m = int(row["m_rd"] if rapidly_degradable else row["m_nrd"])
+    return _decade_factor(noec, base_upper, base_m)
 
 
 def mixture_category(acute_sum: Optional[float], chronic1_sum: Optional[float],
@@ -58,6 +87,19 @@ def mixture_category(acute_sum: Optional[float], chronic1_sum: Optional[float],
     return ""
 
 
+def _min_endpoint(primary: Optional[float], endpoints: Optional[Dict[str, Any]]) -> Optional[float]:
+    values = []
+    if primary is not None:
+        values.append(float(primary))
+    for value in (endpoints or {}).values():
+        try:
+            if value is not None and float(value) > 0:
+                values.append(float(value))
+        except (TypeError, ValueError):
+            continue
+    return min(values) if values else None
+
+
 def classify_tested_mixture(
     lc50: Optional[float] = None,
     noec: Optional[float] = None,
@@ -65,8 +107,19 @@ def classify_tested_mixture(
     bcf: Optional[float] = None,
     log_kow: Optional[float] = None,
     ecx: Optional[float] = None,
+    acute_endpoints: Optional[Dict[str, Any]] = None,
+    chronic_endpoints: Optional[Dict[str, Any]] = None,
+    water_solubility_mg_l: Optional[float] = None,
 ) -> Dict[str, Any]:
-    """ADR 2.2.9.1.10.4.3 / Table 2.2.9.1.10.3.1 测试混合物直接分类。"""
+    """ADR 2.2.9.1.10.4.3 / Table 2.2.9.1.10.3.1 测试混合物直接分类。
+
+    acute_endpoints/chronic_endpoints 支持 fish/crustacea/algae 多个终点，
+    自动取最低有效值；water_solubility 以上不按急性/慢性分类。
+    """
+    lc50 = _min_endpoint(lc50, acute_endpoints)
+    noec = _min_endpoint(noec, chronic_endpoints)
+    if water_solubility_mg_l is not None and lc50 is not None and lc50 > water_solubility_mg_l:
+        lc50 = None
     acute = "Acute 1" if lc50 is not None and lc50 <= 1.0 else ""
     chronic = ""
     chronic_value = noec if noec is not None else ecx
@@ -143,22 +196,39 @@ def aquatic_bridging(method: str, tested_category: str, **kwargs: Any) -> Dict[s
     method = str(method or "").strip().lower()
     cat = str(tested_category or "").strip()
     if method in ("dilution", "稀释"):
-        if kwargs.get("diluent_equivalent_or_less_hazardous") and kwargs.get("diluent_not_affect_hazard"):
+        if (kwargs.get("diluent_equivalent_or_less_hazardous")
+                and kwargs.get("diluent_not_affect_hazard")
+                and kwargs.get("diluent_not_increase_hazard", True) is not False):
             return {"status": "supported", "category": cat, "basis": "稀释架桥"}
     elif method in ("batching", "批次"):
-        if kwargs.get("same_manufacturer"):
+        if (kwargs.get("same_manufacturer")
+                and kwargs.get("no_significant_variation", True) is not False):
             return {"status": "supported", "category": cat, "basis": "批次架桥"}
     elif method in ("concentration", "浓缩"):
-        if cat in ("Acute 1", "Chronic 1") and kwargs.get("concentrated"):
+        if (cat in ("Acute 1", "Chronic 1") and kwargs.get("concentrated")
+                and kwargs.get("only_severe_ingredients_concentrated", True) is not False):
             return {"status": "supported", "category": cat, "basis": "最高类别浓缩架桥"}
     elif method in ("interpolation", "内插"):
-        if kwargs.get("tested_category_a") == kwargs.get("tested_category_b") and kwargs.get("same_ingredients"):
+        if (kwargs.get("tested_category_a") == kwargs.get("tested_category_b")
+                and kwargs.get("same_ingredients")
+                and kwargs.get("same_active_ingredients", True) is not False
+                and kwargs.get("intermediate_concentrations", True) is not False):
             return {"status": "supported", "category": str(kwargs.get("tested_category_a") or ""),
                     "basis": "同一类别内插架桥"}
     elif method in ("similar", "相似"):
-        if kwargs.get("same_ingredients") and kwargs.get("same_category"):
+        if (kwargs.get("same_ingredients") and kwargs.get("same_category")
+                and kwargs.get("b_concentration_same", True) is not False
+                and kwargs.get("a_c_equivalent_hazard", True) is not False):
             return {"status": "supported", "category": cat, "basis": "相似混合物架桥"}
     return {"status": "not_determinable", "category": "", "basis": "架桥条件不完整"}
+
+
+CATEGORY_RANK = {"": 0, "Chronic 2": 1, "Chronic 1": 2, "Acute 1": 3}
+
+
+def more_conservative_category(*categories: str) -> str:
+    valid = [str(c or "") for c in categories if str(c or "") in CATEGORY_RANK]
+    return max(valid, key=lambda c: CATEGORY_RANK[c]) if valid else ""
 
 
 def mixture_from_ingredients(ingredients: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -265,4 +335,4 @@ def summary_text() -> str:
     ])
 
 
-__all__ = ["m_factor_acute", "m_factor_chronic", "mixture_category", "mixture_from_ingredients", "classify_tested_mixture", "additivity_acute", "additivity_chronic", "aquatic_bridging", "summary_text"]
+__all__ = ["m_factor_acute", "m_factor_chronic", "mixture_category", "more_conservative_category", "mixture_from_ingredients", "classify_tested_mixture", "additivity_acute", "additivity_chronic", "aquatic_bridging", "summary_text"]

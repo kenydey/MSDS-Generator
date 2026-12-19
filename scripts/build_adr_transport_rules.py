@@ -370,10 +370,21 @@ add("ADR-2025-2.2.9-mixture", "9",
     requires=["aquatic_acute_sum", "aquatic_chronic_sum"])
 
 # Class 9 miscellaneous M1-M11 group entry.
-add("ADR-2025-2.2.9-misc", "9", leaf("class9_group", "exists"),
+add("ADR-2025-2.2.9-misc", "9", all_of(leaf("class9_group", "exists"),
+                                      leaf("class9_pg", "missing")),
     pg="III", status="provisional", source="ADR 2025 2.2.9.3",
-    basis="Class 9 杂项组 M1-M11", inputs=["class9_group"],
+    basis="Class 9 杂项组 M1-M11（Table A 无明确 PG）", inputs=["class9_group"],
     requires=["class9_group"], assumptions=["具体 UN 仍需按 Table A 和 2.2.9.3 匹配"])
+add("ADR-2025-2.2.9-misc-II", "9", all_of(leaf("class9_group", "exists"),
+                                         leaf("class9_pg", "eq", "II")),
+    pg="II", status="provisional", source="ADR 2025 Table A / 2.2.9.1.15",
+    basis="Class 9 杂项组，Table A 指定 PG II", inputs=["class9_group", "class9_pg"],
+    requires=["class9_group", "class9_pg"])
+add("ADR-2025-2.2.9-misc-III", "9", all_of(leaf("class9_group", "exists"),
+                                          leaf("class9_pg", "eq", "III")),
+    pg="III", status="provisional", source="ADR 2025 Table A / 2.2.9.1.15",
+    basis="Class 9 杂项组，Table A 指定 PG III", inputs=["class9_group", "class9_pg"],
+    requires=["class9_group", "class9_pg"])
 
 # Class 1 test series gate.
 add("ADR-2025-2.2.1-test-series", "1", leaf("explosive_test_series", "exists"),

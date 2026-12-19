@@ -84,6 +84,39 @@ def lookup_table_a(un: str) -> List[Dict[str, Any]]:
     return [r for r in table_a_rows() if str(r.get("un") or "") == target]
 
 
+def recommend_group(description: str = "", un: str = "", liquid: bool = False) -> Dict[str, Any]:
+    """根据 Table A UN 或文字线索推荐 M1–M11；不能确定时返回空。"""
+    if un:
+        rows = lookup_table_a(un)
+        for row in rows:
+            code = str(row.get("classification_code") or "")
+            if code.startswith("M"):
+                return {"group": code, "un": str(row.get("un") or ""),
+                        "packing_group": str(row.get("packing_group") or ""),
+                        "basis": "ADR Table A"}
+    group = classify_misc_group(description, liquid=liquid)
+    return {"group": group, "un": str(un or ""), "packing_group": "", "basis": "文字线索" if group else ""}
+
+
+def pg_for(un: str = "", group: str = "") -> str:
+    """返回 Table A 中明确给出的 Class 9 PG（II/III），不推断未列明情况。"""
+    if un:
+        for row in lookup_table_a(un):
+            pg = str(row.get("packing_group") or "").strip().upper()
+            if pg in ("II", "III"):
+                return pg
+    if group:
+        pgs = {
+            str(row.get("packing_group") or "").strip().upper()
+            for row in table_a_rows()
+            if str(row.get("classification_code") or "") == str(group)
+        }
+        pgs = {p for p in pgs if p in ("II", "III")}
+        if len(pgs) == 1:
+            return next(iter(pgs))
+    return ""
+
+
 def summary_text() -> str:
     rows = groups()
     return "\n".join([

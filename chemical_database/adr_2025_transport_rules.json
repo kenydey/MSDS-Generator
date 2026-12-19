@@ -1808,8 +1808,16 @@
       "rule_id": "ADR-2025-2.2.9-misc",
       "hazard_class": "9",
       "when": {
-        "field": "class9_group",
-        "op": "exists"
+        "all": [
+          {
+            "field": "class9_group",
+            "op": "exists"
+          },
+          {
+            "field": "class9_pg",
+            "op": "missing"
+          }
+        ]
       },
       "then": {
         "hazard_class": "9",
@@ -1819,7 +1827,7 @@
       },
       "status": "provisional",
       "source": "ADR 2025 2.2.9.3",
-      "basis": "Class 9 杂项组 M1-M11",
+      "basis": "Class 9 杂项组 M1-M11（Table A 无明确 PG）",
       "inputs": [
         "class9_group"
       ],
@@ -1828,6 +1836,76 @@
       ],
       "requires": [
         "class9_group"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9-misc-II",
+      "hazard_class": "9",
+      "when": {
+        "all": [
+          {
+            "field": "class9_group",
+            "op": "exists"
+          },
+          {
+            "field": "class9_pg",
+            "op": "eq",
+            "value": "II"
+          }
+        ]
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "II",
+        "un": "",
+        "psn": ""
+      },
+      "status": "provisional",
+      "source": "ADR 2025 Table A / 2.2.9.1.15",
+      "basis": "Class 9 杂项组，Table A 指定 PG II",
+      "inputs": [
+        "class9_group",
+        "class9_pg"
+      ],
+      "assumptions": [],
+      "requires": [
+        "class9_group",
+        "class9_pg"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.9-misc-III",
+      "hazard_class": "9",
+      "when": {
+        "all": [
+          {
+            "field": "class9_group",
+            "op": "exists"
+          },
+          {
+            "field": "class9_pg",
+            "op": "eq",
+            "value": "III"
+          }
+        ]
+      },
+      "then": {
+        "hazard_class": "9",
+        "pg": "III",
+        "un": "",
+        "psn": ""
+      },
+      "status": "provisional",
+      "source": "ADR 2025 Table A / 2.2.9.1.15",
+      "basis": "Class 9 杂项组，Table A 指定 PG III",
+      "inputs": [
+        "class9_group",
+        "class9_pg"
+      ],
+      "assumptions": [],
+      "requires": [
+        "class9_group",
+        "class9_pg"
       ]
     },
     {

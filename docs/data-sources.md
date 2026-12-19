@@ -473,3 +473,27 @@
   2. `aquatic_bridging`（bridging）
   3. `aquatic_ingredients` 或 assessment 自动生态数据（summation/additivity）
   并输出 `aquatic_mixture_tier`、`aquatic_mixture_warnings`。
+
+
+## Class 9 完全自动判断补强
+
+- M 因子：
+  - 超出表内区间后按 10 倍区间继续推算；
+  - 慢性 RD 首档按 ADR 的 `-` 不适用处理，进入求和时按 1；
+- 测试混合物：
+  - 支持 fish/crustacea/algae 多终点取最低有效值；
+  - 支持 water solubility 截断；
+  - 覆盖快速/非快速降解、BCF、logKow 的慢性回退。
+- 加和：
+  - 已将急性 `L(E)C50m`、慢性 `EqNOECm` 与 summation 串接；
+  - 保留未分类成分 additivity 结果和 warnings。
+- 架桥：
+  - 增加稀释、批次、浓缩、内插、相似混合物的附加例外参数；
+  - 条件不明确时返回 not_determinable。
+- 多方法：
+  - 同时计算 tested/bridging/summation，按 `more_conservative_category` 取最严；
+  - 输出 `aquatic_mixture_methods`。
+- M1–M11：
+  - `adr_class9.recommend_group()` 支持 Table A 或描述自动推荐；
+  - `pg_for()` 仅返回 Table A 明确给出的 PG II/III；
+  - 规则中增加 Class 9 PG II/III 分支。

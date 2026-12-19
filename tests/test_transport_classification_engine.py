@@ -81,6 +81,8 @@ def test_rule_engine_extended_class_rules():
     assert any(x["hazard_class"] == "1" for x in match_rules({"explosive_test_series": "1"}))
     assert any(x["hazard_class"] == "6.2" and x["un"] == "UN 3549"
                for x in match_rules({"infectious_medical_waste": True}))
+    assert any(x["hazard_class"] == "9" and x["pg"] == "II"
+               for x in match_rules({"class9_group": "M11", "class9_pg": "II"}))
 
 
 def test_class9_auto_from_assessment_ecotoxicity():
@@ -102,3 +104,8 @@ def test_class9_tiered_tested_mixture_input():
     inputs = _rule_inputs(a, [], {"aquatic_mixture_lc50": 0.5})
     assert inputs["aquatic_mixture_category"] == "Acute 1"
     assert inputs["aquatic_mixture_tier"] == "tested-mixture"
+    assert inputs["aquatic_mixture_methods"]["tested-mixture"] == "Acute 1"
+    from src.transport_classification.engine import _rule_inputs as _ri
+    inputs2 = _ri(a, [], {"aquatic_mixture_noec": 0.05, "aquatic_mixture_rapidly_degradable": False,
+                           "aquatic_ingredients": [{"concentration": 100, "acute_category": "Acute 1"}]})
+    assert inputs2["aquatic_mixture_category"] == "Acute 1"

@@ -244,3 +244,29 @@ def test_adr_class8_flow_class7_package_class9_table_a():
     assert len(rows) == 51
     assert any(r["classification_code"] == "M4" for r in rows)
     assert lookup_table_a("1841")
+
+
+def test_class9_full_algorithm_helpers():
+    from src.adr_aquatic import (
+        m_factor_acute, m_factor_chronic, classify_tested_mixture,
+        additivity_chronic, more_conservative_category, aquatic_bridging,
+    )
+    assert m_factor_acute(0.000001) == 1000000
+    assert m_factor_chronic(0.0000005, False) == 100000
+    assert m_factor_chronic(0.05, True) == 1
+    assert m_factor_chronic(0.2, False) == 1
+    assert classify_tested_mixture(acute_endpoints={"fish": 0.5, "crustacea": 2})["category"] == "Acute 1"
+    assert classify_tested_mixture(noec=0.05, rapidly_degradable=False)["chronic"] == "Chronic 1"
+    assert classify_tested_mixture(noec=0.05, rapidly_degradable=True)["chronic"] == "Chronic 2"
+    assert abs(additivity_chronic([
+        {"concentration": 50, "noec": 1, "rapidly_degradable": True},
+        {"concentration": 50, "noec": 1, "rapidly_degradable": True},
+    ]) - 1) < 1e-6
+    assert more_conservative_category("Chronic 2", "Acute 1", "Chronic 1") == "Acute 1"
+    assert aquatic_bridging("similar", "Acute 1", same_ingredients=True,
+                            same_category=True, b_concentration_same=True,
+                            a_c_equivalent_hazard=True)["status"] == "supported"
+    from src.adr_class9 import recommend_group, pg_for
+    assert recommend_group("lithium ion batteries")["group"] == "M4"
+    assert pg_for("1841") == "III"
+    assert pg_for(group="M11") == ""
