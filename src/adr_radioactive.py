@@ -257,8 +257,104 @@ def assess_package(package_type: str, **kwargs: Any) -> Dict[str, Any]:
                                             bool(kwargs.get("fissile_excepted", True)))
         return {"status": "not_determinable", "basis": f"{kind} 需要先确定 LSA/SCO 组别"}
     if kind == "SPECIAL ARRANGEMENT":
-        return {"status": "not_determinable", "basis": "特殊安排需按 1.7.4 和主管机关批准"}
+        return assess_special_arrangement(
+            kwargs.get("approval_reference"), kwargs.get("competent_authority"),
+            kwargs.get("valid_until"), kwargs.get("assessment_date"),
+            kwargs.get("approved_modes"), kwargs.get("actual_mode"),
+        )
     return {"status": "not_determinable", "basis": f"未知 Class 7 包装类型：{package_type}"}
+
+
+def fissile_exception_assessment(
+    u235_enrichment_pct: Optional[float] = None,
+    pu_u233_pct_of_u235: Optional[float] = None,
+    homogeneous: Optional[bool] = None,
+    lattice_arrangement: Optional[bool] = None,
+    uranyl_nitrate_liquid: Optional[bool] = None,
+    n_u_ratio: Optional[float] = None,
+    u235_g_per_package: Optional[float] = None,
+    total_fissile_g_per_package: Optional[float] = None,
+    total_fissile_g: Optional[float] = None,
+    consignment_limit_met: Optional[bool] = None,
+    cv33_d_requirements_met: Optional[bool] = None,
+    cv33_e_requirements_met: Optional[bool] = None,
+    cv33_b_requirements_met: Optional[bool] = None,
+    subcritical_verified: Optional[bool] = None,
+) -> Dict[str, Any]:
+    """ADR 2.2.7.2.3.5 (a)-(f) 易裂变例外初筛；不完整的数值不推定例外。"""
+    exceptions: List[str] = []
+    unknown: List[str] = []
+
+    if u235_enrichment_pct is not None and pu_u233_pct_of_u235 is not None:
+        if u235_enrichment_pct <= 1.0 and pu_u233_pct_of_u235 <= 1.0 and homogeneous is True and lattice_arrangement is not True:
+            exceptions.append("2.2.7.2.3.5(a)")
+        elif u235_enrichment_pct <= 1.0 and homogeneous is False:
+            unknown.append("(a) 需确认裂变核素均匀分布")
+    if uranyl_nitrate_liquid is True and u235_enrichment_pct is not None and pu_u233_pct_of_u235 is not None and n_u_ratio is not None:
+        if u235_enrichment_pct <= 2.0 and pu_u233_pct_of_u235 <= 0.002 and n_u_ratio >= 2.0:
+            exceptions.append("2.2.7.2.3.5(b)")
+    if u235_enrichment_pct is not None and u235_g_per_package is not None and pu_u233_pct_of_u235 is not None:
+        if (u235_enrichment_pct <= 5.0 and u235_g_per_package <= 3.5
+                and pu_u233_pct_of_u235 <= 1.0 and consignment_limit_met is True):
+            exceptions.append("2.2.7.2.3.5(c)")
+    if total_fissile_g_per_package is not None:
+        d_ok = cv33_d_requirements_met if cv33_d_requirements_met is not None else consignment_limit_met
+        if total_fissile_g_per_package <= 2.0 and d_ok is True:
+            exceptions.append("2.2.7.2.3.5(d)")
+        if total_fissile_g_per_package <= 45.0 and cv33_e_requirements_met is True:
+            exceptions.append("2.2.7.2.3.5(e)")
+    if (cv33_b_requirements_met is True and subcritical_verified is True
+            and consignment_limit_met is not False):
+        exceptions.append("2.2.7.2.3.5(f)")
+    if exceptions:
+        return {"status": "excepted", "exceptions": exceptions, "unknown": unknown,
+                "basis": "满足 ADR 2.2.7.2.3.5 的至少一项例外；仍需按 7.5.11 CV33 (4.3) 执行"}
+    if unknown:
+        return {"status": "not_determinable", "exceptions": [], "unknown": unknown, "basis": "例外条件不完整"}
+    return {"status": "not_excepted", "exceptions": [], "unknown": [], "basis": "未证明满足 2.2.7.2.3.5 例外；需按 FISSILE 条目/6.4.11 评估"}
+
+
+def criticality_safety_index(n_normal: Optional[float], n_accident: Optional[float]) -> Dict[str, Any]:
+    """ADR 6.4.11.14: CSI = 50 / min(N_normal, N_accident)，N=∞时 CSI=0。"""
+    if n_normal is None or n_accident is None:
+        return {"status": "not_determinable", "csi": None, "basis": "缺少正常/事故条件的 N 值"}
+    vals = [float(n_normal), float(n_accident)]
+    if any(math.isinf(v) for v in vals):
+        n = min(vals)
+        if math.isinf(n):
+            return {"status": "matched", "csi": 0.0, "n": n, "basis": "N 为无限，CSI=0"}
+    n = min(vals)
+    if not math.isfinite(n) or n <= 0:
+        return {"status": "not_determinable", "csi": None, "basis": "N 值无效"}
+    return {"status": "matched", "csi": 50.0 / n, "n": n,
+            "basis": "ADR 6.4.11.14 CSI = 50 / min(N正常, N事故)"}
+
+
+def criticality_summary(csi_values: List[Optional[float]], limit: float = 50.0) -> Dict[str, Any]:
+    values = [float(v) for v in csi_values if v is not None]
+    if any(v is None for v in csi_values) or not values:
+        return {"status": "not_determinable", "total": None, "basis": "存在缺失 CSI"}
+    total = sum(values)
+    return {"status": "within_limit" if total <= limit else "exceeds_limit", "total": total,
+            "limit": limit, "basis": "CSI 合计 <= 50；超过 50 需主管机关批准/特殊安排"}
+
+
+def assess_special_arrangement(approval_reference: Optional[str] = None,
+                               competent_authority: Optional[str] = None,
+                               valid_until: Optional[str] = None,
+                               assessment_date: Optional[str] = None,
+                               approved_modes: Optional[List[str]] = None,
+                               actual_mode: Optional[str] = None) -> Dict[str, Any]:
+    """特殊安排仅在有主管机关批准引用时放行；不完整信息保持不确定。"""
+    if not str(approval_reference or "").strip():
+        return {"status": "not_determinable", "basis": "特殊安排需要主管机关批准/证书引用"}
+    if valid_until and assessment_date and str(assessment_date) > str(valid_until):
+        return {"status": "expired", "basis": "主管机关批准已过期", "approval_reference": approval_reference}
+    if approved_modes and actual_mode and str(actual_mode) not in [str(x) for x in approved_modes]:
+        return {"status": "mode_not_approved", "basis": "实际运输方式不在特殊安排批准范围内",
+                "approval_reference": approval_reference}
+    return {"status": "authorized_special_arrangement", "basis": "按主管机关特殊安排批准执行",
+            "approval_reference": str(approval_reference), "competent_authority": competent_authority or ""}
 
 
 def special_form_test_assessment(dimension_mm: Optional[float] = None,

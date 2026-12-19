@@ -624,3 +624,12 @@
   - `src/adr_radioactive.py::special_form_test_assessment()`：ADR 2.2.7.2.3.3 特殊形式尺寸、冲击/撞击/弯曲/800°C/10min、浸出 ≤2 kBq 或泄漏率、单方批准 checklist；
   - `src/class7_type_a_design.py::type_a_design_test_assessment()`：ADR 6.4.7 / 6.4.15 的 Type A 包件设计试验条件（水喷 5 cm/h 1h、自由跌落 1.2 m、堆码 24h max(5×最大重量,13kPa×投影面积)、6kg/3.2cm/1m 贯穿、泄漏与表面剂量率增加 ≤20%）；
   - 缺失任一必要观测仍返回 not_determinable。
+
+
+## Class 7 剩余项：fissile / CSI / 特殊安排
+
+- `fissile_exception_assessment()`：ADR 2.2.7.2.3.5 (a)–(f) 初筛，含 U-235 富集度、Pu/U-233 比例、均匀性、硝酸铀酰溶液 N/U、U-235 3.5g、总裂变核素 2g/45g、CV33 (4.3)(b)/(d)/(e) 条件。
+- `criticality_safety_index()`：ADR 6.4.11.14，`CSI = 50 / min(N_normal, N_accident)`；N 均为无限时 CSI=0。
+- `criticality_summary()`：CSI 合计 <=50 校验；超过 50 标记 exceeds_limit，需主管机关批准/特殊安排。
+- `assess_special_arrangement()`：必须有主管机关批准引用；支持有效期、批准运输方式检查；缺失批准返回 not_determinable；`assess_package("special arrangement", ...)` 已接入。
+- 仍未实现：完整 6.4.11 临界安全评估（中子通量/几何/燃耗等 N 值计算）、全部 Z 值表与 6.4.11.2 豁免计算、6.4.11.5-13 的完整分析。

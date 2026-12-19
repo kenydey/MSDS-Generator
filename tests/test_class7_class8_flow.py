@@ -109,3 +109,28 @@ def test_type_a_design_test_conditions():
     assert type_a_design_test_assessment(**dict(base, stacking_load_pa=40000))["status"] == "failed"
     missing = dict(base); missing.pop("water_spray_passed")
     assert type_a_design_test_assessment(**missing)["status"] == "not_determinable"
+
+
+def test_fissile_exceptions_csi_and_special_arrangements():
+    from src.adr_radioactive import (
+        fissile_exception_assessment, criticality_safety_index,
+        criticality_summary, assess_special_arrangement, assess_package,
+    )
+    assert fissile_exception_assessment(
+        u235_enrichment_pct=1.0, pu_u233_pct_of_u235=1.0,
+        homogeneous=True, lattice_arrangement=False,
+    )["status"] == "excepted"
+    assert fissile_exception_assessment(total_fissile_g_per_package=2.0,
+                                        consignment_limit_met=True)["status"] == "excepted"
+    assert fissile_exception_assessment(total_fissile_g_per_package=3.0,
+                                        consignment_limit_met=True)["status"] == "not_excepted"
+    csi = criticality_safety_index(10, 5)
+    assert csi["status"] == "matched" and csi["csi"] == 10.0
+    assert criticality_safety_index(float("inf"), float("inf"))["csi"] == 0.0
+    assert criticality_summary([10, 20, 20])["status"] == "within_limit"
+    assert criticality_summary([10, 20, 21])["status"] == "exceeds_limit"
+    assert criticality_summary([10, None])["status"] == "not_determinable"
+    assert assess_special_arrangement()["status"] == "not_determinable"
+    assert assess_special_arrangement("CA-001", actual_mode="road", approved_modes=["road"])["status"] == "authorized_special_arrangement"
+    assert assess_special_arrangement("CA-001", actual_mode="sea", approved_modes=["road"])["status"] == "mode_not_approved"
+    assert assess_package("special arrangement", approval_reference="CA-001")["status"] == "authorized_special_arrangement"
