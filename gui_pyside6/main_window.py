@@ -106,6 +106,7 @@ class MSDSMainWindow(QMainWindow):
         self._auto_retrieve_dialog = None  # 非模态自动检索窗口引用（show 模式）
         self._ingredient_dialog = None  # 非模态成分表/配方窗口引用（show 模式）
         self._transport_info_dialog = None  # 非模态运输规则/数据弹窗引用
+        self._oel_data_dialog = None  # 非模态 OEL/数据版本弹窗引用
         self._last_assessment = None  # 最近一次自动填写使用的统一评估
         self._assessment_review_ack = None  # 与评估 fingerprint 绑定的审核签核
         self._pending_formula_load = None  # 配方版本选择后待加载到成分表的数据
@@ -159,9 +160,7 @@ class MSDSMainWindow(QMainWindow):
         tools_menu.addAction("文件模板管理", self._show_file_template_management)
         tools_menu.addAction("SDS一致性检查", self._show_consistency_check)
         tools_menu.addAction("数据质量检查", self._show_data_quality)
-        tools_menu.addAction("更新 OSHA/NIOSH OEL 数据…", self._update_osha_oel)
-        tools_menu.addAction("数据版本检查", self._show_dataset_versions)
-        tools_menu.addAction("OEL多来源差异检查", self._show_oel_conflicts)
+        tools_menu.addAction("OEL与数据版本", self._show_oel_data_info)
         tools_menu.addAction("运输规则与数据", self._show_transport_info)
 
     def _new_file(self):
@@ -1362,6 +1361,37 @@ class MSDSMainWindow(QMainWindow):
         try:
             if getattr(self, "_transport_info_dialog", None) is dlg:
                 self._transport_info_dialog = None
+        except RuntimeError:
+            pass
+
+    def _show_oel_data_info(self):
+        """打开统一的 OEL 与数据版本弹窗（重复打开时置前已有窗口）。"""
+        try:
+            existing = getattr(self, "_oel_data_dialog", None)
+            if existing is not None:
+                try:
+                    if existing.isMinimized():
+                        existing.showNormal()
+                    existing.raise_()
+                    existing.activateWindow()
+                    return
+                except RuntimeError:
+                    self._oel_data_dialog = None
+            from .dialogs.oel_data_dialog import OelDataInfoDialog
+            dlg = OelDataInfoDialog(self, self)
+            self._oel_data_dialog = dlg
+            dlg.setAttribute(Qt.WA_DeleteOnClose, True)
+            dlg.finished.connect(lambda _result, d=dlg: self._on_oel_data_dialog_closed(d))
+            dlg.show()
+            dlg.raise_()
+            dlg.activateWindow()
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"打开 OEL与数据版本窗口失败：{e}")
+
+    def _on_oel_data_dialog_closed(self, dlg) -> None:
+        try:
+            if getattr(self, "_oel_data_dialog", None) is dlg:
+                self._oel_data_dialog = None
         except RuntimeError:
             pass
 
