@@ -109,3 +109,75 @@ def test_recipe_dialog_default_size_fits_both_columns(qapp):
         assert right_panel.width() >= right_panel.sizeHint().width()
     assert dlg._right_splitter.count() == 2
     dlg.close()
+
+
+def test_recipe_table_refresh_does_not_leave_stale_delete_buttons(qapp):
+    from PySide6.QtWidgets import QPushButton
+    from types import SimpleNamespace
+    from gui_pyside6.dialogs.ingredient_dialog import (
+        IngredientDialog, _INGREDIENT_TABLE_OPERATION_COL,
+    )
+    main = _FakeMain()
+    holder = {"rows": []}
+    main._ingredient_manager = SimpleNamespace(
+        get_all=lambda: holder["rows"], add_ingredient=lambda *a, **k: None,
+    )
+    dlg = IngredientDialog(main)
+    dlg.show()
+    qapp.processEvents()
+    for n in (3, 1, 2):
+        holder["rows"] = [
+            {"chinese_name": f"X{i}", "concentration": "100%", "cas_number": "1"}
+            for i in range(n)
+        ]
+        dlg._refresh_table()
+        qapp.processEvents()
+        visible = [b for b in dlg._table.findChildren(QPushButton) if b.isVisible()]
+        assert len(visible) == n
+        for row in range(n):
+            assert dlg._table.cellWidget(row, _INGREDIENT_TABLE_OPERATION_COL) is not None
+        for b in visible:
+            idx = dlg._table.indexAt(b.mapTo(dlg._table.viewport(), b.rect().center()))
+            assert idx.column() == _INGREDIENT_TABLE_OPERATION_COL
+    dlg.close()
+
+
+def test_recipe_load_formula_replaces_physical_rows_without_stacking(qapp):
+    from PySide6.QtWidgets import QFrame
+    from types import SimpleNamespace
+    from gui_pyside6.dialogs.ingredient_dialog import IngredientDialog
+    main = _FakeMain()
+    holder = {"rows": []}
+    main._ingredient_manager = SimpleNamespace(
+        get_all=lambda: holder["rows"],
+        set_all=lambda rows: holder.__setitem__("rows", list(rows)),
+        add_ingredient=lambda *a, **k: None,
+    )
+    dlg = IngredientDialog(main)
+    dlg.show()
+    qapp.processEvents()
+    old_rows = [e["row_widget"] for e in dlg._physical_props_fields]
+    content = dlg._phys_grid.parentWidget()
+    rec = {
+        "产品名称": "测试产品", "版本号": "1.0", "修订日期": "2026-01-01",
+        "成分列表": [
+            {"chinese_name": "X", "concentration": "100%", "cas_number": "1"},
+        ],
+        "理化性质": [
+            ["外观", "无色液体"], ["气味", "无气味"], ["pH值", "7"],
+            ["熔点", "不适用"], ["沸点", "不适用"], ["闪点", "不适用"],
+            ["密度", "1.0"], ["溶解性", "完全水溶"],
+        ],
+    }
+    dlg.load_formula_data(rec)
+    for _ in range(5):
+        qapp.processEvents()
+    assert all(not w.isVisible() for w in old_rows)
+    assert all(w not in content.findChildren(QFrame) for w in old_rows)
+    rows = dlg._physical_props_fields
+    assert len(rows) == 8
+    assert [e["value"].text() for e in rows] == [v for _, v in rec["理化性质"]]
+    geoms = [e["row_widget"].geometry() for e in rows]
+    for prev, nxt in zip(geoms, geoms[1:]):
+        assert nxt.top() >= prev.bottom()
+    dlg.close()

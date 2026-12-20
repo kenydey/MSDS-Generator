@@ -536,10 +536,20 @@ class IngredientDialog(QDialog):
         # 「Internal C++ object already deleted」闪退。
         self._table.setCurrentItem(None)
         self._table.clearSelection()
-        # 清除已有行的 cell widget，避免从配方加载后残留「删除」等控件
-        for row in range(self._table.rowCount()):
-            for col in range(_INGREDIENT_TABLE_OPERATION_COL + 1):
-                self._table.removeCellWidget(row, col)
+        # 清除已有行的 cell widget，避免从配方加载后残留「删除」等控件。
+        # removeCellWidget 不保证立即销毁旧按钮，旧控件可能留在 viewport 上形成
+        # 悬浮/错位按钮；这里立即隐藏并脱离父控件，再 deleteLater。
+        old_rows = self._table.rowCount()
+        for row in range(old_rows):
+            for col in range(self._table.columnCount()):
+                w = self._table.cellWidget(row, col)
+                if w is not None:
+                    self._table.removeCellWidget(row, col)
+                    w.hide()
+                    w.setParent(None)
+                    w.deleteLater()
+        self._table.clearContents()
+        self._table.setRowCount(0)
         self._table.setRowCount(len(ingredients))
         for row, ing in enumerate(ingredients):
             self._table.setItem(row, 0, QTableWidgetItem(ing.get("chinese_name", "") or ""))
@@ -1150,11 +1160,18 @@ class IngredientDialog(QDialog):
             w = entry.get("row_widget")
             if w:
                 self._phys_grid.removeWidget(w)
+                # 必须在重建新行前立即隐藏并脱离父控件；旧行等到 DeferredDelete
+                # 期间仍会叠在新行上，正是打开配方表时理化性质行堆叠的原因。
+                w.hide()
+                w.setParent(None)
                 w.deleteLater()
-        for _ in range(self._phys_grid.count()):
+        while self._phys_grid.count():
             item = self._phys_grid.takeAt(0)
-            if item and item.widget():
-                item.widget().setParent(None)
+            w = item.widget() if item else None
+            if w is not None:
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
         phys = record.get("理化性质") or []
         for item in phys:
             if isinstance(item, (list, tuple)) and len(item) >= 2:
@@ -1169,6 +1186,7 @@ class IngredientDialog(QDialog):
         if not phys:
             for label_text in ["外观", "气味", "pH值", "熔点", "沸点", "闪点", "密度", "溶解性"]:
                 self._add_physical_prop_row(label_text)
+        self._schedule_phys_layout_refresh()
         # 更新主窗口缓存的理化性质与生产工艺
         if self._main and hasattr(self._main, "_last_physical_props"):
             self._main._last_physical_props = self._collect_physical_props()
@@ -1209,6 +1227,23 @@ class IngredientDialog(QDialog):
         row_layout.addWidget(del_btn)
         self._physical_props_fields.append({"label": lbl, "value": value_edit, "row_widget": row_widget})
         self._phys_grid.addWidget(row_widget, idx, 0)
+        self._schedule_phys_layout_refresh()
+
+    def _schedule_phys_layout_refresh(self) -> None:
+        """动态增删/加载理化性质行后，下一次事件循环重新激活网格布局。"""
+        def _refresh() -> None:
+            try:
+                grid = getattr(self, "_phys_grid", None)
+                if grid is None:
+                    return
+                grid.invalidate()
+                grid.activate()
+                content = grid.parentWidget()
+                if content is not None:
+                    content.updateGeometry()
+            except RuntimeError:
+                pass
+        QTimer.singleShot(0, _refresh)
 
     def _remove_physical_prop_row(self, row_widget: QWidget) -> None:
         """移除一条理化性质字段并重新排布网格。"""
@@ -1217,16 +1252,27 @@ class IngredientDialog(QDialog):
                 self._physical_props_fields.pop(i)
                 break
         self._phys_grid.removeWidget(row_widget)
+        row_widget.hide()
+        row_widget.setParent(None)
         row_widget.deleteLater()
-        # 重新排布：清空网格后按顺序再添加
-        for _ in range(self._phys_grid.count()):
+        # 重新排布剩余行；先隐藏/移除旧行控件，避免旧行残留叠在新行上。
+        for entry in self._physical_props_fields:
+            w = entry.get("row_widget")
+            if w is not None:
+                self._phys_grid.removeWidget(w)
+        while self._phys_grid.count():
             item = self._phys_grid.takeAt(0)
-            if item.widget():
-                item.widget().setParent(None)
+            w = item.widget() if item else None
+            if w is not None:
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
         for i, entry in enumerate(self._physical_props_fields):
             w = entry.get("row_widget")
             if w:
+                w.show()
                 self._phys_grid.addWidget(w, i, 0)
+        self._schedule_phys_layout_refresh()
 
     def _on_add_physical_prop_field(self) -> None:
         """添加字段按钮：新增一条默认标签为「字段名称」的理化性质行。"""
