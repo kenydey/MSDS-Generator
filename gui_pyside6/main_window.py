@@ -229,8 +229,8 @@ class MSDSMainWindow(QMainWindow):
         prev = getattr(self, "_auto_retrieve_worker", None)
         if prev is not None and prev is not worker and prev.isRunning():
             prev.requestInterruption()
-            prev.wait(120_000)
-            prev.deleteLater()
+            # 不在 GUI 线程同步等待旧线程；交由通用 orphan 列表异步清理。
+            self._register_orphan_worker(prev)
         self._auto_retrieve_worker = worker
         worker.finished.connect(
             partial(MSDSMainWindow._on_orphan_auto_retrieve_worker_finished, self, worker)

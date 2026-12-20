@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QTextEdit,
     QSplitter,
+    QApplication,
 )
 from PySide6.QtCore import Qt, QThread, QTimer, Signal
 
@@ -43,10 +44,12 @@ class HazardWorker(QThread):
     """后台线程：对单条成分做危险判定"""
     finished = Signal(int, str, str)  # ing_idx, hazard_status, hazard_reason
 
-    def __init__(self, ing_idx: int, ing_for_check: Dict[str, Any]):
+    def __init__(self, ing_idx: int, ing_for_check: Dict[str, Any], ingredient_ref: Optional[Dict[str, Any]] = None):
         super().__init__()
         self.ing_idx = ing_idx
         self.ing_for_check = ing_for_check
+        # 用原记录对象身份定位，不能把会随删除/重排变化的列表索引当身份。
+        self.ingredient_ref = ingredient_ref
 
     def run(self):
         status = "未知"
@@ -200,10 +203,19 @@ class IngredientDialog(QDialog):
             QMessageBox.warning(self, "错误", "成分表管理器不可用。")
             return
         self.setWindowTitle("成分表管理")
-        # 左右分栏需要足够宽度：左栏最小约 810px，右栏提示宽度约 500px。
-        # 旧默认 1150px 会让左栏被裁切并挤压右栏。
-        self.setMinimumSize(1200, 760)
-        self.resize(1480, 960)
+        # 默认尺寸按屏幕可用工作区计算，避免固定 1480x960 超出笔记本屏幕；
+        # 宽屏目标左栏约 900px、右栏约 550px，小屏保留可滚动/可拖动分隔条。
+        screen = QApplication.primaryScreen()
+        avail = screen.availableGeometry() if screen is not None else None
+        if avail is not None and avail.width() > 0 and avail.height() > 0:
+            target_w = min(1480, max(600, avail.width() - 40))
+            target_h = min(960, max(480, avail.height() - 40))
+            min_w = min(900, max(400, avail.width() - 40))
+            min_h = min(620, max(400, avail.height() - 40))
+        else:
+            target_w, target_h, min_w, min_h = 1480, 960, 900, 620
+        self.setMinimumSize(min_w, min_h)
+        self.resize(target_w, target_h)
         self._build_ui()
         self._reload_categories_for_company()
         self._product_edit.setText(getattr(self._main, "_product_name", "") or "")
@@ -1298,7 +1310,8 @@ class IngredientDialog(QDialog):
                 "name_cn": (last.get("chinese_name") or "").strip(),
                 "mass_percent": mass,
             }
-            worker = HazardWorker(len(ingredients) - 1, ing_for_check)
+            last_ref = self._ingredient_manager.ingredients[-1] if getattr(self._ingredient_manager, "ingredients", None) else None
+            worker = HazardWorker(len(ingredients) - 1, ing_for_check, ingredient_ref=last_ref)
             worker.finished.connect(self._on_hazard_finished)
             self._hazard_workers.append(worker)
             worker.start()
@@ -1310,9 +1323,20 @@ class IngredientDialog(QDialog):
             worker.deleteLater()
         if self._dialog_closed:
             return
-        if ing_idx < len(self._ingredient_manager.ingredients):
-            self._ingredient_manager.ingredients[ing_idx]["hazard_status"] = status
-            self._ingredient_manager.ingredients[ing_idx]["hazard_reason"] = hazard_reason or ""
+        target = None
+        ref = getattr(worker, "ingredient_ref", None) if worker is not None else None
+        if ref is not None:
+            for row in self._ingredient_manager.ingredients:
+                if row is ref:
+                    target = row
+                    break
+        else:
+            # 仅兼容无 sender 的直接调用/旧测试；真实异步任务始终携带 ref。
+            if ing_idx < len(self._ingredient_manager.ingredients):
+                target = self._ingredient_manager.ingredients[ing_idx]
+        if target is not None:
+            target["hazard_status"] = status
+            target["hazard_reason"] = hazard_reason or ""
             self._ingredient_manager.save()
         self._refresh_table()
 
@@ -1416,6 +1440,24 @@ class IngredientDialog(QDialog):
                     setattr(main, attr, None)
             main._form_data["assessment_snapshot"] = {}
             main._form_data["review_approval"] = {}
+            # 旧自动检索结果和仍打开的检索窗口审核状态也必须失效。
+            if hasattr(main, "_auto_retrieve_dialog_result"):
+                main._auto_retrieve_dialog_result = None
+            main._data_revision = int(getattr(main, "_data_revision", 0)) + 1
+            dlg = getattr(main, "_auto_retrieve_dialog", None)
+            if dlg is not None:
+                try:
+                    dlg._review_confirmed = False
+                    dlg._review_report = None
+                    if hasattr(dlg, "_fill_btn"):
+                        dlg._fill_btn.setEnabled(False)
+                    if hasattr(dlg, "_review_ack_cb"):
+                        dlg._review_ack_cb.setChecked(False)
+                        dlg._review_ack_cb.setEnabled(False)
+                    if hasattr(dlg, "_review_text"):
+                        dlg._review_text.clear()
+                except RuntimeError:
+                    pass
 
     def _save_dialog_state_to_main(self) -> None:
         """将当前弹窗中的关键信息缓存回主窗口，供下次打开时恢复。"""
@@ -1466,7 +1508,26 @@ class IngredientDialog(QDialog):
                 self._import_worker.deleteLater()
             self._import_worker = None
 
+    def _validate_embedded_before_close(self) -> bool:
+        """关闭前校验内嵌试验数据；非法值必须提示并留在弹窗，不能静默丢失。"""
+        widget = getattr(self, "_physical_test_widget", None)
+        if widget is None or not hasattr(widget, "collect_validated_data"):
+            return True
+        try:
+            _data, err = widget.collect_validated_data()
+        except Exception as exc:
+            err = str(exc)
+        if err:
+            QMessageBox.warning(
+                self, "混合物试验数据",
+                err + "\n\n请修正右下方试验数据后再关闭。",
+            )
+            return False
+        return True
+
     def _on_close_clicked(self):
+        if not self._validate_embedded_before_close():
+            return
         self._dialog_closed = True
         self._save_dialog_state_to_main()
         self._hand_off_running_workers()
@@ -1474,6 +1535,9 @@ class IngredientDialog(QDialog):
 
     def closeEvent(self, event):
         """关闭时断开 worker 回调并标记已关闭，避免导入完成后访问已销毁的控件。"""
+        if not self._validate_embedded_before_close():
+            event.ignore()
+            return
         self._dialog_closed = True
         self._save_dialog_state_to_main()
         self._hand_off_running_workers()
@@ -1481,6 +1545,8 @@ class IngredientDialog(QDialog):
 
     def reject(self):
         """Escape 或取消时同样断开 worker，避免导入完成后访问已销毁的控件。"""
+        if not self._validate_embedded_before_close():
+            return
         self._dialog_closed = True
         self._save_dialog_state_to_main()
         self._hand_off_running_workers()

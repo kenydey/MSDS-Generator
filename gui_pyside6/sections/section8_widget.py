@@ -177,13 +177,17 @@ class Section8Widget(QFrame):
             r["row"].deleteLater()
         for key in self._text_fields:
             self._text_fields[key].clear()
+        try:
+            from src.oel_notes import clean_oel_remark
+        except Exception:
+            clean_oel_remark = lambda x, _row=None: x
         for item in section_data:
             label = item.get("label", "")
             value = item.get("value", "")
             if label == "职业接触限值":
                 for line in value.splitlines():
                     parts = [p.strip() for p in line.split("\t")] + ["", "", "", "", ""]
-                    self._add_oel_row(parts[0], parts[1], parts[2], parts[3], parts[4])
+                    self._add_oel_row(parts[0], parts[1], parts[2], parts[3], clean_oel_remark(parts[4]))
             elif label in self._text_fields:
                 self._text_fields[label].setPlainText(value)
         if not any(item.get("label") == "职业接触限值" for item in section_data):

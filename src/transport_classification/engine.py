@@ -98,6 +98,40 @@ def _rule_inputs(
         value = info.get("ate")
         return value if isinstance(value, (int, float)) else None
 
+    # 蒸气 LC50 必须为 ppmV；统一引擎可能给出 mg/L，未提供分子量时不能冒充 ppmV。
+    vapor_ppmv = None
+    raw_vapor_ppmv = props.get("inhalation_vapor_lc50_ppmv", props.get("vapor_lc50_ppmv"))
+    if raw_vapor_ppmv not in (None, ""):
+        try:
+            vapor_ppmv = float(raw_vapor_ppmv)
+        except (TypeError, ValueError):
+            vapor_ppmv = None
+    if vapor_ppmv is None:
+        vinfo = (acute.get("inhalation") or {}).get("vapor") if isinstance(acute.get("inhalation"), dict) else None
+        if isinstance(vinfo, dict) and vinfo.get("ate") is not None:
+            try:
+                vval = float(vinfo.get("ate"))
+            except (TypeError, ValueError):
+                vval = None
+            vunit = str(vinfo.get("unit") or "").strip().lower()
+            if vval is not None and vunit in ("ppmv", "ppm"):
+                vapor_ppmv = vval
+            elif vval is not None and vunit == "mg/l":
+                try:
+                    mw = float(props.get("molecular_weight") or props.get("mw"))
+                except (TypeError, ValueError):
+                    mw = 0.0
+                if mw > 0:
+                    # 25℃ 近似：ppm = mg/L × 24450 / 分子量；仅作换算并保留单位来源。
+                    vapor_ppmv = vval * 24450.0 / mw
+    vapor_ratio = None
+    try:
+        sat_ppmv = float(props.get("vapor_saturated_concentration_ppmv"))
+        if vapor_ppmv is not None and vapor_ppmv > 0:
+            vapor_ratio = sat_ppmv / vapor_ppmv
+    except (TypeError, ValueError):
+        vapor_ratio = None
+
     skin = next((h for h in assessment.hazards if h.hazard_key == "skin_corr"), None)
     class9_group = props.get("class9_group") or ""
     class9_pg = props.get("class9_pg") or ""
@@ -192,6 +226,16 @@ def _rule_inputs(
             class9_group = "M7"
         else:
             aquatic_warnings.append("水生环境危害但无法确定液体/固体，不能自动选择 M6/M7")
+    # 加和和 0 不是“存在水生危害证据”；None 才能让规则引擎的 exists 为假。
+    for _sum_name, _sum_val in (("acute", aquatic_acute_sum), ("chronic", aquatic_chronic_sum)):
+        try:
+            if _sum_val is not None and float(_sum_val) <= 0:
+                if _sum_name == "acute":
+                    aquatic_acute_sum = None
+                else:
+                    aquatic_chronic_sum = None
+        except (TypeError, ValueError):
+            pass
     if (aquatic_acute_sum is not None or aquatic_chronic_sum is not None) and not aquatic_calc:
         aquatic_calc = aquatic_mixture_category(
             aquatic_acute_sum, aquatic_chronic_sum,
@@ -204,7 +248,7 @@ def _rule_inputs(
         "oral_ld50_mg_kg": _ate("oral"),
         "dermal_ld50_mg_kg": _ate("dermal"),
         "inhalation_dust_mist_lc50_mg_l": _ate("inhalation", "dust_mist"),
-        "inhalation_vapor_lc50_ppmv": _ate("inhalation", "vapor"),
+        "inhalation_vapor_lc50_ppmv": vapor_ppmv,
         "skin_corr_category": str(skin.category or "").upper() if skin else "",
         "flammable_solid_category": props.get("flammable_solid_category"),
         "self_heating_category": props.get("self_heating_category"),
@@ -247,6 +291,7 @@ def _rule_inputs(
         "aquatic_mixture_warnings": aquatic_warnings,
         "aquatic_mixture_methods": aquatic_methods,
         "vapor_saturated_concentration_ppmv": props.get("vapor_saturated_concentration_ppmv"),
+        "vapor_ratio": vapor_ratio,
         "explosive_test_series": props.get("explosive_test_series"),
         "class9_group": class9_group,
         "class9_pg": class9_pg,
@@ -270,7 +315,7 @@ def classify_transport(
 ) -> TransportClassification:
     pg3, fp, bp, fp_estimated = class3_candidate(assessment, per_ingredient_data, mixture_properties)
     pg8, pg8_estimated = class8_candidate(assessment)
-    pg61, routes61 = class61_candidate(assessment)
+    pg61, routes61 = class61_candidate(assessment, mixture_properties)
     environmental = bool(
         [h for h in assessment.hazards if h.hazard_key in ("aquatic_acute", "aquatic_chronic")]
     )

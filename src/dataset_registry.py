@@ -183,11 +183,17 @@ def verify_manifest() -> Dict[str, Any]:
     if not manifest:
         return {"ok": False, "issues": ["缺少 dataset_manifest.json"], "changed": [], "missing": []}
     datasets = manifest.get("datasets") or {}
-    for name, old in datasets.items():
+    # 必须以 DATASETS 规范全集为准：清单被截断/删除条目不能算通过。
+    for name, spec in DATASETS.items():
+        old = datasets.get(name)
         if not isinstance(old, dict):
+            missing.append(name)
+            issues.append(f"清单缺少数据集条目：{name}")
             continue
-        rel = old.get("path")
-        if not rel:
+        rel, kind = spec
+        if str(old.get("path") or "") != rel or str(old.get("kind") or "") != kind:
+            issues.append(f"清单条目路径/类型与规范不符：{name}")
+            changed.append(name)
             continue
         path = ROOT / rel
         if not path.exists():
@@ -196,10 +202,14 @@ def verify_manifest() -> Dict[str, Any]:
         current = _sha256(path) if path.is_file() else _dir_hash(path)
         if current != old.get("sha256"):
             changed.append(name)
+    for name in datasets:
+        if name not in DATASETS:
+            issues.append(f"清单包含未知数据集：{name}")
+            changed.append(name)
     if missing:
-        issues.append("缺少数据文件：" + "、".join(missing))
+        issues.append("缺少数据文件或条目：" + "、".join(missing))
     if changed:
-        issues.append("数据文件已变化，需刷新清单：" + "、".join(changed))
+        issues.append("数据文件/清单已变化，需刷新清单：" + "、".join(changed))
     return {"ok": not issues, "issues": issues, "changed": changed, "missing": missing,
             "count": len(datasets), "generated_at": manifest.get("generated_at", "")}
 

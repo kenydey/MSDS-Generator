@@ -83,23 +83,69 @@ def class8_candidate(assessment: MixtureAssessment) -> Tuple[Optional[str], bool
     return "II", True
 
 
-def class61_candidate(assessment: MixtureAssessment) -> Tuple[Optional[str], List[str]]:
+def _transport_pg_from_ate(ate: Any, route: str, form: str = "", unit: str = "", props: Optional[Dict[str, Any]] = None) -> str:
+    """按运输规则阈值从实际 ATE/LC50 得到 PG；不能仅凭 GHS 类别映射。"""
+    value = _safe_float(ate)
+    if value is None or value <= 0:
+        return ""
+    unit_l = (unit or "").strip().lower().replace(" ", "")
+    if route in ("oral", "dermal"):
+        if unit_l and unit_l not in ("mg/kg", "mgkg"):
+            return ""
+        if route == "oral":
+            return "I" if value <= 5 else "II" if value <= 50 else "III" if value <= 300 else ""
+        return "I" if value <= 50 else "II" if value <= 200 else "III" if value <= 1000 else ""
+    if form == "dust_mist":
+        if unit_l and unit_l not in ("mg/l", "mgl"):
+            return ""
+        return "I" if value <= 0.2 else "II" if value <= 2 else "III" if value <= 4 else ""
+    if form in ("gas", "vapor"):
+        if unit_l and unit_l not in ("ppmv", "ppm"):
+            # mg/L 需要分子量换算；不能在未换算时直接拿 ppmV 阈值比较。
+            return ""
+        if form == "vapor":
+            try:
+                from src.adr_criteria import vapor_pg
+                sat = _safe_float((props or {}).get("vapor_saturated_concentration_ppmv"))
+                return vapor_pg(value, sat)
+            except Exception:
+                return ""
+        return "I" if value <= 1000 else "II" if value <= 3000 else "III" if value <= 5000 else ""
+    return ""
+
+
+def _class61_entries(assessment: MixtureAssessment, props: Optional[Dict[str, Any]] = None) -> List[Tuple[str, str]]:
     entries: List[Tuple[str, str]] = []
     acute = _acute_categories(assessment)
-    for route in ("oral", "dermal", "inhalation"):
+    for route in ("oral", "dermal"):
         info = acute.get(route)
-        cats: List[str] = []
-        if isinstance(info, dict):
-            if info.get("category"):
-                cats.append(str(info.get("category")))
-            elif route == "inhalation":
-                for value in info.values():
-                    if isinstance(value, dict) and value.get("category"):
-                        cats.append(str(value.get("category")))
-        for cat in cats:
-            # 运输 Class 6.1 的 PG I/II/III 对应 GHS 类别 1/2/3。
-            if cat in ("1", "2", "3"):
-                entries.append((route, {"1": "I", "2": "II", "3": "III"}[cat]))
+        if not isinstance(info, dict):
+            continue
+        pg = _transport_pg_from_ate(info.get("ate"), route, unit=str(info.get("unit") or ""), props=props)
+        if pg:
+            entries.append((route, pg))
+    info = acute.get("inhalation")
+    if isinstance(info, dict):
+        if any(k in info for k in ("gas", "vapor", "dust_mist")):
+            for form in ("gas", "vapor", "dust_mist"):
+                sub = info.get(form)
+                if not isinstance(sub, dict):
+                    continue
+                pg = _transport_pg_from_ate(sub.get("ate"), "inhalation", form=form, unit=str(sub.get("unit") or ""), props=props)
+                if pg:
+                    entries.append(("inhalation", pg))
+        else:
+            form = str(info.get("form") or "").strip().lower()
+            if form in ("gas", "vapor", "dust_mist"):
+                pg = _transport_pg_from_ate(info.get("ate"), "inhalation", form=form, unit=str(info.get("unit") or ""), props=props)
+                if pg:
+                    entries.append(("inhalation", pg))
+    return entries
+
+
+def class61_candidate(assessment: MixtureAssessment, mixture_properties: Optional[Dict[str, Any]] = None) -> Tuple[Optional[str], List[str]]:
+    props = mixture_properties if isinstance(mixture_properties, dict) else {}
+    entries = _class61_entries(assessment, props)
     if not entries:
         return None, []
     best_route, pg = entries[0]

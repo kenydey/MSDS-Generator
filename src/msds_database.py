@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from src.version_sort import record_recency_key
 from typing import Any, Dict, List, Optional, Tuple
 from datetime import datetime
 
@@ -242,10 +243,7 @@ class MSDSDatabase:
             if (r.get("公司名称") or "").strip() == company
             and (r.get("产品名称") or "").strip() == product
         ]
-        matches.sort(
-            key=lambda x: (x.get("修订日期") or "", x.get("版本号") or ""),
-            reverse=True,
-        )
+        matches.sort(key=record_recency_key, reverse=True)
         return matches
 
     def get_by_product_id(
@@ -262,10 +260,7 @@ class MSDSDatabase:
             if (r.get("产品ID") or "").strip() == pid
             and (not company or (r.get("公司名称") or "").strip() == company)
         ]
-        matches.sort(
-            key=lambda x: (x.get("修订日期") or "", x.get("版本号") or ""),
-            reverse=True,
-        )
+        matches.sort(key=record_recency_key, reverse=True)
         return matches
 
     def get_latest_by_product_id(

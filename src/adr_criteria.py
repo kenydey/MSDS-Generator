@@ -49,6 +49,7 @@ def class61_pg(
     dermal: Optional[float] = None,
     dust_mist: Optional[float] = None,
     vapor: Optional[float] = None,
+    vapor_saturated_ppmv: Optional[float] = None,
 ) -> str:
     """按 ADR 2.2.61.1.7/2.2.61.1.8 返回最严重 PG。"""
     pgs: List[str] = []
@@ -59,7 +60,8 @@ def class61_pg(
     if dust_mist is not None:
         pgs.append("I" if dust_mist <= 0.2 else ("II" if dust_mist <= 2 else ("III" if dust_mist <= 4 else "")))
     if vapor is not None:
-        pgs.append("I" if vapor <= 1000 else ("II" if vapor <= 3000 else ("III" if vapor <= 5000 else "")))
+        # 蒸气必须同时满足 V/LC50 比例；饱和蒸气压缺失时不能直接给 PG。
+        pgs.append(vapor_pg(vapor, vapor_saturated_ppmv))
     valid = [p for p in pgs if p]
     return min(valid, key=lambda p: {"I": 0, "II": 1, "III": 2}[p]) if valid else ""
 

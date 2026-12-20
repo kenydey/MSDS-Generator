@@ -73,10 +73,18 @@ def load_json_with_recovery(path: Path, default: Any = None) -> Any:
                     return json.load(f)
             except (json.JSONDecodeError, OSError):
                 pass
-        for i in range(1, 6):
-            bak = Path(f"{path}.bak.{i}")
-            if not bak.exists():
-                continue
+        # 恢复顺序必须覆盖所有实际存在的 .bak.N，而不是硬编码前 5 份；
+        # 这样 backup_count>5 的调用方也能恢复。
+        backups = []
+        prefix = path.name + ".bak."
+        try:
+            for candidate in path.parent.glob(path.name + ".bak.*"):
+                suffix = candidate.name[len(prefix):]
+                if suffix.isdigit():
+                    backups.append((int(suffix), candidate))
+        except OSError:
+            backups = []
+        for _n, bak in sorted(backups):
             try:
                 with open(bak, "r", encoding="utf-8") as f:
                     data = json.load(f)

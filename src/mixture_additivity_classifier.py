@@ -264,7 +264,8 @@ def _calculate_mixture_ate(
                     thresholds = ACUTE_TOXICITY_THRESHOLDS.get(f"Acute Tox. {category}", {})
                     threshold = thresholds.get(route)
                     if threshold:
-                        ate = threshold / 1000.0 if route != "inhalation" else threshold / 10.0
+                        # ATE 与 LD50/LC50 同单位；阈值/估计值不再做内部缩放。
+                        ate = float(threshold)
                     break
             # 无 LD50 且 GHS 未解析到时，用 H 代码推断 ATE
             if ate is None:
@@ -274,15 +275,15 @@ def _calculate_mixture_ate(
                     if not h:
                         continue
                     if route == "oral" and h in H_TO_ATE_ORAL:
-                        ate = H_TO_ATE_ORAL[h] / 1000.0
+                        ate = float(H_TO_ATE_ORAL[h])
                         log.append(f"  成分 {ing.name or ing.cas}: 从 {h} 推断口服 ATE={ate:.4f}")
                         break
                     if route == "dermal" and h in H_TO_ATE_DERMAL:
-                        ate = H_TO_ATE_DERMAL[h] / 1000.0
+                        ate = float(H_TO_ATE_DERMAL[h])
                         log.append(f"  成分 {ing.name or ing.cas}: 从 {h} 推断经皮 ATE={ate:.4f}")
                         break
                     if route == "inhalation" and h in H_TO_ATE_INHALATION:
-                        ate = H_TO_ATE_INHALATION[h] / 10.0
+                        ate = float(H_TO_ATE_INHALATION[h])
                         log.append(f"  成分 {ing.name or ing.cas}: 从 {h} 推断吸入 ATE={ate:.4f}")
                         break
             if ate is None:

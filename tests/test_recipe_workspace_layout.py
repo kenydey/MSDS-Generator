@@ -71,6 +71,8 @@ def test_recipe_dialog_persists_embedded_mixture_data_and_invalidates_review(qap
     assert main._last_assessment is None and main._assessment_review_ack is None
     dlg._physical_test_widget._widgets["flash_point_c"].setText("not-a-number")
     assert dlg._collect_physical_test_data(show_warning=False) is None
+    # 恢复合法值，避免关闭时触发面向用户的校验提示模态框。
+    dlg._physical_test_widget._widgets["flash_point_c"].setText("25")
     dlg.close()
 
 
@@ -89,16 +91,21 @@ def test_formula_database_round_trips_mixture_test_data(tmp_path):
 
 def test_recipe_dialog_default_size_fits_both_columns(qapp):
     from gui_pyside6.dialogs.ingredient_dialog import IngredientDialog
+    screen = qapp.primaryScreen()
+    avail = screen.availableGeometry() if screen is not None else None
     main = _FakeMain()
     dlg = IngredientDialog(main)
     dlg.show()
     qapp.processEvents()
     dlg._apply_default_split_sizes()
     qapp.processEvents()
-    assert dlg.width() >= 1450
+    if avail is not None and avail.width() > 0:
+        assert dlg.width() <= avail.width()
+        assert dlg.height() <= avail.height()
     left_scroll = dlg._body_splitter.widget(0)
     right_panel = dlg._body_splitter.widget(1)
-    assert left_scroll.viewport().width() >= left_scroll.widget().minimumSizeHint().width()
-    assert right_panel.width() >= right_panel.sizeHint().width()
+    if avail is None or avail.width() >= 1400:
+        assert left_scroll.viewport().width() >= left_scroll.widget().minimumSizeHint().width()
+        assert right_panel.width() >= right_panel.sizeHint().width()
     assert dlg._right_splitter.count() == 2
     dlg.close()

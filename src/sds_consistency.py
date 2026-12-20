@@ -73,6 +73,16 @@ def _section_map(form_data: Dict[str, Any], key: str) -> Dict[str, str]:
     return out
 
 
+_NO_DATA_VALUES = {"无资料", "无资料。", "无资料.", "暂无数据", "暂无数据。", "无数据", "未填写", "—", "-", "/", "n/a", "na", "none"}
+
+
+def _has_effective_text(value: Any) -> bool:
+    s = str(value or "").strip()
+    if not s or s.lower() in _NO_DATA_VALUES:
+        return False
+    return True
+
+
 def _values(m: Dict[str, str], *keys: str) -> str:
     for k in keys:
         if str(m.get(k) or "").strip():
@@ -206,9 +216,9 @@ def build_consistency_report(
     # ---- 第 8 部分：OEL ----
     oel_rows = list(getattr(assessment, "oel_rows", []) or [])
     oel_text = _values(s8, "职业接触限值")
-    if oel_rows and not oel_text:
+    if oel_rows and not _has_effective_text(oel_text):
         add("warn", "第8节", "职业接触限值", "oel-missing", "评估生成了 OEL 行，但第 8 部分未填写职业接触限值")
-    elif oel_rows and oel_text:
+    elif oel_rows and _has_effective_text(oel_text):
         form_oel_cas = set()
         for line in oel_text.splitlines():
             parts = [p.strip() for p in line.split("\t")]
@@ -216,7 +226,7 @@ def build_consistency_report(
                 form_oel_cas.add(parts[1])
         expected_cas = {str(r.get("CAS No.") or r.get("cas") or "").strip() for r in oel_rows}
         expected_cas.discard("")
-        if form_oel_cas and expected_cas and not expected_cas.issubset(form_oel_cas):
+        if expected_cas and not expected_cas.issubset(form_oel_cas):
             add("warn", "第8节", "职业接触限值", "oel-cas-missing",
                 "第 8 部分 OEL 缺少评估组分的 CAS：" + "、".join(sorted(expected_cas - form_oel_cas)))
 
@@ -224,9 +234,9 @@ def build_consistency_report(
     exposure_rows = list(getattr(assessment, "exposure_rows", []) or [])
     dnel_rows = [r for r in exposure_rows if isinstance(r, dict) and str(r.get("数据类型") or "") == "DNEL"]
     pnec_rows = [r for r in exposure_rows if isinstance(r, dict) and str(r.get("数据类型") or "") == "PNEC"]
-    if dnel_rows and not _values(s11, "DNEL", "其他毒理学信息"):
+    if dnel_rows and not _has_effective_text(_values(s11, "DNEL", "其他毒理学信息")):
         add("warn", "第11节", "DNEL", "dnel-missing", "评估生成了 DNEL 行，但第 11 部分未填写 DNEL")
-    if pnec_rows and not _values(s12, "PNEC"):
+    if pnec_rows and not _has_effective_text(_values(s12, "PNEC")):
         add("warn", "第12节", "PNEC", "pnec-missing", "评估生成了 PNEC 行，但第 12 部分未填写 PNEC")
 
     # ---- 第 11/12 部分：关键危害文本是否存在 ----

@@ -647,11 +647,6 @@
             "field": "inhalation_dust_mist_lc50_mg_l",
             "op": "le",
             "value": 0.2
-          },
-          {
-            "field": "inhalation_vapor_lc50_ppmv",
-            "op": "le",
-            "value": 1000
           }
         ]
       },
@@ -667,15 +662,13 @@
       "inputs": [
         "oral_ld50_mg_kg",
         "dermal_ld50_mg_kg",
-        "inhalation_dust_mist_lc50_mg_l",
-        "inhalation_vapor_lc50_ppmv"
+        "inhalation_dust_mist_lc50_mg_l"
       ],
       "assumptions": [],
       "requires": [
         "oral_ld50_mg_kg",
         "dermal_ld50_mg_kg",
-        "inhalation_dust_mist_lc50_mg_l",
-        "inhalation_vapor_lc50_ppmv"
+        "inhalation_dust_mist_lc50_mg_l"
       ]
     },
     {
@@ -724,20 +717,6 @@
                 "value": 2
               }
             ]
-          },
-          {
-            "all": [
-              {
-                "field": "inhalation_vapor_lc50_ppmv",
-                "op": "gt",
-                "value": 1000
-              },
-              {
-                "field": "inhalation_vapor_lc50_ppmv",
-                "op": "le",
-                "value": 3000
-              }
-            ]
           }
         ]
       },
@@ -753,15 +732,13 @@
       "inputs": [
         "oral_ld50_mg_kg",
         "dermal_ld50_mg_kg",
-        "inhalation_dust_mist_lc50_mg_l",
-        "inhalation_vapor_lc50_ppmv"
+        "inhalation_dust_mist_lc50_mg_l"
       ],
       "assumptions": [],
       "requires": [
         "oral_ld50_mg_kg",
         "dermal_ld50_mg_kg",
-        "inhalation_dust_mist_lc50_mg_l",
-        "inhalation_vapor_lc50_ppmv"
+        "inhalation_dust_mist_lc50_mg_l"
       ]
     },
     {
@@ -810,20 +787,6 @@
                 "value": 4
               }
             ]
-          },
-          {
-            "all": [
-              {
-                "field": "inhalation_vapor_lc50_ppmv",
-                "op": "gt",
-                "value": 3000
-              },
-              {
-                "field": "inhalation_vapor_lc50_ppmv",
-                "op": "le",
-                "value": 5000
-              }
-            ]
           }
         ]
       },
@@ -839,15 +802,13 @@
       "inputs": [
         "oral_ld50_mg_kg",
         "dermal_ld50_mg_kg",
-        "inhalation_dust_mist_lc50_mg_l",
-        "inhalation_vapor_lc50_ppmv"
+        "inhalation_dust_mist_lc50_mg_l"
       ],
       "assumptions": [],
       "requires": [
         "oral_ld50_mg_kg",
         "dermal_ld50_mg_kg",
-        "inhalation_dust_mist_lc50_mg_l",
-        "inhalation_vapor_lc50_ppmv"
+        "inhalation_dust_mist_lc50_mg_l"
       ]
     },
     {
@@ -1510,7 +1471,7 @@
             "value": 1000
           },
           {
-            "field": "vapor_saturated_concentration_ppmv",
+            "field": "vapor_ratio",
             "op": "ge",
             "value": 10
           }
@@ -1527,7 +1488,8 @@
       "basis": "V/LC50 符合 PG I 蒸气判据",
       "inputs": [
         "inhalation_vapor_lc50_ppmv",
-        "vapor_saturated_concentration_ppmv"
+        "vapor_saturated_concentration_ppmv",
+        "vapor_ratio"
       ],
       "assumptions": [],
       "requires": [
@@ -1546,7 +1508,7 @@
             "value": 3000
           },
           {
-            "field": "vapor_saturated_concentration_ppmv",
+            "field": "vapor_ratio",
             "op": "ge",
             "value": 1
           }
@@ -1563,7 +1525,8 @@
       "basis": "V/LC50 符合 PG II 蒸气判据",
       "inputs": [
         "inhalation_vapor_lc50_ppmv",
-        "vapor_saturated_concentration_ppmv"
+        "vapor_saturated_concentration_ppmv",
+        "vapor_ratio"
       ],
       "assumptions": [],
       "requires": [
@@ -2653,6 +2616,43 @@
       ],
       "requires": [
         "organic_peroxide_un"
+      ]
+    },
+    {
+      "rule_id": "ADR-2025-2.2.61-vapor-III",
+      "hazard_class": "6.1",
+      "when": {
+        "all": [
+          {
+            "field": "inhalation_vapor_lc50_ppmv",
+            "op": "le",
+            "value": 5000
+          },
+          {
+            "field": "vapor_ratio",
+            "op": "ge",
+            "value": 0.2
+          }
+        ]
+      },
+      "then": {
+        "hazard_class": "6.1",
+        "pg": "III",
+        "un": "",
+        "psn": ""
+      },
+      "status": "provisional",
+      "source": "ADR 2025 2.2.61.1.8",
+      "basis": "V/LC50 符合 PG III 蒸气判据",
+      "inputs": [
+        "inhalation_vapor_lc50_ppmv",
+        "vapor_saturated_concentration_ppmv",
+        "vapor_ratio"
+      ],
+      "assumptions": [],
+      "requires": [
+        "inhalation_vapor_lc50_ppmv",
+        "vapor_saturated_concentration_ppmv"
       ]
     }
   ]

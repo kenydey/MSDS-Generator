@@ -55,8 +55,8 @@ def parse_temperature_to_c(value: Any) -> Optional[float]:
         return None
     num = float(m.group(1))
     s_low = s.lower()
-    # 华氏度
-    if "°f" in s_low or " f" in s_low or "deg f" in s_low or "fahrenheit" in s_low:
+    # 华氏度：只认显式单位，不能用裸 " f" 子串（flash point / for / from）。
+    if re.search(r"(?:°\s*f\b|\bdeg(?:ree)?s?\s*f\b|\bfahrenheit\b|\d\s*f\b)", s_low):
         return round((num - 32.0) * 5.0 / 9.0, 2)
     # 默认摄氏度
     return round(num, 2)
@@ -73,13 +73,19 @@ def parse_ld50_mgkg(value: Any) -> Optional[float]:
     s = str(value).strip()
     if not s:
         return None
-    # 优先匹配 mg/kg
+    # 不等式/范围无法还原为确定 LD50，不用首个数冒充。
+    if re.search(r"(?:^|[\s(])(?:[<>≤≥]=?|约|大约)", s) or re.search(r"\d\s*[-~–—]\s*\d", s):
+        return None
+    # g/kg 必须优先识别，避免被当作 mg/kg 或取首数。
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(?:g/kg|g\s*kg[-_]?1|g\.kg)", s, re.I)
+    if m:
+        return float(m.group(1)) * 1000.0
+    # 匹配 mg/kg
     m = re.search(r"(\d+(?:\.\d+)?)\s*(?:mg/kg|mg\s*kg[-_]?1|mg\.kg)", s, re.I)
     if m:
         return float(m.group(1))
-    # 兜底：取第一个数字
-    m = _RE_NUM.search(s)
-    return float(m.group(1)) if m else None
+    # 无法确认单位：不取首个数。
+    return None
 
 
 class TransportDataFetcher:
@@ -111,9 +117,12 @@ class TransportDataFetcher:
         """
         out: Dict[str, Any] = dict(raw or {})
 
-        fp = out.get("flash_point")
-        bp = out.get("boiling_point")
-        ld50 = out.get("ld50_oral")
+        # 兼容旧键与规范 *_c/*_mgkg 键；不能读不到时用 None 覆盖已有规范值。
+        fp = out.get("flash_point") if out.get("flash_point") is not None else out.get("flash_point_c")
+        bp = out.get("boiling_point") if out.get("boiling_point") is not None else out.get("boiling_point_c")
+        ld50 = (out.get("ld50_oral") if out.get("ld50_oral") is not None
+                else out.get("ld50_oral_mgkg") if out.get("ld50_oral_mgkg") is not None
+                else out.get("oral_ld50"))
 
         fp_c = parse_temperature_to_c(fp)
         bp_c = parse_temperature_to_c(bp)
@@ -138,8 +147,17 @@ class TransportDataFetcher:
             except Exception:
                 pass
 
-        out["flash_point_c"] = fp_c
-        out["boiling_point_c"] = bp_c
-        out["ld50_oral_mgkg"] = ld50_mgkg
+        if fp_c is not None:
+            out["flash_point_c"] = fp_c
+        elif "flash_point_c" not in out:
+            out["flash_point_c"] = None
+        if bp_c is not None:
+            out["boiling_point_c"] = bp_c
+        elif "boiling_point_c" not in out:
+            out["boiling_point_c"] = None
+        if ld50_mgkg is not None:
+            out["ld50_oral_mgkg"] = ld50_mgkg
+        elif "ld50_oral_mgkg" not in out:
+            out["ld50_oral_mgkg"] = None
         return out
 

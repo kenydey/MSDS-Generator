@@ -37,7 +37,8 @@ def lookup_organic_peroxide(name: str) -> List[Dict[str, Any]]:
         if not isinstance(row, dict):
             continue
         key = _norm(row.get("organic_peroxide") or "")
-        if key and (target == key or target in key or key in target):
+        # 查询单组分名称必须规范化后全名相等，不能命中多组分混合配方。
+        if key and target == key:
             out.append(dict(row))
     return out
 
@@ -69,31 +70,37 @@ def _num(text: Any) -> Optional[float]:
 def _conc_matches(rule: str, value: Optional[float]) -> Optional[bool]:
     if value is None:
         return None
-    text = str(rule or "").strip().replace("≤", "<=").replace("≥", ">=").replace("–", "-")
+    text = str(rule or "").strip().replace("≤", "<=").replace("≥", ">=").replace("–", "-").replace("\uf0a3", "<=")
     if not text:
         return None
-    nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", text)]
-    if not nums:
+    # 多组分 AND 规则（如 "< 82 + >9"）需要多个组分浓度，不能拿单值判定。
+    if "+" in text:
         return None
-    upper = False
-    lower = False
-    if "<=" in text or "≤" in text:
-        upper = True
-    if ">=" in text or "≥" in text:
-        lower = True
-    if lower and upper and len(nums) >= 2:
-        return nums[0] <= value <= nums[1]
-    if "<=" in text:
-        return value <= nums[0]
-    if ">=" in text:
-        return value >= nums[0]
-    if text.startswith(">") and len(nums) >= 2:
-        return nums[0] < value <= nums[1]
-    if text.startswith("<"):
-        return value <= nums[0]
-    if "-" in text and len(nums) >= 2:
-        return nums[0] <= value <= nums[1]
-    return abs(value - nums[0]) < 1e-9
+    m = re.match(r"^\s*(<=|>=|<|>)?\s*(\d+(?:\.\d+)?)\s*(?:-\s*(\d+(?:\.\d+)?))?", text)
+    if not m:
+        return None
+    op = m.group(1) or ""
+    lo = float(m.group(2))
+    hi = float(m.group(3)) if m.group(3) is not None else None
+    if hi is not None:
+        if op == ">":
+            return lo < value <= hi
+        if op == "<":
+            return lo <= value < hi
+        if op == ">=":
+            return lo <= value <= hi
+        if op == "<=":
+            return lo <= value <= hi
+        return lo <= value <= hi
+    if op == "<=":
+        return value <= lo
+    if op == ">=":
+        return value >= lo
+    if op == "<":
+        return value < lo
+    if op == ">":
+        return value > lo
+    return abs(value - lo) < 1e-9
 
 
 def select_organic_peroxide(name: str, concentration: Optional[float] = None,
@@ -108,15 +115,15 @@ def select_organic_peroxide(name: str, concentration: Optional[float] = None,
         return {"status": "not_found", "rows": []}
     filtered = []
     for row in rows:
-        if concentration is not None and _conc_matches(row.get("concentration") or "", concentration) is False:
+        if concentration is not None and str(row.get("concentration") or "").strip() and _conc_matches(row.get("concentration") or "", concentration) is not True:
             continue
-        if diluent_a is not None and _conc_matches(row.get("diluent_a") or "", diluent_a) is False:
+        if diluent_a is not None and str(row.get("diluent_a") or "").strip() and _conc_matches(row.get("diluent_a") or "", diluent_a) is not True:
             continue
-        if diluent_b is not None and _conc_matches(row.get("diluent_b") or "", diluent_b) is False:
+        if diluent_b is not None and str(row.get("diluent_b") or "").strip() and _conc_matches(row.get("diluent_b") or "", diluent_b) is not True:
             continue
-        if inert_solid is not None and _conc_matches(row.get("inert_solid") or "", inert_solid) is False:
+        if inert_solid is not None and str(row.get("inert_solid") or "").strip() and _conc_matches(row.get("inert_solid") or "", inert_solid) is not True:
             continue
-        if water is not None and _conc_matches(row.get("water") or "", water) is False:
+        if water is not None and str(row.get("water") or "").strip() and _conc_matches(row.get("water") or "", water) is not True:
             continue
         if control_temp_c is not None and row.get("control_temp_c"):
             got = _num(row.get("control_temp_c"))

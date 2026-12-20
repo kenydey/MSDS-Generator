@@ -689,18 +689,40 @@ class AutoRetrieveDialog(QDialog):
         if not identifiers:
             QMessageBox.warning(self, "警告", "成分列表中无有效 CAS 号或化学名称！")
             return
+        # 新检索即废弃旧结果/审核，失败或取消时不得重新暴露旧数据。
+        if hasattr(self._main, "_auto_retrieve_dialog_result"):
+            self._main._auto_retrieve_dialog_result = None
+        self._review_confirmed = False
+        self._review_report = None
+        try:
+            self._fill_btn.setEnabled(False)
+            self._review_ack_cb.setChecked(False)
+            self._review_ack_cb.setEnabled(False)
+            self._review_text.clear()
+        except RuntimeError:
+            pass
+        self._retrieve_revision = int(getattr(self._main, "_data_revision", 0))
         prev = self._worker
         if prev is not None:
+            try:
+                prev.finished.disconnect(self._on_retrieve_done)
+                prev.progress.disconnect(self._on_worker_progress)
+            except (TypeError, RuntimeError):
+                pass
             if prev.isRunning():
                 prev.requestInterruption()
-                prev.wait(120_000)
-            prev.deleteLater()
+                # 线程仍受主窗口 orphan 列表持有，结束后 deleteLater；这里不阻塞 GUI。
+                if hasattr(self._main, "_register_orphan_worker"):
+                    self._main._register_orphan_worker(prev)
+            else:
+                prev.deleteLater()
             self._worker = None
         ow = getattr(self._main, "_auto_retrieve_worker", None)
-        if ow is not None and ow.isRunning():
-            ow.requestInterruption()
-            ow.wait(120_000)
-            ow.deleteLater()
+        if ow is not None and ow is not self._worker:
+            if ow.isRunning():
+                ow.requestInterruption()
+                if hasattr(self._main, "_register_orphan_worker"):
+                    self._main._register_orphan_worker(ow)
             self._main._auto_retrieve_worker = None
 
         oel_prefetch = self._build_oel_prefetch(ingredients)
@@ -745,13 +767,22 @@ class AutoRetrieveDialog(QDialog):
         try:
             self._retrieve_btn.setEnabled(True)
             self._retrieve_btn.setText("开始检索")
-            self._fill_btn.setEnabled(True)
+            self._fill_btn.setEnabled(bool(success))
             self._progress_bar.setVisible(False)
             self._cancel_retrieve_btn.setVisible(False)
             self._cancel_retrieve_btn.setEnabled(True)
             self._progress_label.setText("点击「开始检索」后在此显示进度；窗口可最小化，主界面可继续操作。")
         except RuntimeError:
             pass
+        if not success or int(getattr(self._main, "_data_revision", 0)) != int(getattr(self, "_retrieve_revision", 0)):
+            if hasattr(self._main, "_auto_retrieve_dialog_result"):
+                self._main._auto_retrieve_dialog_result = None
+            self._review_confirmed = False
+            self._review_report = None
+            try:
+                self._fill_btn.setEnabled(False)
+            except RuntimeError:
+                pass
         if not success:
             try:
                 if (error_msg or "").strip() == "已取消":
@@ -761,7 +792,17 @@ class AutoRetrieveDialog(QDialog):
             except RuntimeError:
                 pass
             return
+        if int(getattr(self._main, "_data_revision", 0)) != int(getattr(self, "_retrieve_revision", 0)):
+            try:
+                QMessageBox.information(self, "提示", "检索期间成分/试验数据已变化，结果已作废，请重新检索。")
+            except RuntimeError:
+                pass
+            return
         self._main._auto_retrieve_dialog_result = result
+        try:
+            self._fill_btn.setEnabled(True)
+        except RuntimeError:
+            pass
         QTimer.singleShot(0, partial(self._apply_retrieve_result, success, result, error_msg))
 
     def _apply_retrieve_result(self, success: bool, result: Optional[Dict], error_msg: str):

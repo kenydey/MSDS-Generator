@@ -64,8 +64,12 @@ def _any_bool(obs: Dict[str, Any], *keys: str) -> Optional[bool]:
 
 
 def _state(obs: Dict[str, Any]) -> str:
-    text = str(obs.get("state") or obs.get("phase") or "solid").strip().lower()
-    return "liquid" if ("liquid" in text or "液" in text) else "solid"
+    text = str(obs.get("state") or obs.get("phase") or "").strip().lower()
+    if "liquid" in text or "液" in text:
+        return "liquid"
+    if "solid" in text or "固" in text:
+        return "solid"
+    return ""
 
 
 def _gap(obs: Dict[str, Any]) -> Result:
@@ -121,18 +125,24 @@ def _internal_ignition(obs: Dict[str, Any]) -> Result:
 
 def _impact_boe(obs: Dict[str, Any]) -> Result:
     state = _state(obs)
+    if not state:
+        return _unknown("缺少固体/液体状态，不能选择 BOE 阳性阈值")
     pos = _num(obs, "positive_trials", "positive_count")
-    trials = _num(obs, "trials", "trial_count") or 10.0
+    trials = _num(obs, "trials", "trial_count")
     if pos is None:
         return _unknown("缺少 positive_trials")
     threshold = 1 if state == "liquid" else 5
     if pos >= threshold:
-        return _pos(f"{state} positive_trials={pos:g}/{trials:g} >= {threshold}")
-    return _neg(f"{state} positive_trials={pos:g}/{trials:g} < {threshold}")
+        return _pos(f"{state} positive_trials={pos:g} >= {threshold}")
+    if trials is not None and trials >= threshold:
+        return _neg(f"{state} positive_trials={pos:g}/{trials:g} < {threshold}")
+    return _unknown("阳性次数不足且试验总次数未完成，不能判定阴性")
 
 
 def _rotter(obs: Dict[str, Any]) -> Result:
     state = _state(obs)
+    if not state:
+        return _unknown("缺少固体/液体状态，不能选择 Rotter 判据")
     if state == "liquid":
         h = _num(obs, "median_drop_height_cm", "median_height_cm", "h50")
         if h is None:
@@ -163,11 +173,14 @@ def _fallhammer_30kg(obs: Dict[str, Any]) -> Result:
 
 
 def _modified12(obs: Dict[str, Any]) -> Result:
+    state = _state(obs)
+    if not state:
+        return _unknown("缺少固体/液体状态，不能选择 Modified 12 判据")
     h50 = _num(obs, "h50", "median_drop_height", "h50_cm")
     ref = _num(obs, "reference_h50", "reference_h50_cm")
     if h50 is None or ref is None:
         return _unknown("缺少 H50 或 reference H50")
-    if _state(obs) == "liquid":
+    if state == "liquid":
         return _pos("液体 H50 < isopropyl nitrate reference") if h50 < ref else _neg("液体 H50 >= reference")
     return _pos("固体 H50 <= dry RDX reference") if h50 <= ref else _neg("固体 H50 > dry RDX reference")
 
@@ -330,12 +343,12 @@ def _gmo_8a(obs: Dict[str, Any]) -> Result:
 
 def _gmo_8c(obs: Dict[str, Any]) -> Result:
     negatives = _num(obs, "negative_results", "negative_count")
-    tests = _num(obs, "tests", "test_count") or 5.0
+    tests = _num(obs, "tests", "test_count")
     if negatives is None:
         return _unknown("缺少 negative_results")
     if negatives >= 3:
         return _neg("最多 5 次试验内取得 3 个阴性结果")
-    if tests >= 5:
+    if tests is not None and tests >= 5:
         return _pos("5 次试验内未取得 3 个阴性结果")
     return _unknown("尚未完成最多 5 次试验")
 

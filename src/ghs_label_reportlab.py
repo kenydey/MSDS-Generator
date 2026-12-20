@@ -277,15 +277,23 @@ def _parse_ghs_pictograms(text: str) -> List[str]:
 
 
 def _parse_h_codes(text: str) -> List[str]:
-    import re
-    codes = re.findall(r"\b(H\d{3}[A-Za-z]*)\b", str(text or ""))
-    return list(dict.fromkeys(c.upper() for c in codes))
+    try:
+        from src.classification.rules import extract_h_codes
+        return extract_h_codes(text)
+    except ImportError:
+        import re
+        codes = re.findall(r"\b(H\d{3}[A-Za-z]*)\b", str(text or ""))
+        return list(dict.fromkeys(c for c in codes))
 
 
 def _parse_p_codes(text: str) -> List[str]:
-    import re
-    codes = re.findall(r"\b(P\d{3}(?:\+\d+)*(?:[A-Za-z]*)?)\b", str(text or ""))
-    return list(dict.fromkeys(c.upper() for c in codes))
+    try:
+        from src.classification.rules import extract_p_codes
+        return extract_p_codes(text)
+    except ImportError:
+        import re
+        codes = re.findall(r"\b(P\d{3}(?:\+P\d{3})*(?:\[[^\]]+\])?)\b", str(text or ""))
+        return list(dict.fromkeys(c.upper() for c in codes))
 
 
 def _get_ingredients_from_section3(sections: Dict) -> List[Dict]:
@@ -388,8 +396,9 @@ def render_ghs_label_to_pdf(
     except ImportError:
         resolve_h_code = lambda x: x
         resolve_p_code = lambda x: x
-    h_lines = h_top5 if h_top5 else ["H302"]
-    p_lines = p_top5 if p_top5 else ["P264"]
+    # 没有解析到 H/P 代码时必须为空；不得默认伪造 H302/P264 危险说明。
+    h_lines = h_top5 if h_top5 else []
+    p_lines = p_top5 if p_top5 else []
     h_display = _ensure_unicode("\n".join(resolve_h_code(h) for h in h_lines))
     # 使用 format_p_statements 按类别分组显示
     try:

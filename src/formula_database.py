@@ -10,6 +10,7 @@ from __future__ import annotations
 import csv
 import json
 from pathlib import Path
+from src.version_sort import record_recency_key
 from typing import Any, Dict, List, Optional, Tuple
 from datetime import datetime
 
@@ -49,17 +50,15 @@ def _normalize_record(rec: Dict[str, Any]) -> Dict[str, Any]:
     out["修订日期"] = str(rec.get("修订日期") or "").strip()
     ingredients = rec.get("成分列表")
     if isinstance(ingredients, list):
-        out["成分列表"] = [
-            {
-                "chinese_name": str(i.get("chinese_name", "") or "").strip(),
-                "english_name": str(i.get("english_name", "") or "").strip(),
-                "cas_number": str(i.get("cas_number", "") or "").strip(),
-                "concentration": str(i.get("concentration", "") or "").strip(),
-                "hazard_status": str(i.get("hazard_status", "") or "").strip(),
-            }
-            for i in ingredients
-            if isinstance(i, dict)
-        ]
+        out["成分列表"] = []
+        for i in ingredients:
+            if not isinstance(i, dict):
+                continue
+            # 保留原始扩展字段（如 hazard_reason），仅规范化已知字段。
+            item = dict(i)
+            for key in ("chinese_name", "english_name", "cas_number", "concentration", "hazard_status", "hazard_reason"):
+                item[key] = str(i.get(key, "") or "").strip()
+            out["成分列表"].append(item)
     else:
         out["成分列表"] = []
     phys = rec.get("理化性质")
@@ -157,10 +156,7 @@ class FormulaDatabase:
             if (r.get("公司名称") or "").strip() == company
             and (r.get("产品名称") or "").strip() == product
         ]
-        matches.sort(
-            key=lambda x: (x.get("修订日期") or "", x.get("版本号") or ""),
-            reverse=True,
-        )
+        matches.sort(key=record_recency_key, reverse=True)
         return matches
 
     def get_by_product_id(
@@ -177,10 +173,7 @@ class FormulaDatabase:
             if (r.get("产品ID") or "").strip() == pid
             and (not company or (r.get("公司名称") or "").strip() == company)
         ]
-        matches.sort(
-            key=lambda x: (x.get("修订日期") or "", x.get("版本号") or ""),
-            reverse=True,
-        )
+        matches.sort(key=record_recency_key, reverse=True)
         return matches
 
     def get_latest_by_product_id(

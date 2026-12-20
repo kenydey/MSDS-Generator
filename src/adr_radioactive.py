@@ -157,7 +157,14 @@ def excepted_package_limit(limits: Dict[str, Any], physical_state: str,
     if base is None:
         return {"status": "not_determinable", "basis": f"缺少 {unit}"}
     kind = str(contents_kind or "material").lower()
-    factor = row["material_package"] if kind in ("material", "substance") else row["instrument_package"]
+    factor_key = {
+        "material": "material_package", "substance": "material_package",
+        "instrument": "instrument_package", "instrument_package": "instrument_package",
+        "instrument_item": "instrument_item", "item": "instrument_item",
+    }.get(kind)
+    if factor_key is None:
+        return {"status": "not_determinable", "basis": f"未知内容物类型 {contents_kind}，需按 2.2.7.2.4.1.2 核对"}
+    factor = row[factor_key]
     return {"status": "matched", "unit": unit, "factor": factor,
             "limit_tbq": float(base) * float(factor), "basis": f"Table 2.2.7.2.4.1.2 {state}/{f}/{kind}"}
 
@@ -348,19 +355,20 @@ def assess_6_4_11_2_exception(kind: str, csi: float, smallest_dimension_cm: Opti
         return {"status": "not_determinable", "basis": "未知 6.4.11.2 例外种类"}
     checks = []
     checks.append(("smallest_dimension_cm", smallest_dimension_cm,
-                   (smallest_dimension_cm is not None and float(smallest_dimension_cm) >= (30.0 if k == "b" else 10.0))))
+                   None if smallest_dimension_cm is None else float(smallest_dimension_cm) >= (30.0 if k == "b" else 10.0)))
     if k in ("b", "c"):
-        checks.append(("retained_contents", retained_contents, retained_contents is True))
+        checks.append(("retained_contents", retained_contents, None if retained_contents is None else retained_contents is True))
         checks.append(("preserves_dimension_cm", preserves_dimension_cm,
-                       preserves_dimension_cm is not None and float(preserves_dimension_cm) >= (30.0 if k == "b" else 10.0)))
-        checks.append(("prevents_10cm_cube", prevents_10cm_cube, prevents_10cm_cube is True))
+                       None if preserves_dimension_cm is None else float(preserves_dimension_cm) >= (30.0 if k == "b" else 10.0)))
+        checks.append(("prevents_10cm_cube", prevents_10cm_cube, None if prevents_10cm_cube is None else prevents_10cm_cube is True))
     if k in ("a", "b"):
-        checks.append(("csi_le_10", csi, csi is not None and float(csi) <= 10.0))
+        checks.append(("csi_le_10", csi, None if csi is None else float(csi) <= 10.0))
     if k == "c":
         checks.append(("total_fissile_le_15g", total_fissile_g,
-                       total_fissile_g is not None and float(total_fissile_g) <= 15.0))
+                       None if total_fissile_g is None else float(total_fissile_g) <= 15.0))
     if moderator is not None:
-        checks.append(("moderator_d", moderator, moderator.get("status") == "satisfied"))
+        checks.append(("moderator_d", moderator,
+                       None if moderator.get("status") == "not_determinable" else moderator.get("status") == "satisfied"))
     if any(c[2] is False for c in checks):
         return {"status": "failed", "checks": [{"name": n, "value": v, "passed": p} for n, v, p in checks],
                 "basis": "6.4.11.2 例外条件未全部满足"}

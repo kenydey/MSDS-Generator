@@ -135,15 +135,15 @@ def fill_section11(
         ate = additivity_result.ate
         if ate.get("oral"):
             ate_oral = ate["oral"]
-            ld50_oral_calc = ate_oral * 1000.0  # ATE 转 LD50
+            ld50_oral_calc = ate_oral  # ATE 与 LD50 同单位（mg/kg）
             tox_info.append(f"急性经口LD50（混合物加合法计算）: {ld50_oral_calc:.2f} mg/kg (ATE={ate_oral:.4f} mg/kg)")
         if ate.get("dermal"):
             ate_dermal = ate["dermal"]
-            ld50_dermal_calc = ate_dermal * 1000.0
+            ld50_dermal_calc = ate_dermal
             tox_info.append(f"急性经皮LD50（混合物加合法计算）: {ld50_dermal_calc:.2f} mg/kg (ATE={ate_dermal:.4f} mg/kg)")
         if ate.get("inhalation"):
             ate_inhalation = ate["inhalation"]
-            lc50_inhalation_calc = ate_inhalation * 10.0  # ATE 转 LC50
+            lc50_inhalation_calc = ate_inhalation  # ATE 与 LC50 同单位（mg/L）
             tox_info.append(f"急性吸入LC50（混合物加合法计算）: {lc50_inhalation_calc:.2f} mg/L (ATE={ate_inhalation:.4f} mg/L)")
         
         # 添加加合法计算的分类

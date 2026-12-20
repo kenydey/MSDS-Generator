@@ -492,6 +492,7 @@ def create_backup(
                     )
                     written += 1
                     _progress(progress, written, total_files, f"{item.label}: {rel}")
+            _check_cancel(cancel)
             manifest_items.append(
                 {
                     "id": item.id,
@@ -520,8 +521,10 @@ def create_backup(
             json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8"),
             compress_type=zipfile.ZIP_DEFLATED,
         )
+        _check_cancel(cancel)
         zf.close()
         zf = None
+        _check_cancel(cancel)
         os.replace(temp_path, output)
     except BackupCancelled:
         if zf:
@@ -837,10 +840,6 @@ def restore_backup(
                 expected = {f.path for f in entry.files}
                 _clean_dir(target, expected)
             applied.append(entry.id)
-    except BackupCancelled:
-        if zf:
-            zf.close()
-        raise
     except Exception as e:
         if zf:
             zf.close()
@@ -876,9 +875,13 @@ def restore_backup(
                     f"还原失败：{e}\n自动回滚也失败：{rollback_error}\n"
                     f"安全备份位于：{safety_path}"
                 ) from e
+            if isinstance(e, BackupCancelled):
+                raise
             raise BackupError(
                 f"还原失败：{e}\n已从安全备份回滚：{safety_path}"
             ) from e
+        if isinstance(e, BackupCancelled):
+            raise
         raise BackupError(f"还原失败：{e}") from e
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)

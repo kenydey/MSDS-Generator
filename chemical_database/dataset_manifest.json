@@ -1,7 +1,7 @@
 {
   "schema": "msds-dataset-manifest",
   "version": 1,
-  "generated_at": "2026-12-19T23:26:16",
+  "generated_at": "2026-12-20T10:58:58",
   "datasets": {
     "oel_osha_sqlite": {
       "name": "oel_osha_sqlite",
@@ -199,8 +199,8 @@
       "path": "chemical_database/adr_2025_transport_rules.json",
       "kind": "json",
       "exists": true,
-      "size": 65497,
-      "sha256": "120886abe30201abaff18fcd3734bff00c4231822b773f3e4e83a35fb68675ef",
+      "size": 65322,
+      "sha256": "ee609acf9f530709f98f123495dc71006335451b6e40f355eea3024382bcfd60",
       "rows": 0,
       "source": "ADR 2025 Part 2 2.2.1–2.2.9",
       "version": "ADR 2025"

@@ -74,11 +74,19 @@ def tox_detail_from_assessment(assessment: MixtureAssessment) -> Dict[str, Any]:
     _add_route("dermal", acute.get("dermal"))
     inh = acute.get("inhalation") or {}
     if isinstance(inh, dict):
-        # 旧 UI 只有一个 inhalation 槽位；选取最严重（ATE 最小）的形态，
+        # 旧 UI 只有一个 inhalation 槽位；按分类严重度选形态，不跨单位比较 ATE。
         # 同时保留 by_form 供新 UI/审计使用。
+        import re as _re
         candidates = [(k, v) for k, v in inh.items() if isinstance(v, dict) and v.get("ate")]
         if candidates:
-            form, info = min(candidates, key=lambda kv: float(kv[1].get("ate") or 1e99))
+            def _category_rank(item):
+                cls = str(item[1].get("classification") or "")
+                m = _re.search(r"Acute\s+Tox\.?\s*([1-4])", cls)
+                if m:
+                    return int(m.group(1))
+                m = _re.search(r"(?:类别|Category)\s*([1-4])", cls, _re.I)
+                return int(m.group(1)) if m else 99
+            form, info = min(candidates, key=lambda kv: (_category_rank(kv), {"gas": 0, "vapor": 1, "dust_mist": 2}.get(kv[0], 9)))
             _add_route("inhalation", info, form=form)
             detail["inhalation"]["by_form"] = {
                 k: {"ate": v.get("ate"), "unit": v.get("unit"), "classification": v.get("classification")}

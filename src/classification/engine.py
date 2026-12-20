@@ -654,26 +654,38 @@ def _assess_skin_eye(
             [f"GB 30000.20：10×(皮肤腐蚀+眼损伤) + 眼刺激 = {10.0 * eye_source + eye_irrit:.2f}% ≥ 10%"],
             [{"skin_corr_percent": skin_corr, "eye_dam_percent": eye_dam, "eye_irrit_percent": eye_irrit}],
         ))
-    # 混合物皮肤/眼试验数据优先于成分加和结果。
-    direct = {
+    # 混合物皮肤/眼试验数据优先于成分加和结果：按终点组覆盖。
+    raw_direct = {
         "skin_corr": (str(props.get("mixture_skin_corr_category") or "").strip().upper(), "Skin Corr.", "H314"),
         "skin_irrit": (str(props.get("mixture_skin_irrit_category") or "").strip().upper(), "Skin Irrit.", "H315"),
         "eye_dam": (str(props.get("mixture_eye_dam_category") or "").strip().upper(), "Eye Dam.", "H318"),
         "eye_irrit": (str(props.get("mixture_eye_irrit_category") or "").strip().upper(), "Eye Irrit.", "H319"),
     }
-    if direct["skin_corr"][0] and not direct["eye_dam"][0]:
-        # 皮肤腐蚀类别 1 本身也满足严重眼损伤的判断。
-        direct["eye_dam"] = ("1", "Eye Dam.", "H318")
     valid_cats = {
         "skin_corr": ("1", "1A", "1B", "1C"),
         "skin_irrit": ("2",),
         "eye_dam": ("1",),
         "eye_irrit": ("2",),
     }
+    valid_skin = any(raw_direct[k][0] in valid_cats[k] for k in ("skin_corr", "skin_irrit"))
+    valid_eye = any(raw_direct[k][0] in valid_cats[k] for k in ("eye_dam", "eye_irrit"))
+    direct = {
+        k: v for k, v in raw_direct.items()
+        if v[0] and v[0] in valid_cats[k]
+    }
+    if valid_skin:
+        out = [x for x in out if x.hazard_key not in ("skin_corr", "skin_irrit")]
+        if "skin_corr" in direct and not valid_eye:
+            # 只有实测皮肤腐蚀且未提供眼试验时，才派生严重眼损伤。
+            direct["eye_dam"] = ("1", "Eye Dam.", "H318")
+        elif not valid_eye:
+            # 实测仅为刺激时，清除原先由皮肤腐蚀加和派生的眼损伤结论。
+            out = [x for x in out if x.hazard_key not in ("eye_dam", "eye_irrit")]
+    if valid_eye:
+        out = [x for x in out if x.hazard_key not in ("eye_dam", "eye_irrit")]
     for key, (cat, prefix, h) in direct.items():
-        if not cat or cat not in valid_cats[key]:
+        if key == "eye_dam" and not valid_eye and not valid_skin:
             continue
-        out = [x for x in out if x.hazard_key != key]
         out.append(_hazard_result(
             key, f"{prefix} {cat}", cat, [h],
             [f"混合物实测/试验判定：{prefix} {cat}"],
@@ -880,6 +892,8 @@ def _assess_aquatic(
     props = mixture_properties if isinstance(mixture_properties, dict) else {}
     direct_acute = ""
     direct_chronic = ""
+    tested_acute = False
+    tested_chronic = False
     for key, target in (("mixture_ec50_acute", "acute"), ("mixture_noec_chronic", "chronic")):
         value = props.get(key)
         if value in (None, ""):
@@ -889,10 +903,12 @@ def _assess_aquatic(
             warnings.append(f"混合物 {key} 单位不是 mg/L，未用于分类")
             continue
         if target == "acute":
+            tested_acute = True
             direct_acute = "1" if num <= 1 else "2" if num <= 10 else "3" if num <= 100 else ""
             if direct_acute:
                 warnings.append(f"混合物水生急性类别由实测终点 {num:g} mg/L 推导")
         else:
+            tested_chronic = True
             direct_chronic = "1" if num <= 0.1 else "2" if num <= 1 else "3" if num <= 10 else "4" if num <= 100 else ""
             if direct_chronic:
                 warnings.append(f"混合物水生慢性类别由实测 NOEC {num:g} mg/L 推导")
@@ -951,27 +967,29 @@ def _assess_aquatic(
                                   ["GB 30000.28：100×Σ(C1×M)+10×ΣC2+ΣC3 ≥ 25%"], [{"sums": chronic}],
                                   confidence="derived"))
     detail["chronic"].update({"w2": chronic_2, "w3": chronic_3})
-    # 混合物实测生态数据优先于成分加和结果。
-    if direct_acute:
+    # 混合物实测生态数据优先于成分加和结果；实测不分类也必须清除加和结果。
+    if tested_acute:
         out = [h for h in out if h.hazard_key != "aquatic_acute"]
-        h = {"1": "H400", "2": "H401", "3": "H402"}[direct_acute]
-        out.append(_hazard_result(
-            "aquatic_acute", f"Aquatic Acute {direct_acute}", direct_acute, [h],
-            [f"混合物实测急性水生毒性终点判定为类别 {direct_acute}"],
-            [{"mixture_test": True, "category": direct_acute}],
-            confidence="observed",
-        ))
-        detail["acute"]["mixture_test"] = direct_acute
-    if direct_chronic:
+        if direct_acute:
+            h = {"1": "H400", "2": "H401", "3": "H402"}[direct_acute]
+            out.append(_hazard_result(
+                "aquatic_acute", f"Aquatic Acute {direct_acute}", direct_acute, [h],
+                [f"混合物实测急性水生毒性终点判定为类别 {direct_acute}"],
+                [{"mixture_test": True, "category": direct_acute}],
+                confidence="observed",
+            ))
+        detail["acute"]["mixture_test"] = direct_acute or "not_classified"
+    if tested_chronic:
         out = [h for h in out if h.hazard_key != "aquatic_chronic"]
-        h = {"1": "H410", "2": "H411", "3": "H412", "4": "H413"}[direct_chronic]
-        out.append(_hazard_result(
-            "aquatic_chronic", f"Aquatic Chronic {direct_chronic}", direct_chronic, [h],
-            [f"混合物实测慢性水生毒性终点判定为类别 {direct_chronic}"],
-            [{"mixture_test": True, "category": direct_chronic}],
-            confidence="observed",
-        ))
-        detail["chronic"]["mixture_test"] = direct_chronic
+        if direct_chronic:
+            h = {"1": "H410", "2": "H411", "3": "H412", "4": "H413"}[direct_chronic]
+            out.append(_hazard_result(
+                "aquatic_chronic", f"Aquatic Chronic {direct_chronic}", direct_chronic, [h],
+                [f"混合物实测慢性水生毒性终点判定为类别 {direct_chronic}"],
+                [{"mixture_test": True, "category": direct_chronic}],
+                confidence="observed",
+            ))
+        detail["chronic"]["mixture_test"] = direct_chronic or "not_classified"
     detail["components"] = [
         {
             "name": c.chinese_name or c.english_name or c.cas,
@@ -1136,7 +1154,7 @@ def _assess_physical(
         compat_from_div = ""
         if len(div) == 4 and div[:3] in ("1.1", "1.2", "1.3", "1.4", "1.5", "1.6") and div[3].isalpha():
             div, compat_from_div = div[:3], div[3]
-        if div in ("UNSTABLE", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6"):
+        if div in ("unstable", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6"):
             h = {"unstable": ["H200"], "1.1": ["H201"], "1.2": ["H202"], "1.3": ["H203"],
                  "1.4": ["H204"], "1.5": ["H205"], "1.6": []}.get(div, [])
             compat = (
@@ -1247,8 +1265,18 @@ def _assess_physical(
             confidence="observed",
         ))
 
-    # 加压气体
-    gup = _phys_text(props, "gas_under_pressure", "gas_pressure", "gas_pressure_type")
+    # 加压气体：False/0/no/否/无 明确表示没有加压气体，不能按非空字符串分类。
+    raw_gup = _phys_get(props, "gas_under_pressure", "gas_pressure", "gas_pressure_type")
+    gup = ""
+    if isinstance(raw_gup, bool):
+        gup = "compressed" if raw_gup else ""
+    elif isinstance(raw_gup, (int, float)):
+        gup = "compressed" if raw_gup else ""
+    elif raw_gup is not None:
+        text_gup = str(raw_gup).strip()
+        low_gup = text_gup.lower()
+        if low_gup not in ("", "0", "false", "no", "n", "否", "无", "没有", "none", "null", "n/a", "na", "不适用"):
+            gup = text_gup
     if gup:
         low = gup.lower()
         refrigerated = "refriger" in low or "冷冻" in gup

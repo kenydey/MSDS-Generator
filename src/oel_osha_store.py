@@ -32,9 +32,13 @@ def _name_matches(name_n: str, rname: str) -> bool:
     base = re.sub(r"\s+", " ", base).strip()
     if base and (base == name_n or base in name_n or name_n in base):
         return True
-    # 中英文并列传入时，取较长的英文词做回退匹配。
+    # 中英文并列传入时，只允许有辨识度的英文词回退；禁止 mixture/vapor/acid
+    # 这类通用词导致同 CAS 的另一物质被误匹配。
+    generic = {"mixture", "vapor", "vapour", "acid", "solution", "liquid", "solid", "gas",
+               "powder", "dust", "aqueous", "technical", "pure", "commercial", "compound",
+               "substance", "material", "chemical", "product", "grade", "form", "other"}
     for token in re.split(r"[^a-z0-9]+", name_n):
-        if len(token) >= 4 and token in rname:
+        if len(token) >= 5 and token not in generic and token in rname:
             return True
     return False
 
@@ -100,7 +104,8 @@ def rows_for_component(cas: str = "", name: str = "") -> List[Dict[str, str]]:
         fetched = _meta().get("fetched_at", "")
         out.append({
             "组分名称": str(row.get("substance") or name),
-            "CAS No.": str(row.get("cas") or cas),
+            # 原始表 CAS 为空时不能把输入 CAS 冒充到该源行上。
+            "CAS No.": str(row.get("cas") or ""),
             "标准来源": str(row.get("source") or ""),
             "区域": "美国",
             "标准版本": "OSHA Annotated PELs",

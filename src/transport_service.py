@@ -101,7 +101,13 @@ def _class8(assessment: MixtureAssessment) -> Tuple[Optional[str], bool]:
     return "II", True
 
 
-def _class61(assessment: MixtureAssessment) -> Tuple[Optional[str], List[str]]:
+def _class61(assessment: MixtureAssessment, mixture_properties: Optional[Dict[str, Any]] = None) -> Tuple[Optional[str], List[str]]:
+    from src.transport_classification.rules import class61_candidate
+    pg, routes = class61_candidate(assessment, mixture_properties)
+    if pg is not None:
+        return pg, routes
+    # 兼容旧调用方：没有可换算的实际 ATE 时，保留原来的类别提示（仅私有兼容包装；
+    # build_transport_info/classify_transport 使用已修正的 class61_candidate）。
     entries: List[Tuple[str, str]] = []
     acute = _acute_categories(assessment)
     for route in ("oral", "dermal", "inhalation"):
@@ -111,13 +117,10 @@ def _class61(assessment: MixtureAssessment) -> Tuple[Optional[str], List[str]]:
             if info.get("category"):
                 cats.append(str(info.get("category")))
             elif route == "inhalation":
-                # 吸入毒性按气体/蒸气/粉尘烟雾分形态保存；必须取最严重
-                # 的形态，不能依赖字典插入顺序。
                 for value in info.values():
                     if isinstance(value, dict) and value.get("category"):
                         cats.append(str(value.get("category")))
         for cat in cats:
-            # 运输 Class 6.1 的 PG I/II/III 对应 GHS 类别 1/2/3。
             if cat in ("1", "2", "3"):
                 entries.append((route, {"1": "I", "2": "II", "3": "III"}[cat]))
     if not entries:
@@ -127,8 +130,7 @@ def _class61(assessment: MixtureAssessment) -> Tuple[Optional[str], List[str]]:
         if _pg_rank(candidate) < _pg_rank(pg):
             pg, best_route = candidate, route
     routes = [best_route] + [r for r, _ in entries if r != best_route]
-    routes = list(dict.fromkeys(routes))
-    return pg, routes
+    return pg, list(dict.fromkeys(routes))
 
 
 def _physical_transport_candidate(
@@ -241,6 +243,7 @@ def build_transport_info(
     environmental = classification.environmental
     marine = environmental  # 生态危害分类作为海洋污染物标记的保守依据；需按 IMDG 最终核对
     state8 = _mixture_state_for_class8(assessment)
+    solid = state8 == "solid"
     route61 = routes61[0] if routes61 else ""
     mode_key = str(mode or "road").strip().lower()
     if mode_key not in ("road", "rail", "sea", "air", "adr"):
@@ -256,7 +259,7 @@ def build_transport_info(
     if pg3:
         basis.append(f"Class 3 易燃液体 PG {pg3}")
     if pg8:
-        basis.append(f"Class 8 腐蚀性液体 PG {pg8}")
+        basis.append(f"Class 8 腐蚀性{'固体' if solid else '液体'} PG {pg8}")
     if pg61:
         basis.append(f"Class 6.1 急性毒性 PG {pg61}（{'/'.join(routes61)}）")
     if environmental:
@@ -290,7 +293,36 @@ def build_transport_info(
         status = "provisional"
     labels: List[str] = []
 
-    if candidates:
+    rule_candidates = list(getattr(classification, "candidates", []) or [])
+    if not candidates and not physical_transport and rule_candidates:
+        # 规则引擎候选进入顶层结论（legacy 未覆盖的类别不能只藏在 _detail）。
+        status_order = {"confirmed": 0, "provisional": 1, "not_determinable": 2}
+        pg_order = {"I": 0, "II": 1, "III": 2, "": 9}
+        class_order = {"1": 0, "2": 1, "3": 2, "4.1": 3, "4.2": 4, "4.3": 5, "5.1": 6, "5.2": 7,
+                       "6.1": 8, "6.2": 9, "7": 10, "8": 11, "9": 12}
+        best = sorted(rule_candidates, key=lambda c: (
+            status_order.get(str(c.status), 3), 0 if c.un else 1,
+            pg_order.get(str(c.pg), 9), class_order.get(str(c.hazard_class), 99), str(c.rule_id)
+        ))[0]
+        main_class = str(best.hazard_class or "")
+        pg = str(best.pg or "")
+        un_no = str(best.un or "")
+        psn = str(best.psn or "")
+        status = str(best.status or "provisional")
+        if best.basis:
+            basis.append(str(best.basis))
+        if best.assumptions:
+            assumptions.extend(str(x) for x in best.assumptions)
+        if main_class == "9" and not un_no:
+            states = {str(c.physical_state or "").lower() for c in assessment.components if c.physical_state}
+            solid9 = bool(states) and states <= {"solid", "固体"}
+            un_no = "UN 3077" if solid9 else "UN 3082"
+            psn = ("ENVIRONMENTALLY HAZARDOUS SUBSTANCE, SOLID, N.O.S." if solid9
+                   else "ENVIRONMENTALLY HAZARDOUS SUBSTANCE, LIQUID, N.O.S.")
+            if not pg:
+                pg = "III"
+        assumptions.append("运输结论来自规则引擎候选，需按现行规则核对。")
+    elif candidates:
         # ADR 模式使用 2.1.3.10 优先顺序矩阵；其余模式保留 GB 保守排序。
         if mode_key == "adr":
             try:
@@ -329,10 +361,10 @@ def build_transport_info(
                     main_class, sub_risk = "3", "8"
                 psn = "FLAMMABLE LIQUID, CORROSIVE, N.O.S." if main_class == "3" else "CORROSIVE LIQUID, FLAMMABLE, N.O.S."
         elif primary_class == "8" and "3" in others:
-            un_no = "UN 2920"
+            un_no = "UN 2921" if solid else "UN 2920"
             main_class = "8"
             sub_risk = "3"
-            psn = "CORROSIVE LIQUID, FLAMMABLE, N.O.S."
+            psn = "CORROSIVE SOLID, FLAMMABLE, N.O.S." if solid else "CORROSIVE LIQUID, FLAMMABLE, N.O.S."
             if "6.1" in others:
                 status = "provisional"
                 assumptions.append("同时具有 Class 8/3/6.1 危险时需按 GB 12268/GB 6944 专项确认")
@@ -346,19 +378,19 @@ def build_transport_info(
             if winner:
                 basis.append(f"GB 6944-2025 表1 判定 Class 6.1/8 优先类别为 {winner}")
             if winner == "6.1":
-                un_no = "UN 2927"
+                un_no = "UN 2928" if solid else "UN 2927"
                 main_class, sub_risk = "6.1", "8"
-                psn = "TOXIC LIQUID, CORROSIVE, ORGANIC, N.O.S."
+                psn = "TOXIC SOLID, CORROSIVE, ORGANIC, N.O.S." if solid else "TOXIC LIQUID, CORROSIVE, ORGANIC, N.O.S."
             else:
-                un_no = "UN 2922"
+                un_no = "UN 2923" if solid else "UN 2922"
                 main_class, sub_risk = "8", "6.1"
-                psn = "CORROSIVE LIQUID, TOXIC, N.O.S."
+                psn = "CORROSIVE SOLID, TOXIC, N.O.S." if solid else "CORROSIVE LIQUID, TOXIC, N.O.S."
             status = "provisional"
         elif primary_class == "6.1" and "3" in others:
-            un_no = "UN 2929"
+            un_no = "UN 2930" if solid else "UN 2929"
             main_class = "6.1"
             sub_risk = "3"
-            psn = "TOXIC LIQUID, FLAMMABLE, ORGANIC, N.O.S."
+            psn = "TOXIC SOLID, FLAMMABLE, ORGANIC, N.O.S." if solid else "TOXIC LIQUID, FLAMMABLE, ORGANIC, N.O.S."
             status = "provisional"
         elif primary_class == "6.1" and "8" in others:
             winner = None
@@ -370,13 +402,13 @@ def build_transport_info(
             if winner:
                 basis.append(f"GB 6944-2025 表1 判定 Class 6.1/8 优先类别为 {winner}")
             if winner == "8":
-                un_no = "UN 2922"
+                un_no = "UN 2923" if solid else "UN 2922"
                 main_class, sub_risk = "8", "6.1"
-                psn = "CORROSIVE LIQUID, TOXIC, N.O.S."
+                psn = "CORROSIVE SOLID, TOXIC, N.O.S." if solid else "CORROSIVE LIQUID, TOXIC, N.O.S."
             else:
-                un_no = "UN 2927"
+                un_no = "UN 2928" if solid else "UN 2927"
                 main_class, sub_risk = "6.1", "8"
-                psn = "TOXIC LIQUID, CORROSIVE, ORGANIC, N.O.S."
+                psn = "TOXIC SOLID, CORROSIVE, ORGANIC, N.O.S." if solid else "TOXIC LIQUID, CORROSIVE, ORGANIC, N.O.S."
             status = "provisional"
         elif primary_class == "3" and "6.1" in others:
             winner = None
@@ -388,9 +420,9 @@ def build_transport_info(
             if winner:
                 basis.append(f"GB 6944-2025 表1 判定 Class 3/6.1 优先类别为 {winner}")
             if winner == "6.1":
-                un_no = "UN 2929"
+                un_no = "UN 2930" if solid else "UN 2929"
                 main_class, sub_risk = "6.1", "3"
-                psn = "TOXIC LIQUID, FLAMMABLE, ORGANIC, N.O.S."
+                psn = "TOXIC SOLID, FLAMMABLE, ORGANIC, N.O.S." if solid else "TOXIC LIQUID, FLAMMABLE, ORGANIC, N.O.S."
             else:
                 un_no = "UN 1992"
                 main_class, sub_risk = "3", "6.1"
@@ -400,13 +432,13 @@ def build_transport_info(
             main_class = "3"
             psn = "FLAMMABLE LIQUID, N.O.S."
         elif primary_class == "8":
-            un_no = "UN 1760"
+            un_no = "UN 1759" if solid else "UN 1760"
             main_class = "8"
-            psn = "CORROSIVE LIQUID, N.O.S."
+            psn = "CORROSIVE SOLID, N.O.S." if solid else "CORROSIVE LIQUID, N.O.S."
         elif primary_class == "6.1":
-            un_no = "UN 2810"
+            un_no = "UN 2811" if solid else "UN 2810"
             main_class = "6.1"
-            psn = "TOXIC LIQUID, ORGANIC, N.O.S."
+            psn = "TOXIC SOLID, ORGANIC, N.O.S." if solid else "TOXIC LIQUID, ORGANIC, N.O.S."
     elif physical_transport and physical_transport.get("un"):
         un_no = str(physical_transport.get("un") or "")
         psn = str(physical_transport.get("psn") or "")
@@ -598,7 +630,9 @@ def build_transport_info(
                 from src.adr_special_provisions import evaluate_special_provisions
                 adr_special = evaluate_special_provisions(modal_record)
                 if adr_special.get("hard_prohibited"):
-                    assumptions.append("ADR 特殊规定疑似无条件禁止：" + "、".join(adr_special["hard_prohibited"]))
+                    assumptions.append("ADR 特殊规定无条件禁止运输：" + "、".join(adr_special["hard_prohibited"]))
+                    # 禁止运输的条目不能继续以 confirmed 交给下游。
+                    status = "not_determinable"
                 elif adr_special.get("conditional"):
                     assumptions.append("ADR 条件性特殊规定需逐条核对：" + "、".join(adr_special["conditional"]))
                 if adr_special.get("missing"):

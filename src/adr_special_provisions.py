@@ -76,6 +76,15 @@ def classify_text(text: str) -> str:
 
 def _conditional(text: str) -> bool:
     low = str(text or "").lower()
+    # “The carriage of X with Y is prohibited.” 中的 with 是禁止对象描述，
+    # 不是条件。先识别这类无条件禁止句式再检查条件标记。
+    if re.search(r"\bthe carriage of .*\bis prohibited\b", low):
+        real_condition = re.search(
+            r"\b(unless|if|when|except|provided|only|containing|more than|less than|at or)\b",
+            low,
+        )
+        if not real_condition:
+            return False
     markers = (" when ", " if ", " unless ", " except ", " provided ", " only ",
                " containing ", " containing", " more than ", " less than ", " at or ", " with ")
     return any(marker in f" {low} " for marker in markers) or "(" in low
