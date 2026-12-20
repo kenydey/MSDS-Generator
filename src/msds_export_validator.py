@@ -229,8 +229,13 @@ def validate_msds_for_export(
             "第9节", "理化特性", "至少填写外观、闪点或 pH 之一", "warn",
         ))
 
+    s14_all_text = " ".join(str(x.get("value") or "") for x in s14 if isinstance(x, dict))
+    if any(marker in s14_all_text for marker in ("待补充混合物试验数据", "待补充试验数据", "未发现危险货物分类依据，需人工确认")):
+        result.issues.append(ValidationIssue(
+            "第14节", "运输分类", "第14部分仍缺少明确的运输分类结果，请补充混合物试验数据并重新计算后再导出", "error",
+        ))
     un_no = _field_value(s14, "联合国危险货物编号(UN号)").strip()
-    if un_no and not re.match(r"^UN\s?\d{4}$", un_no, re.I):
+    if un_no and not re.match(r"^UN\s?\d{4}$", un_no, re.I) and "不适用" not in un_no and "待补充" not in un_no:
         result.issues.append(ValidationIssue("第14节", "UN编号", f"格式可能不正确: {un_no}", "warn"))
 
     try:

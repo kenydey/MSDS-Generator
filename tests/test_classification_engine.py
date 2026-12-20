@@ -261,7 +261,7 @@ def test_transport_no_data_is_not_false_negative():
     a = _assess(_component("Inert", "1", 100.0))
     # 没有分类、没有闪点/毒性/生态数据，不能直接断言"不受管制"。
     t = build_transport_info(a, [], [], {})
-    assert t["状态"] in ("provisional", "not_determinable")
+    assert t["状态"] in ("provisional", "not_determinable", "requires_input")
     assert "不受管制" not in t["运输名称"]
 
 
@@ -488,7 +488,7 @@ def test_physical_transport_candidates_cover_class_2_4_5_with_provisional_status
     t = build_transport_info(a, [], [], {"aerosol_category": "1"}, mode="air")
     assert t["UN编号"] == "UN 1950" and t["运输危险类别"] == "2"
     t = build_transport_info(a, [], [], {"explosive_division": "1.1"}, mode="road")
-    assert t["状态"] == "not_determinable"
+    assert t["状态"] == "requires_input"
     assert "候选" in " ".join(t["假设"])
 
 

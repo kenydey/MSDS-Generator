@@ -667,6 +667,8 @@ def generate_full_msds_from_ingredients(
             out[14]["包装标志"] = ", ".join(str(x) for x in labels if x)
         else:
             out[14]["包装标志"] = str(labels or "")
+        if transport_info.get("包装方法") is not None:
+            out[14]["包装方法"] = str(transport_info.get("包装方法") or "")
         out[14]["IATA包装说明"] = str(transport_info.get("IATA包装说明") or "")
         out[14]["IMDG信息"] = str(transport_info.get("IMDG信息") or "")
         out[14]["ADR信息"] = str(transport_info.get("ADR信息") or "")
@@ -682,8 +684,13 @@ def generate_full_msds_from_ingredients(
                 "confirmed": "已由混合物实测/完整数据确认",
                 "provisional": "暂定/需人工核对",
                 "not_determinable": "数据不足，无法判定",
+                "not_regulated": "不适用（非危险货物）",
+                "requires_input": "待补充混合物试验数据",
             }.get(status, status)
             out[14]["运输注意事项"] = (out[14]["运输注意事项"] + f"\n运输分类状态：{label}").strip()
+        missing_inputs = transport_info.get("缺失试验数据") or []
+        if missing_inputs:
+            out[14]["运输注意事项"] += "\n缺失试验数据：" + "、".join(str(x) for x in missing_inputs)
         assumptions = transport_info.get("假设") or []
         if assumptions:
             out[14]["运输注意事项"] += "\n" + "\n".join(f"假设/限制：{x}" for x in assumptions)

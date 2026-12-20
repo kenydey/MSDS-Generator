@@ -115,6 +115,10 @@ def build_review_report(
         add("warning", "transport-provisional", "第14节", "运输结论为暂定，需按实测物性/运输方式人工确认")
     elif status == "not_determinable":
         add("warning", "transport-unknown", "第14节", "运输信息数据不足，无法判定")
+    elif status == "requires_input":
+        missing = "、".join(str(x) for x in ((transport or {}).get("缺失试验数据") or []))
+        add("blocking", "transport-input-missing", "第14节",
+            "缺少混合物试验数据，需补充后重新计算" + (f"：{missing}" if missing else ""))
     for assumption in (transport or {}).get("假设") or []:
         add("warning", "transport-assumption", "第14节", str(assumption))
     if "尚未完整收录" in str((transport or {}).get("规则完整性") or ""):

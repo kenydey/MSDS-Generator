@@ -269,7 +269,12 @@ def build_consistency_report(
         if exp_main and exp_main not in form_class:
             add("warn", "第14节", "联合国危险性分类", "class-mismatch",
                 f"运输危险性分类可能不一致：表单 {form_class}，评估 {expected_class}")
-    if str(transport.get("状态") or "") in ("provisional", "not_determinable"):
+    transport_status = str(transport.get("状态") or "")
+    if transport_status == "requires_input":
+        missing = "、".join(str(x) for x in (transport.get("缺失试验数据") or []))
+        add("error", "第14节", "运输状态", "transport-input-missing",
+            "缺少混合物试验数据，需补充后重新计算" + (f"：{missing}" if missing else ""))
+    elif transport_status in ("provisional", "not_determinable"):
         add("warn", "第14节", "运输状态", "transport-provisional",
             "评估运输状态为暂定/无法判定，第 14 部分不应作为已确认运输文件")
 

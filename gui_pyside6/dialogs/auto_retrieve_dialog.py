@@ -517,6 +517,13 @@ class AutoRetrieveDialog(QDialog):
         transport_layout = QVBoxLayout(transport_group)
         transport_layout.addLayout(mode_row)
         transport_layout.addWidget(self._transport_text)
+        self._transport_missing_label = QLabel("")
+        self._transport_missing_label.setWordWrap(True)
+        transport_layout.addWidget(self._transport_missing_label)
+        self._physical_data_btn = QPushButton("补充混合物试验数据")
+        self._physical_data_btn.setCursor(Qt.PointingHandCursor)
+        self._physical_data_btn.clicked.connect(self._on_edit_physical_data)
+        transport_layout.addWidget(self._physical_data_btn)
         self._transport_compare_text = QTextEdit()
         self._transport_compare_text.setReadOnly(True)
         self._transport_compare_text.setMaximumHeight(170)
@@ -966,37 +973,8 @@ class AutoRetrieveDialog(QDialog):
         except RuntimeError:
             pass
         transport_info = result.get("transport_info") or {}
-        labels = transport_info.get("包装标志") or []
-        labels_str = ", ".join(str(x) for x in labels if x) if isinstance(labels, (list, tuple)) else str(labels) if labels else "无资料"
-        transport_status = {
-            "confirmed": "已由混合物实测/完整数据确认",
-            "provisional": "暂定/需人工核对",
-            "not_determinable": "数据不足，无法判定",
-        }.get(str(transport_info.get("状态") or ""), str(transport_info.get("状态") or "未提供"))
-        transport_lines = [
-            f"运输方式: {transport_info.get('运输方式', '道路')}",
-            f"规则完整性: {transport_info.get('规则完整性', '')}",
-            f"状态: {transport_status}",
-            f"联合国危险货物运输编号 (UN No.): {transport_info.get('UN编号', '无资料')}",
-            f"联合国运输名称 (PSN): {transport_info.get('运输名称', '无资料')}",
-            f"PSN (English): {transport_info.get('运输名称英文', '无资料')}",
-            f"联合国危险性分类 (Class/Sub-risk): {transport_info.get('运输危险类别', '无资料')}",
-            f"包装类别 (PG): {transport_info.get('包装类别', '无资料')}",
-            f"包装标志 (Labels): {labels_str}",
-            f"包装方法 (IATA): {transport_info.get('IATA包装说明', '无资料')}",
-            f"包装方法 (IMDG): {transport_info.get('IMDG信息', '无资料')}",
-        ]
-        adr_info = transport_info.get("ADR信息") or ""
-        if adr_info:
-            transport_lines.append(str(adr_info))
-        elif transport_info.get("运输方式代码") == "adr":
-            transport_lines.append("ADR 2025: 未匹配到唯一条目，需人工确认。")
-        for note in list(transport_info.get("假设") or []):
-            transport_lines.append(f"假设/限制: {note}")
-        try:
-            self._transport_text.setPlainText("\n".join(transport_lines))
-        except RuntimeError:
-            pass
+        self._update_transport_view(transport_info)
+
         comparison = self._refresh_transport_comparison(result)
         try:
             from src.assessment_review import build_review_report
@@ -1024,6 +1002,120 @@ class AutoRetrieveDialog(QDialog):
             )
         except RuntimeError:
             pass
+
+    def _update_transport_view(self, transport_info: Dict[str, Any]) -> None:
+        """更新自动检索窗口的运输分类/缺失试验字段显示。"""
+        labels = transport_info.get("包装标志") or []
+        labels_str = ", ".join(str(x) for x in labels if x) if isinstance(labels, (list, tuple)) else str(labels) if labels else "不适用"
+        status_code = str(transport_info.get("状态") or "")
+        transport_status = {
+            "confirmed": "已由混合物实测/完整数据确认",
+            "provisional": "暂定/需人工核对",
+            "not_determinable": "数据不足，无法判定",
+            "not_regulated": "不适用（非危险货物）",
+            "requires_input": "待补充混合物试验数据",
+        }.get(status_code, status_code or "未提供")
+        transport_lines = [
+            f"运输方式: {transport_info.get('运输方式', '道路')}",
+            f"规则完整性: {transport_info.get('规则完整性', '')}",
+            f"状态: {transport_status}",
+            f"联合国危险货物运输编号 (UN No.): {transport_info.get('UN编号', '')}",
+            f"联合国运输名称 (PSN): {transport_info.get('运输名称', '')}",
+            f"PSN (English): {transport_info.get('运输名称英文', '')}",
+            f"联合国危险性分类 (Class/Sub-risk): {transport_info.get('运输危险类别', '')}",
+            f"包装类别 (PG): {transport_info.get('包装类别', '')}",
+            f"包装标志 (Labels): {labels_str}",
+            f"包装方法 (IATA): {transport_info.get('IATA包装说明', '')}",
+            f"包装方法 (IMDG): {transport_info.get('IMDG信息', '')}",
+        ]
+        missing = [str(x) for x in (transport_info.get("缺失试验数据") or []) if str(x).strip()]
+        if missing:
+            transport_lines.append("缺失试验数据: " + "、".join(missing))
+        adr_info = transport_info.get("ADR信息") or ""
+        if adr_info:
+            transport_lines.append(str(adr_info))
+        elif transport_info.get("运输方式代码") == "adr":
+            transport_lines.append("ADR 2025: 未匹配到唯一条目，需人工确认。")
+        for note in list(transport_info.get("假设") or []):
+            transport_lines.append(f"假设/限制: {note}")
+        try:
+            self._transport_text.setPlainText("\n".join(transport_lines))
+            if missing:
+                self._transport_missing_label.setText("缺少混合物试验数据：" + "、".join(missing) + "。请点击下方按钮补充，保存后会自动重新计算运输分类。")
+                self._transport_missing_label.setStyleSheet("color: #b45309;")
+            elif status_code == "not_regulated":
+                self._transport_missing_label.setText("运输判定：不适用（非危险货物）。现有数据未发现运输危险货物分类依据。")
+                self._transport_missing_label.setStyleSheet("color: #047857;")
+            else:
+                self._transport_missing_label.setText("")
+            self._physical_data_btn.setVisible(bool(missing) or status_code in ("requires_input", "provisional"))
+        except RuntimeError:
+            pass
+
+    def _on_edit_physical_data(self) -> None:
+        """手动补充混合物试验数据后，直接用已有检索结果重新计算运输分类。"""
+        res = getattr(self._main, "_auto_retrieve_dialog_result", None) or {}
+        if not res.get("assessment"):
+            QMessageBox.warning(self, "提示", "请先完成检索，再补充混合物试验数据。")
+            return
+        try:
+            from .physical_test_dialog import PhysicalTestDialog
+            dlg = PhysicalTestDialog(
+                dict((getattr(self._main, "_form_data", {}) or {}).get("physical_test_data") or {}),
+                getattr(self._main, "_product_name", "") or "",
+                self,
+            )
+            if dlg.exec() != QDialog.DialogCode.Accepted:
+                return
+            data = dlg.get_data()
+            if not hasattr(self._main, "_form_data"):
+                self._main._form_data = {}
+            self._main._form_data["physical_test_data"] = dict(data)
+            props = self._collect_mixture_properties()
+            ings = res.get("ingredients") or []
+            per = res.get("per_ingredient_data") or []
+            from src.classification import assess_mixture
+            from src.transport_service import build_transport_info
+            from src.classification.service import tox_detail_from_assessment, eco_detail_from_assessment
+            assessment = assess_mixture(ings, per, mixture_properties=props or None)
+            transport_info = build_transport_info(assessment, ings, per, mixture_properties=props or None)
+            assessment.transport = transport_info
+            res["assessment"] = assessment
+            res["transport_info"] = transport_info
+            try:
+                res["tox_detail"] = tox_detail_from_assessment(assessment)
+                res["eco_detail"] = eco_detail_from_assessment(assessment)
+            except Exception:
+                pass
+            self._main._last_assessment = assessment
+            self._main._form_data["assessment_snapshot"] = assessment.to_dict() if hasattr(assessment, "to_dict") else {}
+            # 立即刷新第14部分，无需重新联网检索或再次点击自动填写。
+            try:
+                from src.msds_section_generators import generate_full_msds_from_ingredients
+                generated = generate_full_msds_from_ingredients(ings, res, options={})
+                if hasattr(self._main, "_sections") and len(self._main._sections) >= 14:
+                    sec14 = self._main._sections[13]
+                    for label_text, value in (generated.get(14) or {}).items():
+                        if value:
+                            self._main._fill_field_by_label(sec14, label_text, str(value))
+            except Exception:
+                pass
+            self._review_confirmed = False
+            self._review_report = None
+            try:
+                from src.assessment_review import build_review_report
+                report = build_review_report(assessment, transport_info, res.get("oel_rows") or [])
+                self._review_report = report
+                self._review_ack_cb.setChecked(False)
+                self._review_ack_cb.setEnabled(not bool(report.blocking))
+                self._review_confirm_btn.setEnabled(not bool(report.blocking))
+                self._review_text.setPlainText(report.summary_text())
+                self._update_transport_view(transport_info)
+            except Exception:
+                pass
+            QMessageBox.information(self, "已重新计算", "已使用补充的混合物试验数据重新计算运输分类并刷新第14部分；请核对结果并重新确认审核。")
+        except Exception as exc:
+            QMessageBox.critical(self, "错误", f"重新计算运输分类失败：{exc}")
 
     def _refresh_transport_comparison(self, result: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
         res = result or getattr(self._main, "_auto_retrieve_dialog_result", None) or {}

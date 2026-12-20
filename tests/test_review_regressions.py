@@ -185,3 +185,73 @@ def test_manifest_verify_detects_deleted_entry():
     with patch("src.dataset_registry.load_manifest", return_value=broken):
         out = verify_manifest()
     assert not out["ok"]
+
+
+def test_transport_ghs_only_non_transport_hazard_is_explicit_not_regulated():
+    from src.classification import assess_mixture
+    from src.transport_service import build_transport_info
+    from src.msds_section_generators import generate_full_msds_from_ingredients
+    ings = [{"chinese_name": "X", "cas_number": "1", "concentration": "100%"}]
+    per = [{"raw": {"ghs_classification": ["Eye Irrit. 2"], "h_codes": ["H319"]}}]
+    a = assess_mixture(ings, per, mixture_properties={})
+    t = build_transport_info(a, ings, per, mixture_properties={})
+    assert t["状态"] == "not_regulated"
+    assert t["UN编号"] == "不适用（非危险货物）"
+    assert "无法判定" not in t["运输名称"]
+    out = generate_full_msds_from_ingredients(
+        ings, {"per_ingredient_data": per, "oel_rows": [], "transport_info": t, "assessment": a}, {},
+    )
+    assert out[14]["联合国危险货物编号(UN号)"] == "不适用（非危险货物）"
+    assert "未发现危险货物分类依据，需人工确认" not in out[14]["运输注意事项"]
+
+
+def test_transport_oxidizing_ghs_auto_estimate_is_provisional_class51():
+    from src.classification import assess_mixture
+    from src.transport_service import build_transport_info
+    ings = [{"chinese_name": "硝酸", "cas_number": "1", "concentration": "100%"}]
+    per = [{"raw": {"ghs_classification_list": ["氧化性液体,类别 3"], "h_codes": ["H272"]}}]
+    a = assess_mixture(ings, per, mixture_properties={})
+    t = build_transport_info(a, ings, per, mixture_properties={})
+    assert t["状态"] == "provisional"
+    assert t["运输危险类别"] == "5.1"
+    assert t["UN编号"] == "UN 3139"
+    assert t["包装类别"] == "III"
+    assert "oxidizing_category" in t["混合物试验数据来源"]
+    assert any("需混合物试验" in x for x in t["假设"])
+
+
+def test_transport_missing_peroxide_input_blocks_export_without_fake_conclusion():
+    from src.classification import assess_mixture
+    from src.transport_service import build_transport_info
+    from src.msds_section_generators import generate_full_msds_from_ingredients
+    from src.msds_export_validator import validate_msds_for_export
+    from tests.test_msds_export_validator import _minimal_form
+    ings = [{"chinese_name": "X", "cas_number": "1", "concentration": "100%"}]
+    per = [{"raw": {"ghs_classification_list": ["有机过氧化物,类别 B"], "h_codes": ["H240"]}}]
+    a = assess_mixture(ings, per, mixture_properties={})
+    t = build_transport_info(a, ings, per, mixture_properties={})
+    assert t["状态"] == "requires_input"
+    assert "有机过氧化物" in " ".join(t["缺失试验数据"])
+    assert "无法判定" not in t["运输名称"]
+    out = generate_full_msds_from_ingredients(
+        ings, {"per_ingredient_data": per, "oel_rows": [], "transport_info": t, "assessment": a}, {},
+    )
+    assert "缺失试验数据" in out[14]["运输注意事项"]
+    fd = _minimal_form()
+    fd["sections"]["section14"] = [{"label": k, "value": v} for k, v in out[14].items()]
+    result = validate_msds_for_export(fd, assessment=a)
+    assert not result.ok
+    assert any("运输" in i.message for i in result.errors)
+
+
+def test_manual_mixture_test_data_recomputes_oxidizing_transport_without_retrieval():
+    from src.classification import assess_mixture
+    from src.transport_service import build_transport_info
+    ings = [{"chinese_name": "X", "cas_number": "1", "concentration": "100%"}]
+    per = [{"raw": {"ghs_classification_list": ["氧化性液体,类别 3"], "h_codes": ["H272"]}}]
+    props = {"oxidizing_form": "liquid", "oxidizing_category": "3"}
+    a = assess_mixture(ings, per, mixture_properties=props)
+    t = build_transport_info(a, ings, per, mixture_properties=props)
+    assert t["状态"] == "provisional"
+    assert t["运输危险类别"] == "5.1"
+    assert t["UN编号"] == "UN 3139"

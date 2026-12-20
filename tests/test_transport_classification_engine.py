@@ -41,7 +41,7 @@ def test_transport_nos_generated_un_is_enriched_from_gb12268():
 def test_transport_expert_classes_remain_not_determinable():
     a = _assessment([], {"explosive_division": "1.1"})
     info = build_transport_info(a, [], [], {"explosive_division": "1.1"})
-    assert info["状态"] == "not_determinable"
+    assert info["状态"] == "requires_input"
     assert "候选" in " ".join(info["假设"])
 
 

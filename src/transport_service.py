@@ -235,7 +235,9 @@ def build_transport_info(
     preferred_un: Optional[str] = None,
     mode: str = "road",
 ) -> Dict[str, Any]:
-    classification = classify_transport(assessment, per_ingredient_data, mixture_properties)
+    from src.transport_decision import estimate_transport_inputs, missing_transport_inputs
+    effective_props, auto_estimated_fields, auto_assumptions = estimate_transport_inputs(assessment, mixture_properties)
+    classification = classify_transport(assessment, per_ingredient_data, effective_props)
     pg3, fp, bp, fp_estimated = classification.class3
     pg8, pg8_estimated = classification.class8
     pg61, routes61 = classification.class61
@@ -252,6 +254,7 @@ def build_transport_info(
 
     basis: List[str] = []
     assumptions: List[str] = []
+    auto_notes = list(auto_assumptions)
     if fp is not None:
         basis.append(f"闪点 {fp:g}℃" + ("（由组分最低值估计，需实测确认）" if fp_estimated else "（混合物实测）"))
     if bp is not None:
@@ -268,6 +271,7 @@ def build_transport_info(
         assumptions.append("皮肤腐蚀无 1A/1B/1C 子类，Class 8 PG 暂按 II，需按运输暴露时间确认")
     if fp_estimated:
         assumptions.append("闪点/沸点由组分最低值估计，需混合物实测确认")
+    assumptions.extend(auto_notes)
 
     physical_transport = classification.physical
     if physical_transport:
@@ -321,7 +325,17 @@ def build_transport_info(
                    else "ENVIRONMENTALLY HAZARDOUS SUBSTANCE, LIQUID, N.O.S.")
             if not pg:
                 pg = "III"
-        assumptions.append("运输结论来自规则引擎候选，需按现行规则核对。")
+        if best.status == "not_determinable" or (not un_no and not psn):
+            missing_inputs = missing_transport_inputs(assessment, effective_props)
+            if not missing_inputs:
+                missing_inputs = ["具体UN条目/运输名称"]
+            status = "requires_input"
+            un_no = "待补充"
+            pg = "待补充"
+            psn = "待补充混合物试验数据：" + "、".join(missing_inputs)
+            assumptions.append("规则候选缺少可确定的UN/运输名称：" + "、".join(missing_inputs) + "；请补充后重新计算")
+        else:
+            assumptions.append("运输结论来自规则引擎候选，需按现行规则核对。")
     elif candidates:
         # ADR 模式使用 2.1.3.10 优先顺序矩阵；其余模式保留 GB 保守排序。
         if mode_key == "adr":
@@ -448,8 +462,16 @@ def build_transport_info(
         if environmental:
             assumptions.append("同时存在水生环境危害，需按运输规则确认海洋污染物/环境危害标记")
     elif physical_transport:
-        status = "not_determinable"
+        missing_inputs = missing_transport_inputs(assessment, effective_props)
+        if not missing_inputs:
+            missing_inputs = ["具体UN条目/运输名称"]
+        status = "requires_input"
+        un_no = "待补充"
+        main_class = "待补充"
+        pg = "待补充"
+        psn = "待补充混合物试验数据：" + "、".join(missing_inputs)
         assumptions.append(str(physical_transport.get("assumption") or "运输条目无法自动判定"))
+        assumptions.append("缺少混合物试验/实测数据：" + "、".join(missing_inputs) + "；补充后重新计算")
     elif environmental:
         state = "liquid"
         states = {c.physical_state for c in assessment.components if c.physical_state}
@@ -463,18 +485,26 @@ def build_transport_info(
         if fp_estimated or not states:
             assumptions.append("未提供混合物物态/实测数据，Class 9 环境危害条目为暂定")
     else:
-        # 没有任何危险货物依据时，不直接断言“不受管制”：必须确认数据完整性。
-        if any(c.classifications or c.h_codes for c in assessment.components) or fp is not None:
-            status = "provisional"
-            un_no = ""
-            main_class = ""
-            psn = "未发现危险货物分类依据，需人工确认"
+        # 不再把“未匹配到运输类别”写成含糊的“无法判定/人工确认”。
+        # 区分：明确非危险货物 / 缺少必需混合物试验数据。
+        missing_inputs = missing_transport_inputs(assessment, effective_props)
+        has_evidence = any(c.classifications or c.h_codes for c in assessment.components) or fp is not None
+        if missing_inputs or not has_evidence:
+            status = "requires_input"
+            if not missing_inputs:
+                missing_inputs = ["成分GHS分类与理化数据"]
+            un_no = "待补充"
+            main_class = "待补充"
+            pg = "待补充"
+            psn = "待补充混合物试验数据：" + "、".join(missing_inputs)
+            assumptions.append("缺少混合物试验/实测数据：" + "、".join(missing_inputs) + "；补充后重新计算，不会把未判定当作正式运输结论")
         else:
-            status = "not_determinable"
-            un_no = ""
-            main_class = ""
-            psn = "运输信息数据不足，无法判定"
-        assumptions.append("未发现 GB 12268/GB 6944 分类依据不等于自动确认不受运输法规管制")
+            status = "not_regulated"
+            un_no = "不适用（非危险货物）"
+            main_class = "不适用"
+            pg = "不适用"
+            psn = "不适用（非危险货物）"
+            assumptions.append("已评估 Class 3/8/6.1/9 及现有物理危险性输入，未发现触发运输危险货物分类的判据")
 
     # 优先使用 GB 12268-2025 具体条目（纯物质、单组分，或调用方明确给出 UN）。
     table_record: Optional[Dict[str, Any]] = None
@@ -683,16 +713,26 @@ def build_transport_info(
         jt_tunnel_text = tunnel_restriction(str(mr.get("transport_category") or ""))
     except Exception:
         pass
+    not_regulated = status == "not_regulated"
+    requires_input = status == "requires_input"
+    display_un = un_no or ("不适用（非危险货物）" if not_regulated else "待补充" if requires_input else "无法判定")
+    display_name = (table_name_cn or psn) or ("不适用（非危险货物）" if not_regulated else "待补充试验数据" if requires_input else "无法判定")
+    display_class = class_str or ("不适用" if not_regulated else "待补充" if requires_input else "无法判定")
+    display_pg = pg or ("不适用" if not_regulated else "待补充" if requires_input else "无法判定")
     return {
-        "UN编号": un_no or "无法判定",
+        "UN编号": display_un,
         # 中文 SDS 优先显示 GB 12268 中文正式运输名称；英文名称另存字段。
-        "运输名称": (table_name_cn or psn) or "无法判定",
+        "运输名称": display_name,
         "运输名称英文": table_name_en or psn,
-        "运输危险类别": class_str or "无法判定",
-        "包装类别": pg or "无法判定",
-        "包装标志": labels,
-        "IATA包装说明": iata or "未收录（需按现行 IATA 规则核对）",
-        "IMDG信息": imdg or "未收录（需按现行 IMDG 规则核对）",
+        "运输危险类别": display_class,
+        "包装类别": display_pg,
+        "包装标志": ([] if requires_input else ["不适用"] if not_regulated else labels),
+        "包装方法": ("待补充" if requires_input else "不适用（非危险货物）" if not_regulated else str((table_record or {}).get("packaging") or "")),
+        "IATA包装说明": iata or ("不适用（非危险货物）" if not_regulated else "待补充试验数据" if requires_input else "未收录（需按现行 IATA 规则核对）"),
+        "IMDG信息": imdg or ("不适用（非危险货物）" if not_regulated else "待补充试验数据" if requires_input else "未收录（需按现行 IMDG 规则核对）"),
+        "运输判定状态": status,
+        "缺失试验数据": list(missing_transport_inputs(assessment, effective_props)) if requires_input else [],
+        "混合物试验数据来源": "+".join(auto_estimated_fields) if auto_estimated_fields else "",
         "特殊规定": str((table_record or {}).get("special") or ""),
         "有限数量": str((table_record or {}).get("limited") or ""),
         "例外数量": str((table_record or {}).get("excepted") or ""),
