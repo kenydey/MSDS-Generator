@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional, TYPE_CHECKING
 
 from PySide6.QtWidgets import (
     QDialog,
+    QApplication,
     QWidget,
     QVBoxLayout,
     QHBoxLayout,
@@ -27,6 +28,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QCheckBox,
     QComboBox,
+    QSplitter,
 )
 from PySide6.QtCore import Qt, QThread, Signal, QTimer, QSize
 from PySide6.QtGui import QPixmap, QImage, QPainter
@@ -346,9 +348,21 @@ class AutoRetrieveDialog(QDialog):
         self._main = main_window
         self._ingredient_manager = getattr(main_window, "_ingredient_manager", None)
         self.setWindowTitle("自动检索和自动填写")
-        self.setMinimumSize(760, 680)
-        self.resize(800, 750)
+        # 非模态独立窗口：打开时置前，但不阻断主窗口或其他窗口操作。
+        self.setModal(False)
         self.setWindowModality(Qt.NonModal)
+        self.setSizeGripEnabled(True)
+        screen = QApplication.primaryScreen()
+        avail = screen.availableGeometry() if screen is not None else None
+        if avail is not None and avail.width() > 0 and avail.height() > 0:
+            target_w = min(1600, max(640, avail.width() - 40))
+            target_h = min(1000, max(500, avail.height() - 40))
+            min_w = min(760, max(640, avail.width() - 40))
+            min_h = min(560, max(460, avail.height() - 40))
+        else:
+            target_w, target_h, min_w, min_h = 1480, 900, 760, 560
+        self.setMinimumSize(min_w, min_h)
+        self.resize(target_w, target_h)
         self._worker = None
         self._dialog_closed = False  # 关闭后不再在 _on_retrieve_done 中访问控件，避免 C++ 对象已删除
         self._review_report = None
@@ -358,13 +372,23 @@ class AutoRetrieveDialog(QDialog):
         self._build_ui()
 
     def _build_ui(self):
-        layout = QVBoxLayout(self)
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setStyleSheet("QScrollArea { border: none; }")
-        content = QWidget()
-        content_layout = QVBoxLayout(content)
-        scroll.setWidget(content)
+        """两栏布局：左侧检索进度/审核/检索操作，右侧自动检索结果。"""
+        root = QVBoxLayout(self)
+        root.setContentsMargins(12, 12, 12, 12)
+
+        splitter = QSplitter(Qt.Horizontal)
+        splitter.setChildrenCollapsible(False)
+
+        # ---------- 左栏：检索进度 + 第一步 + 审核签核 + 检索操作 ----------
+        left_scroll = QScrollArea()
+        left_scroll.setWidgetResizable(True)
+        left_scroll.setFrameShape(QFrame.NoFrame)
+        left_scroll.setMinimumWidth(330)
+        left_content = QWidget()
+        left_layout = QVBoxLayout(left_content)
+        left_layout.setContentsMargins(0, 0, 10, 0)
+        left_layout.setSpacing(10)
+        left_scroll.setWidget(left_content)
 
         prog_group = QGroupBox("检索进度")
         prog_layout = QVBoxLayout(prog_group)
@@ -382,7 +406,50 @@ class AutoRetrieveDialog(QDialog):
         self._cancel_retrieve_btn.setVisible(False)
         self._cancel_retrieve_btn.clicked.connect(self._on_cancel_retrieve)
         prog_layout.addWidget(self._cancel_retrieve_btn)
-        content_layout.addWidget(prog_group)
+
+        # 忽略缓存与检索操作移到检索进度内
+        self._skip_cache_cb = QCheckBox("忽略缓存重新检索（曾失败时空结果可能已被缓存 7 天）")
+        self._skip_cache_cb.setChecked(False)
+        prog_layout.addWidget(self._skip_cache_cb)
+        self._diag_label = QLabel(
+            "提示：需能访问 PubChem；ECHA 接口不稳定仅作补全。若长期无 H/P，请勾选「忽略缓存」后重试。"
+        )
+        self._diag_label.setWordWrap(True)
+        self._diag_label.setStyleSheet("color: #64748b; font-size: 11px;")
+        prog_layout.addWidget(self._diag_label)
+
+        btn_layout = QHBoxLayout()
+        self._retrieve_btn = QPushButton("开始检索")
+        self._retrieve_btn.setStyleSheet("background: #3b82f6; color: white; border: none; padding: 10px 24px;")
+        self._retrieve_btn.setCursor(Qt.PointingHandCursor)
+        self._retrieve_btn.clicked.connect(self._on_retrieve)
+        btn_layout.addWidget(self._retrieve_btn)
+        self._fill_btn = QPushButton("执行自动填写")
+        self._fill_btn.setStyleSheet("background: #10b981; color: white; border: none; padding: 10px 24px;")
+        self._fill_btn.setCursor(Qt.PointingHandCursor)
+        self._fill_btn.clicked.connect(self._on_fill)
+        btn_layout.addWidget(self._fill_btn)
+        close_btn = QPushButton("关闭")
+        close_btn.setStyleSheet("background: #64748b; color: white; border: none; padding: 10px 24px;")
+        close_btn.setCursor(Qt.PointingHandCursor)
+        close_btn.clicked.connect(self._on_close_clicked)
+        btn_layout.addWidget(close_btn)
+        prog_layout.addLayout(btn_layout)
+
+        # 审核与签核移到检索进度内
+        review_group = QGroupBox("审核与签核")
+        review_layout = QVBoxLayout(review_group)
+        self._review_text = QTextEdit()
+        self._review_text.setReadOnly(True)
+        self._review_text.setMaximumHeight(110)
+        review_layout.addWidget(self._review_text)
+        self._review_ack_cb = QCheckBox("我已核对上述评估、运输和来源限制，并确认以当前数据生成 SDS")
+        review_layout.addWidget(self._review_ack_cb)
+        self._review_confirm_btn = QPushButton("确认审核")
+        self._review_confirm_btn.clicked.connect(self._on_confirm_review)
+        review_layout.addWidget(self._review_confirm_btn)
+        prog_layout.addWidget(review_group)
+        left_layout.addWidget(prog_group)
 
         steps = QGroupBox("第一步：检索步骤")
         steps_layout = QVBoxLayout(steps)
@@ -393,7 +460,21 @@ class AutoRetrieveDialog(QDialog):
             "兜底：chemicals 库（补物理性质）\n"
             "校验：ECHA CLP（仅补全缺失 GHS/H/P）"
         ))
-        content_layout.addWidget(steps)
+        left_layout.addWidget(steps)
+        left_layout.addStretch(1)
+
+        # ---------- 右栏：解锁结果 ----------
+        right_scroll = QScrollArea()
+        right_scroll.setWidgetResizable(True)
+        right_scroll.setFrameShape(QFrame.NoFrame)
+        right_content = QWidget()
+        right_layout = QVBoxLayout(right_content)
+        right_layout.setContentsMargins(10, 0, 0, 0)
+        right_layout.setSpacing(10)
+        right_scroll.setWidget(right_content)
+        result_header = QLabel("解锁结果")
+        result_header.setStyleSheet("font-size: 15px; font-weight: bold; color: #0f172a;")
+        right_layout.addWidget(result_header)
 
         result_group = QGroupBox("检索结果：H 代码 / P 代码")
         result_layout = QVBoxLayout(result_group)
@@ -419,7 +500,7 @@ class AutoRetrieveDialog(QDialog):
         self._mix_p_text.setReadOnly(True)
         self._mix_p_text.setMaximumHeight(80)
         result_layout.addWidget(self._mix_p_text)
-        content_layout.addWidget(result_group)
+        right_layout.addWidget(result_group)
 
         oel_group = QGroupBox("职业接触限值列表")
         oel_layout = QVBoxLayout(oel_group)
@@ -446,7 +527,7 @@ class AutoRetrieveDialog(QDialog):
         self._oel_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self._oel_table.setMaximumHeight(120)
         oel_layout.addWidget(self._oel_table)
-        content_layout.addWidget(oel_group)
+        right_layout.addWidget(oel_group)
 
         exposure_group = QGroupBox("DNEL / PNEC 暴露数据")
         exposure_layout = QVBoxLayout(exposure_group)
@@ -458,30 +539,30 @@ class AutoRetrieveDialog(QDialog):
         self._exposure_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self._exposure_table.setMaximumHeight(100)
         exposure_layout.addWidget(self._exposure_table)
-        content_layout.addWidget(exposure_group)
+        right_layout.addWidget(exposure_group)
 
         ghs_group = QGroupBox("GHS 分类与象形图")
         ghs_layout = QHBoxLayout(ghs_group)
         left_frame = QFrame()
         left_frame.setStyleSheet("QFrame { border: 1px solid #e2e8f0; border-radius: 4px; }")
-        left_layout = QVBoxLayout(left_frame)
-        left_layout.addWidget(QLabel("GHS 分类"))
+        ghs_left_layout = QVBoxLayout(left_frame)
+        ghs_left_layout.addWidget(QLabel("GHS 分类"))
         self._ghs_text = QTextEdit()
         self._ghs_text.setReadOnly(True)
         self._ghs_text.setMinimumHeight(80)
         self._ghs_text.setMaximumHeight(120)
-        left_layout.addWidget(self._ghs_text)
+        ghs_left_layout.addWidget(self._ghs_text)
         ghs_layout.addWidget(left_frame, 1)
         right_frame = QFrame()
         right_frame.setStyleSheet("QFrame { border: 1px solid #e2e8f0; border-radius: 4px; }")
-        right_layout = QVBoxLayout(right_frame)
-        right_layout.addWidget(QLabel("象形图"))
+        right_layout_ghs = QVBoxLayout(right_frame)
+        right_layout_ghs.addWidget(QLabel("象形图"))
         self._ghs_pictogram_container = QFrame()
         self._ghs_pictogram_layout = QHBoxLayout(self._ghs_pictogram_container)
         self._ghs_pictogram_layout.setAlignment(Qt.AlignLeft | Qt.AlignTop)
-        right_layout.addWidget(self._ghs_pictogram_container)
+        right_layout_ghs.addWidget(self._ghs_pictogram_container)
         ghs_layout.addWidget(right_frame, 1)
-        content_layout.addWidget(ghs_group)
+        right_layout.addWidget(ghs_group)
 
         tox_eco = QHBoxLayout()
         tox_group = QGroupBox("急性毒性（计算输出）")
@@ -498,7 +579,7 @@ class AutoRetrieveDialog(QDialog):
         eco_layout = QVBoxLayout(eco_group)
         eco_layout.addWidget(self._eco_text)
         tox_eco.addWidget(eco_group, 1)
-        content_layout.addLayout(tox_eco)
+        right_layout.addLayout(tox_eco)
 
         transport_group = QGroupBox("运输信息")
         mode_row = QHBoxLayout()
@@ -529,51 +610,15 @@ class AutoRetrieveDialog(QDialog):
         self._transport_compare_text.setMaximumHeight(170)
         self._transport_compare_text.setPlaceholderText("点击「比较多模式」生成道路 / ADR / 海运对比与审计指纹")
         transport_layout.addWidget(self._transport_compare_text)
-        content_layout.addWidget(transport_group)
+        right_layout.addWidget(transport_group)
+        right_layout.addStretch(1)
 
-        review_group = QGroupBox("审核与签核")
-        review_layout = QVBoxLayout(review_group)
-        self._review_text = QTextEdit()
-        self._review_text.setReadOnly(True)
-        self._review_text.setMaximumHeight(110)
-        review_layout.addWidget(self._review_text)
-        self._review_ack_cb = QCheckBox("我已核对上述评估、运输和来源限制，并确认以当前数据生成 SDS")
-        review_layout.addWidget(self._review_ack_cb)
-        self._review_confirm_btn = QPushButton("确认审核")
-        self._review_confirm_btn.clicked.connect(self._on_confirm_review)
-        review_layout.addWidget(self._review_confirm_btn)
-        content_layout.addWidget(review_group)
-
-        self._skip_cache_cb = QCheckBox("忽略缓存重新检索（曾失败时空结果可能已被缓存 7 天）")
-        self._skip_cache_cb.setChecked(False)
-        content_layout.addWidget(self._skip_cache_cb)
-        self._diag_label = QLabel(
-            "提示：需能访问 PubChem；ECHA 接口不稳定仅作补全。若长期无 H/P，请勾选「忽略缓存」后重试。"
-        )
-        self._diag_label.setWordWrap(True)
-        self._diag_label.setStyleSheet("color: #64748b; font-size: 11px;")
-        content_layout.addWidget(self._diag_label)
-
-        btn_layout = QHBoxLayout()
-        self._retrieve_btn = QPushButton("开始检索")
-        self._retrieve_btn.setStyleSheet("background: #3b82f6; color: white; border: none; padding: 10px 24px;")
-        self._retrieve_btn.setCursor(Qt.PointingHandCursor)
-        self._retrieve_btn.clicked.connect(self._on_retrieve)
-        btn_layout.addWidget(self._retrieve_btn)
-        self._fill_btn = QPushButton("执行自动填写")
-        self._fill_btn.setStyleSheet("background: #10b981; color: white; border: none; padding: 10px 24px;")
-        self._fill_btn.setCursor(Qt.PointingHandCursor)
-        self._fill_btn.clicked.connect(self._on_fill)
-        btn_layout.addWidget(self._fill_btn)
-        btn_layout.addStretch()
-        close_btn = QPushButton("关闭")
-        close_btn.setStyleSheet("background: #64748b; color: white; border: none; padding: 10px 24px;")
-        close_btn.setCursor(Qt.PointingHandCursor)
-        close_btn.clicked.connect(self._on_close_clicked)
-        btn_layout.addWidget(close_btn)
-        content_layout.addLayout(btn_layout)
-
-        layout.addWidget(scroll)
+        splitter.addWidget(left_scroll)
+        splitter.addWidget(right_scroll)
+        splitter.setStretchFactor(0, 0)
+        splitter.setStretchFactor(1, 1)
+        splitter.setSizes([390, 1030])
+        root.addWidget(splitter)
 
     def _on_close_clicked(self):
         self.close()

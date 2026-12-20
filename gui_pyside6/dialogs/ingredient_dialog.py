@@ -1727,6 +1727,15 @@ class IngredientDialog(QDialog):
             msg += f"\n已检索并填写 {success_count}/{len(fetch_results)} 个成分数据到第 2/9/11/14 部分。"
         QMessageBox.information(self, "成功", msg)
 
+    def _raise_auto_retrieve_window(self, dlg) -> None:
+        try:
+            if dlg.isMinimized():
+                dlg.showNormal()
+            dlg.raise_()
+            dlg.activateWindow()
+        except RuntimeError:
+            pass
+
     def _on_show_auto_retrieve(self):
         """打开自动检索和自动填写弹窗"""
         ingredients = self._ingredient_manager.get_all()
@@ -1741,6 +1750,8 @@ class IngredientDialog(QDialog):
             existing = getattr(self._main, "_auto_retrieve_dialog", None)
             if existing is not None:
                 try:
+                    if existing.isMinimized():
+                        existing.showNormal()
                     existing.raise_()
                     existing.activateWindow()
                     return
@@ -1751,5 +1762,9 @@ class IngredientDialog(QDialog):
             dlg.setAttribute(Qt.WA_DeleteOnClose, True)
             dlg.destroyed.connect(lambda: setattr(self._main, "_auto_retrieve_dialog", None))
             dlg.show()
+            dlg.raise_()
+            dlg.activateWindow()
+            # 等窗口完成首次显示后再置前一次，避免被刚操作过的父窗口抢走焦点。
+            QTimer.singleShot(0, lambda d=dlg: self._raise_auto_retrieve_window(d))
         except Exception as e:
             QMessageBox.critical(self, "错误", f"打开自动检索窗口失败：{e}")

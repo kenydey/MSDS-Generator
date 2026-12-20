@@ -104,6 +104,7 @@ class MSDSMainWindow(QMainWindow):
         self._auto_retrieve_worker = None  # 弹窗关闭后仍在跑的 RetrieveWorker，防止被回收导致闪退
         self._orphan_workers: list = []  # 通用：弹窗关闭后仍在跑的后台线程，由主窗口持有直至结束
         self._auto_retrieve_dialog = None  # 非模态自动检索窗口引用（show 模式）
+        self._ingredient_dialog = None  # 非模态成分表/配方窗口引用（show 模式）
         self._last_assessment = None  # 最近一次自动填写使用的统一评估
         self._assessment_review_ack = None  # 与评估 fingerprint 绑定的审核签核
         self._pending_formula_load = None  # 配方版本选择后待加载到成分表的数据
@@ -1224,14 +1225,44 @@ class MSDSMainWindow(QMainWindow):
             QMessageBox.warning(self, "错误", "成分表管理器不可用。")
             return
         try:
+            existing = getattr(self, "_ingredient_dialog", None)
+            if existing is not None:
+                try:
+                    if existing.isMinimized():
+                        existing.showNormal()
+                    existing.raise_()
+                    existing.activateWindow()
+                    return
+                except RuntimeError:
+                    self._ingredient_dialog = None
             from .dialogs.ingredient_dialog import IngredientDialog
             dlg = IngredientDialog(self, self)
+            # 使用 show 而非 exec：配方表窗口保持非模态，主窗口和其他窗口仍可操作；
+            # 自动检索/自动填写窗口因此也不会被模态父窗口阻塞。
+            dlg.setModal(False)
+            dlg.setWindowModality(Qt.NonModal)
+            dlg.setAttribute(Qt.WA_DeleteOnClose, True)
+            self._ingredient_dialog = dlg
+            try:
+                dlg.finished.connect(lambda _result, d=dlg: self._on_ingredient_dialog_finished(d))
+            except Exception:
+                pass
             if self._pending_formula_load:
                 dlg.load_formula_data(self._pending_formula_load)
                 self._pending_formula_load = None
-            dlg.exec()
+            dlg.show()
+            dlg.raise_()
+            dlg.activateWindow()
         except Exception as e:
             QMessageBox.critical(self, "错误", f"打开成分表失败：{e}")
+
+    def _on_ingredient_dialog_finished(self, dlg) -> None:
+        """成分表窗口关闭后清理引用；不影响同时打开的非模态自动检索窗口。"""
+        try:
+            if getattr(self, "_ingredient_dialog", None) is dlg:
+                self._ingredient_dialog = None
+        except RuntimeError:
+            pass
 
     def _show_ingredient_dialog_with_formula(self):
         """打开成分表弹窗并加载 _pending_formula_load（配方版本选择后调用）"""
