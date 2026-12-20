@@ -574,6 +574,266 @@ class IngredientDialog(QDialog):
             self._table.setCellWidget(row, _INGREDIENT_TABLE_OPERATION_COL, del_btn)
         self._table.resizeRowsToContents()
 
+    def _apply_company_info_to_main(self) -> bool:
+        """把当前选中公司的企业配置填入第一部分（不弹消息框）。"""
+        main = getattr(self, "_main", None)
+        if main is None or not getattr(main, "_sections", None):
+            return False
+        company_name = (self._company_combo.currentText() or "").strip()
+        if not company_name:
+            return False
+        rec = None
+        try:
+            from src.company_config_database import CompanyConfigDatabase
+            rec = CompanyConfigDatabase().get_by_company_name(company_name)
+        except Exception:
+            rec = None
+        sec1 = main._sections[0]
+        if not rec:
+            try:
+                main._fill_field_by_label(sec1, "公司", company_name)
+            except Exception:
+                pass
+            return False
+        for label, key in (
+            ("公司", "公司名称"), ("地址", "地址"), ("电话", "电话"),
+            ("Email", "Email"), ("应急咨询电话", "紧急联络信息"),
+            ("紧急联络信息", "紧急联络信息"),
+        ):
+            value = str(rec.get(key) or "").strip()
+            if value:
+                try:
+                    main._fill_field_by_label(sec1, label, value)
+                except Exception:
+                    pass
+        try:
+            if rec.get("颜色配置") and hasattr(main, "_apply_theme_color"):
+                main._apply_theme_color(rec["颜色配置"])
+            if rec.get("公司Logo") and hasattr(main, "_form_data"):
+                lp = str(rec.get("公司Logo") or "").strip()
+                if lp and Path(lp).exists():
+                    main._form_data["logo_path"] = lp
+                    if hasattr(main, "_refresh_section1_logo"):
+                        main._refresh_section1_logo()
+        except Exception:
+            pass
+        return True
+
+    def _fill_section3_from_hazardous(self, hazardous: List[Dict[str, Any]]) -> None:
+        """按现有“一键导入”相同规则把危险成分写入第三部分。"""
+        main = getattr(self, "_main", None)
+        if main is None or len(getattr(main, "_sections", []) or []) < 3:
+            return
+        if not hazardous:
+            return
+        try:
+            from src.section3_builder import build_section3_rows
+            section3_data = build_section3_rows(
+                hazardous,
+                concentration_formatter=main._concentration_to_fuzzy_range,
+            )
+        except ImportError:
+            section3_data = [{
+                "chinese": ing.get("chinese_name", ""),
+                "english": ing.get("english_name", ""),
+                "cas": ing.get("cas_number", ""),
+                "concentration": main._concentration_to_fuzzy_range(ing.get("concentration", "")),
+            } for ing in hazardous if ing.get("cas_number")]
+        section3_rows = main._get_section3_rows()
+
+        def is_empty(rd):
+            c = rd.get("chinese") and rd["chinese"].text().strip()
+            e = rd.get("english") and rd["english"].text().strip()
+            cas = rd.get("cas") and rd["cas"].text().strip()
+            conc = rd.get("concentration") and rd["concentration"].text().strip()
+            return not (c or e or cas or conc)
+
+        matched_ings = set()
+        for row_data in section3_data:
+            cas = row_data.get("cas", "")
+            if not cas:
+                continue
+            for ui_row in section3_rows:
+                existing_cas = (ui_row.get("cas") and ui_row["cas"].text().strip()) or ""
+                if existing_cas == cas:
+                    if ui_row.get("chinese"):
+                        ui_row["chinese"].setText(row_data.get("chinese", ""))
+                    if ui_row.get("english"):
+                        ui_row["english"].setText(row_data.get("english", ""))
+                    if ui_row.get("concentration"):
+                        ui_row["concentration"].setText(row_data.get("concentration", ""))
+                    matched_ings.add(cas)
+                    break
+        empty_rows = [rd for rd in section3_rows if is_empty(rd)]
+        remaining = [d for d in section3_data if d.get("cas") not in matched_ings]
+        for i, row_data in enumerate(empty_rows):
+            if i >= len(remaining):
+                break
+            d = remaining[i]
+            if row_data.get("chinese"):
+                row_data["chinese"].setText(d.get("chinese", ""))
+            if row_data.get("english"):
+                row_data["english"].setText(d.get("english", ""))
+            if row_data.get("cas"):
+                row_data["cas"].setText(d.get("cas", ""))
+            if row_data.get("concentration"):
+                row_data["concentration"].setText(d.get("concentration", ""))
+        for d in remaining[len(empty_rows):]:
+            main._add_section3_row(
+                d.get("chinese", ""), d.get("english", ""),
+                d.get("cas", ""), d.get("concentration", ""),
+            )
+
+    def fill_all_msds_from_retrieval(
+        self,
+        result: Dict[str, Any],
+        *,
+        review_confirmed: bool = False,
+        review_report: Optional[Dict[str, Any]] = None,
+        review_note: str = "",
+    ) -> Tuple[bool, str]:
+        """用当前配方、企业配置和自动检索结果填写 MSDS 全部 16 个部分。"""
+        main = getattr(self, "_main", None)
+        if not result or main is None:
+            return False, "尚未完成自动检索或主窗口不可用。"
+        ingredients = list(self._ingredient_manager.get_all() or []) if self._ingredient_manager else []
+        if not ingredients:
+            return False, "成分列表为空，无法填写 MSDS。"
+        try:
+            if not main._check_concentration_sum_100(ingredients):
+                return False, "请先补全成分表，成分含量比例总和必须为 100%。"
+        except Exception:
+            pass
+        physical_data = self._collect_physical_test_data(show_warning=False)
+        if physical_data is None:
+            return False, "混合物试验数据存在无效值，请先修正右下方试验数据。"
+        sections = list(getattr(main, "_sections", []) or [])
+        if not sections:
+            return False, "MSDS 表单尚未初始化。"
+
+        # 第一部分：企业信息 + 产品标识
+        self._apply_company_info_to_main()
+        product_name = (self._product_edit.text() or "").strip() or str(getattr(main, "_product_name", "") or "")
+        product_en = (self._product_en_edit.text() or "").strip()
+        version = (self._version_edit.text() or "").strip() or str(getattr(main, "_version", "") or "")
+        revision_date = (self._revision_edit.text() or "").strip() or str(getattr(main, "_revision_date", "") or "")
+        if version:
+            main._version = version
+        if revision_date:
+            main._revision_date = revision_date
+        if product_name:
+            main._product_name = product_name
+            if hasattr(main, "set_product_name"):
+                main.set_product_name(product_name)
+        sec1 = sections[0]
+        for label, value in (
+            ("产品名称", product_name), ("化学品中文名称", product_name),
+            ("化学品英文名称", product_en), ("版本号", version), ("修订日期", revision_date),
+        ):
+            if value:
+                try:
+                    main._fill_field_by_label(sec1, label, value)
+                except Exception:
+                    pass
+        product_code = str(getattr(self, "_edit_product_id", "") or "").strip()
+        if not product_code:
+            try:
+                shown = str(self._product_id_label.text() or "").strip()
+                product_code = "" if shown in ("", "—", "-") else shown
+            except Exception:
+                product_code = ""
+        if product_code:
+            try:
+                main._fill_field_by_label(sec1, "产品代码", product_code)
+            except Exception:
+                pass
+
+        # 第九部分：配方表中维护的理化性质
+        if len(sections) >= 9:
+            sec9 = sections[8]
+            for label_text, value in self._collect_physical_props():
+                if label_text and str(value).strip():
+                    try:
+                        main._fill_field_by_label(sec9, label_text, str(value))
+                    except Exception:
+                        pass
+
+        # 第三部分：仍按危险化学品标识筛选危险组分，不把全部配方成分塞入第3节。
+        hazardous = [
+            ing for ing in ingredients
+            if str(ing.get("hazard_status") or "").strip() == "危险化学品"
+        ]
+        if len(sections) >= 3 and hasattr(sections[2], "_type_combo"):
+            type_text = "混合物" if len(ingredients) > 1 else "物质"
+            idx = sections[2]._type_combo.findText(type_text)
+            if idx >= 0:
+                sections[2]._type_combo.setCurrentIndex(idx)
+        self._fill_section3_from_hazardous(hazardous)
+
+        # 其余部分：H/P、GHS、OEL、DNEL/PNEC、毒理、生态、运输、法规、废弃等
+        from src.msds_section_generators import generate_full_msds_from_ingredients
+        sections_data = generate_full_msds_from_ingredients(ingredients, result, options={})
+        filled_parts = {"1", "3", "9"}
+        for section_num, label_to_value in sections_data.items():
+            idx = section_num - 1
+            if idx < 0 or idx >= len(sections):
+                continue
+            sec = sections[idx]
+            for label_text, value in label_to_value.items():
+                # 空 OEL 值代表没有有效限值行，也要传入以清空旧表。
+                if value or (section_num == 8 and "职业接触限值" in str(label_text)):
+                    try:
+                        main._fill_field_by_label(sec, label_text, str(value or ""))
+                    except Exception:
+                        _log.warning("填写第%s部分字段失败: %s", section_num, label_text)
+            filled_parts.add(str(section_num))
+        try:
+            if hasattr(main, "_fill_section2_pictograms"):
+                main._fill_section2_pictograms(result.get("ghs_pictogram_paths") or [])
+        except Exception:
+            pass
+
+        assessment = result.get("assessment")
+        if hasattr(main, "_last_assessment"):
+            main._last_assessment = assessment
+        if hasattr(main, "_last_physical_props"):
+            main._last_physical_props = self._collect_physical_props()
+        if hasattr(self, "_process_edit") and hasattr(main, "_last_production_process"):
+            main._last_production_process = (self._process_edit.toPlainText() or "").strip()
+        if not isinstance(getattr(main, "_form_data", None), dict):
+            main._form_data = {}
+        main._form_data["physical_test_data"] = dict(physical_data)
+        if assessment is not None and hasattr(assessment, "to_dict"):
+            main._form_data["assessment_snapshot"] = assessment.to_dict()
+        if review_confirmed and review_report is not None:
+            try:
+                from src.assessment_review import make_review_ack
+                fd = main.collect_form_data() if hasattr(main, "collect_form_data") else None
+                ack = make_review_ack(
+                    review_report,
+                    note=review_note or "自动检索弹窗审核确认",
+                    form_data=fd,
+                )
+                main._assessment_review_ack = ack
+                main._form_data["review_approval"] = dict(ack or {})
+            except Exception:
+                main._assessment_review_ack = None
+                main._form_data["review_approval"] = {}
+        else:
+            main._assessment_review_ack = None
+            main._form_data["review_approval"] = {}
+        try:
+            if self._ingredient_manager and hasattr(self._ingredient_manager, "save"):
+                self._ingredient_manager.save()
+        except Exception:
+            pass
+        try:
+            self._refresh_table()
+        except Exception:
+            pass
+        filled = sorted(int(x) for x in filled_parts)
+        return True, "已根据检索结果、企业配置、配方成分、理化性质及混合物试验数据填写 MSDS 第 " + "、".join(str(x) for x in filled) + " 部分。"
+
     def _on_load_company_info(self):
         """加载选中公司信息到主窗口第一部分"""
         name = (self._company_combo.currentText() or "").strip()

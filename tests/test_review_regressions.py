@@ -255,3 +255,26 @@ def test_manual_mixture_test_data_recomputes_oxidizing_transport_without_retriev
     assert t["状态"] == "provisional"
     assert t["运输危险类别"] == "5.1"
     assert t["UN编号"] == "UN 3139"
+
+
+def test_section8_oel_fill_ignores_placeholder_rows_and_keeps_only_valuable_ingredients():
+    from src.msds_section_generators import _format_oel_rows, generate_full_msds_from_ingredients
+    valid = {
+        "组分名称": "苯", "CAS No.": "71-43-2", "标准来源": "OSHA PEL",
+        "区域": "美国", "标准版本": "OSHA PEL", "类型": "TWA",
+        "限值": "1 ppm", "临界效应": "白血病", "备注": "",
+    }
+    placeholder = {
+        "组分名称": "去离子水", "CAS No.": "7732-18-5", "标准来源": "",
+        "区域": "", "标准版本": "", "类型": "", "限值": "无资料",
+        "临界效应": "", "备注": "",
+    }
+    text = _format_oel_rows([valid, placeholder])
+    assert "苯" in text and "1 ppm" in text
+    assert "去离子水" not in text and "无资料" not in text
+    out = generate_full_msds_from_ingredients(
+        [{"chinese_name": "去离子水", "cas_number": "7732-18-5", "concentration": "100%"}],
+        {"per_ingredient_data": [], "oel_rows": [placeholder]},
+        {},
+    )
+    assert out[8]["职业接触限值"] == ""

@@ -312,8 +312,18 @@ def generate_section10(
 def _format_oel_rows(oel_rows: List[Dict[str, Any]]) -> str:
     """生成第 8 部分 5 列 OEL 文本：组分、CAS、限值、类型、备注。"""
     lines: List[str] = []
+    try:
+        from src.oel_service import oel_row_has_value
+    except Exception:
+        def oel_row_has_value(row: Any) -> bool:
+            limit = str((row or {}).get("限值") or "").strip()
+            return bool(limit) and limit not in {"无资料", "无资料。", "暂无数据", "无数据", "未填写", "—", "-", "/"}
     for r in oel_rows or []:
         if not isinstance(r, dict):
+            continue
+        # 没有实际限值的占位行不得写入第8部分 OEL 表；否则自动填写会把全部配方
+        # 成分都以“无资料”填成 OEL 行。
+        if not oel_row_has_value(r):
             continue
         try:
             from src.oel_notes import format_oel_note
@@ -616,7 +626,9 @@ def generate_full_msds_from_ingredients(
             controls = None
     out[8] = generate_section8(ingredients, None, None, None, effective_p, exposure_controls=controls)
     oel_rows = retrieval_data.get("oel_rows") or []
-    if oel_rows:
+    if "oel_rows" in retrieval_data:
+        # 检索结果中包含 oel_rows 时，仅以有效限值行覆盖；没有有效行时置空，
+        # 让填写逻辑清空旧行而不是把通用提示当作 OEL 行。
         out[8]["职业接触限值"] = _format_oel_rows(oel_rows)
     out[10] = generate_section10(ingredients, physical_chemical, None)
     if generate_section11_text:

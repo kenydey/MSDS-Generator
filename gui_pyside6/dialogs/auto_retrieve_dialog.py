@@ -284,6 +284,9 @@ class RetrieveWorker(QThread):
                         region=self.oel_region or None,
                         source=self.oel_source or None,
                     )
+                    from src.oel_service import oel_row_has_value
+                    # 只保留真正有限值的组分 OEL；无资料占位不能进入第8部分。
+                    oel_rows = [r for r in oel_rows if oel_row_has_value(r)]
                     assessment.oel_rows = oel_rows
                 except Exception:
                     oel_rows = []
@@ -424,17 +427,27 @@ class AutoRetrieveDialog(QDialog):
         self._retrieve_btn.setCursor(Qt.PointingHandCursor)
         self._retrieve_btn.clicked.connect(self._on_retrieve)
         btn_layout.addWidget(self._retrieve_btn)
-        self._fill_btn = QPushButton("执行自动填写")
+        self._fill_all_btn = QPushButton("一键填写全部 MSDS")
+        self._fill_all_btn.setStyleSheet("background: #0d9488; color: white; border: none; padding: 10px 18px;")
+        self._fill_all_btn.setCursor(Qt.PointingHandCursor)
+        self._fill_all_btn.setToolTip("使用检索结果、企业配置、产品信息和理化性质，一次填写 16 个部分")
+        self._fill_all_btn.clicked.connect(self._on_fill_all)
+        btn_layout.addWidget(self._fill_all_btn)
+        prog_layout.addLayout(btn_layout)
+
+        second_btn_layout = QHBoxLayout()
+        self._fill_btn = QPushButton("仅填入检索结果")
         self._fill_btn.setStyleSheet("background: #10b981; color: white; border: none; padding: 10px 24px;")
         self._fill_btn.setCursor(Qt.PointingHandCursor)
+        self._fill_btn.setToolTip("只填写由自动检索得到的 MSDS 部分，不修改企业信息、产品名称、理化性质和第三部分")
         self._fill_btn.clicked.connect(self._on_fill)
-        btn_layout.addWidget(self._fill_btn)
+        second_btn_layout.addWidget(self._fill_btn)
         close_btn = QPushButton("关闭")
         close_btn.setStyleSheet("background: #64748b; color: white; border: none; padding: 10px 24px;")
         close_btn.setCursor(Qt.PointingHandCursor)
         close_btn.clicked.connect(self._on_close_clicked)
-        btn_layout.addWidget(close_btn)
-        prog_layout.addLayout(btn_layout)
+        second_btn_layout.addWidget(close_btn)
+        prog_layout.addLayout(second_btn_layout)
 
         # 审核与签核移到检索进度内
         review_group = QGroupBox("审核与签核")
@@ -1255,6 +1268,34 @@ class AutoRetrieveDialog(QDialog):
             pass
         QMessageBox.information(self, "审核", "审核确认已记录；自动填写后导出将按该确认进行校验。")
 
+    def _on_fill_all(self):
+        """一键填写全部 MSDS：检索结果 + 企业信息 + 产品/配方/理化性质。"""
+        res = getattr(self._main, "_auto_retrieve_dialog_result", None)
+        if not res:
+            QMessageBox.warning(self, "提示", "请先点击「开始检索」完成检索后再一键填写全部 MSDS。")
+            return
+        ingredient_dialog = getattr(self._main, "_ingredient_dialog", None)
+        if ingredient_dialog is None or not hasattr(ingredient_dialog, "fill_all_msds_from_retrieval"):
+            QMessageBox.warning(
+                self, "提示",
+                "请保持「成分表管理」窗口打开；需要从中读取企业信息、产品名称和理化性质。",
+            )
+            return
+        try:
+            ok, message = ingredient_dialog.fill_all_msds_from_retrieval(
+                res,
+                review_confirmed=bool(self._review_confirmed and self._review_report is not None),
+                review_report=self._review_report,
+                review_note=self._review_note,
+            )
+        except Exception as exc:
+            QMessageBox.critical(self, "错误", f"一键填写全部 MSDS 失败：{exc}")
+            return
+        if ok:
+            QMessageBox.information(self, "完成", message)
+        else:
+            QMessageBox.warning(self, "提示", message)
+
     def _on_fill(self):
         if not getattr(self._main, "_auto_retrieve_dialog_result", None):
             QMessageBox.warning(self, "提示", "请先点击「开始检索」完成检索后再执行自动填写。")
@@ -1287,7 +1328,7 @@ class AutoRetrieveDialog(QDialog):
                     continue
                 sec = self._main._sections[idx]
                 for label_text, value in label_to_value.items():
-                    if value:
+                    if value or (section_num == 8 and "职业接触限值" in str(label_text)):
                         self._main._fill_field_by_label(sec, label_text, str(value))
                 filled_parts.append(str(section_num))
             self._main._fill_section2_pictograms(res.get("ghs_pictogram_paths") or [])

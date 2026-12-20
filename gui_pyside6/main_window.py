@@ -501,6 +501,12 @@ class MSDSMainWindow(QMainWindow):
     def _fill_field_by_label(self, section_widget: QWidget, label_text: str, value: str) -> None:
         """根据标签文本查找并填写字段（SectionWidget / Section8Widget）。使用 PARSER_TO_GUI_FIELD 映射生成器字段名到 GUI 字段名。"""
         if not value or not str(value).strip():
+            # 空 OEL 结果表示没有有效限值行，应清空旧 OEL 表，避免残留旧数据。
+            clean_label = (label_text or "").replace("：", "").replace(":", "").strip()
+            if "职业接触限值" in clean_label and hasattr(section_widget, "section8_data"):
+                clear_oel = section_widget.section8_data.get("clear_oel_rows")
+                if clear_oel:
+                    clear_oel()
             return
         value = str(value).strip()
         # SectionWidget：通过 _fields 匹配标签

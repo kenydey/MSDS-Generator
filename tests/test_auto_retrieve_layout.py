@@ -32,6 +32,8 @@ def test_auto_retrieve_two_column_layout_and_nonmodal(qapp):
     from PySide6.QtWidgets import QGroupBox
     from gui_pyside6.dialogs.auto_retrieve_dialog import AutoRetrieveDialog
     dlg = AutoRetrieveDialog(SimpleNamespace(_ingredient_manager=None))
+    assert dlg._fill_all_btn.text() == "一键填写全部 MSDS"
+    assert dlg._fill_btn.text() == "仅填入检索结果"
     assert dlg.isModal() is False
     assert dlg.windowModality() == Qt.NonModal
     # 审核、忽略缓存和检索按钮属于左栏“检索进度”

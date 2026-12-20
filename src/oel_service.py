@@ -16,6 +16,20 @@ from typing import Any, Dict, List, Optional, Sequence
 import re
 
 
+_OEL_EMPTY_VALUES = {
+    "", "无资料", "无资料。", "暂无数据", "无数据", "未填写",
+    "—", "-", "/", "n/a", "na", "none", "未见",
+}
+
+
+def oel_row_has_value(row: Any) -> bool:
+    """OEL 行是否有有效限值；用于第8部分自动填写时过滤占位行。"""
+    if not isinstance(row, dict):
+        return False
+    limit = str(row.get("限值") or "").strip()
+    return bool(limit) and limit.lower() not in _OEL_EMPTY_VALUES
+
+
 def _normalize_name(row: Dict[str, Any], component_name: str) -> Dict[str, Any]:
     out = dict(row)
     out.setdefault("组分名称", component_name or "")
