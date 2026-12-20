@@ -105,6 +105,7 @@ class MSDSMainWindow(QMainWindow):
         self._orphan_workers: list = []  # 通用：弹窗关闭后仍在跑的后台线程，由主窗口持有直至结束
         self._auto_retrieve_dialog = None  # 非模态自动检索窗口引用（show 模式）
         self._ingredient_dialog = None  # 非模态成分表/配方窗口引用（show 模式）
+        self._transport_info_dialog = None  # 非模态运输规则/数据弹窗引用
         self._last_assessment = None  # 最近一次自动填写使用的统一评估
         self._assessment_review_ack = None  # 与评估 fingerprint 绑定的审核签核
         self._pending_formula_load = None  # 配方版本选择后待加载到成分表的数据
@@ -160,12 +161,8 @@ class MSDSMainWindow(QMainWindow):
         tools_menu.addAction("数据质量检查", self._show_data_quality)
         tools_menu.addAction("更新 OSHA/NIOSH OEL 数据…", self._update_osha_oel)
         tools_menu.addAction("数据版本检查", self._show_dataset_versions)
-        tools_menu.addAction("运输数据缺口报告", self._show_transport_gaps)
         tools_menu.addAction("OEL多来源差异检查", self._show_oel_conflicts)
-        tools_menu.addAction("JT/T 617 规则表", self._show_jtt617_rules)
-        tools_menu.addAction("ADR 2025 Part 2", self._show_adr_part2)
-        tools_menu.addAction("ADR 2025 类别阈值", self._show_adr_criteria)
-        tools_menu.addAction("ADR 2025 运输规则", self._show_adr_rules)
+        tools_menu.addAction("运输规则与数据", self._show_transport_info)
 
     def _new_file(self):
         self.load_form_data({
@@ -1336,6 +1333,37 @@ class MSDSMainWindow(QMainWindow):
             QMessageBox.information(self, "JT/T 617 规则表", summary_text())
         except Exception as e:
             QMessageBox.critical(self, "错误", f"读取 JT/T 617 规则表失败：{e}")
+
+    def _show_transport_info(self):
+        """打开统一的运输规则与数据弹窗（重复打开时置前已有窗口）。"""
+        try:
+            existing = getattr(self, "_transport_info_dialog", None)
+            if existing is not None:
+                try:
+                    if existing.isMinimized():
+                        existing.showNormal()
+                    existing.raise_()
+                    existing.activateWindow()
+                    return
+                except RuntimeError:
+                    self._transport_info_dialog = None
+            from .dialogs.transport_info_dialog import TransportInfoDialog
+            dlg = TransportInfoDialog(self)
+            self._transport_info_dialog = dlg
+            dlg.setAttribute(Qt.WA_DeleteOnClose, True)
+            dlg.finished.connect(lambda _result, d=dlg: self._on_transport_info_dialog_closed(d))
+            dlg.show()
+            dlg.raise_()
+            dlg.activateWindow()
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"打开运输规则与数据窗口失败：{e}")
+
+    def _on_transport_info_dialog_closed(self, dlg) -> None:
+        try:
+            if getattr(self, "_transport_info_dialog", None) is dlg:
+                self._transport_info_dialog = None
+        except RuntimeError:
+            pass
 
     def _show_oel_conflicts(self):
         try:
