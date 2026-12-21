@@ -381,6 +381,7 @@ class AutoRetrieveDialog(QDialog):
 
         splitter = QSplitter(Qt.Horizontal)
         splitter.setChildrenCollapsible(False)
+        self._splitter = splitter
 
         # ---------- 左栏：检索进度 + 第一步 + 审核签核 + 检索操作 ----------
         left_scroll = QScrollArea()
@@ -466,13 +467,15 @@ class AutoRetrieveDialog(QDialog):
 
         steps = QGroupBox("第一步：检索步骤")
         steps_layout = QVBoxLayout(steps)
-        steps_layout.addWidget(QLabel(
+        steps_label = QLabel(
             "首选：本地危险化学品信息表（含 GHS/H/P 或映射）\n"
             "次选：PubChem PUG VIEW（Safety and Hazards，ECHA 来源优先）\n"
             "三选：chemicals 库（物理估算）\n"
             "兜底：chemicals 库（补物理性质）\n"
             "校验：ECHA CLP（仅补全缺失 GHS/H/P）"
-        ))
+        )
+        steps_label.setWordWrap(True)
+        steps_layout.addWidget(steps_label)
         left_layout.addWidget(steps)
         left_layout.addStretch(1)
 
@@ -630,8 +633,42 @@ class AutoRetrieveDialog(QDialog):
         splitter.addWidget(right_scroll)
         splitter.setStretchFactor(0, 0)
         splitter.setStretchFactor(1, 1)
-        splitter.setSizes([390, 1030])
+        splitter.setSizes([520, 920])
         root.addWidget(splitter)
+
+    def _apply_default_split_sizes(self) -> None:
+        """首次显示后按实际宽度分配左右栏，确保左栏审核提示和按钮完整可见。"""
+        try:
+            splitter = getattr(self, "_splitter", None)
+            if splitter is None:
+                return
+            total = splitter.width()
+            if total <= 0:
+                QTimer.singleShot(0, self._apply_default_split_sizes)
+                return
+            if total < 900:
+                left = max(320, int(total * 0.42))
+            else:
+                left = min(600, max(520, int(total * 0.38)))
+                try:
+                    content = splitter.widget(0).widget()
+                    needed = content.sizeHint().width() if content is not None else 0
+                    left = min(600, max(left, needed + 24))
+                except Exception:
+                    pass
+            right = max(320, total - left)
+            if left + right > total:
+                left = max(280, total - right)
+            splitter.setSizes([left, right])
+            self._split_initialized = True
+        except RuntimeError:
+            pass
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not getattr(self, "_split_initialized", False):
+            # show 之前 splitter 可能还没有最终宽度；下一次事件循环再设置一次。
+            QTimer.singleShot(0, self._apply_default_split_sizes)
 
     def _on_close_clicked(self):
         self.close()

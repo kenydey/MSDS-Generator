@@ -85,6 +85,24 @@ def test_open_auto_retrieve_shows_modeless_and_raises(qapp):
     qapp.processEvents()
 
 
+def test_auto_retrieve_default_split_gives_left_panel_full_width(qapp):
+    from gui_pyside6.dialogs.auto_retrieve_dialog import AutoRetrieveDialog
+    dlg = AutoRetrieveDialog(SimpleNamespace(_ingredient_manager=None))
+    dlg.resize(1464, 915)
+    dlg.show()
+    for _ in range(5):
+        qapp.processEvents()
+    left = dlg._splitter.widget(0)
+    right = dlg._splitter.widget(1)
+    assert dlg._splitter.sizes()[0] >= 520
+    assert right.width() >= 600
+    assert left.width() >= 520
+    # 左栏审核提示、进度说明无需横向滚动即可完整显示
+    assert not left.horizontalScrollBar().isVisible()
+    assert dlg._review_ack_cb.width() >= dlg._review_ack_cb.sizeHint().width()
+    dlg.close()
+
+
 def test_main_ingredient_manager_uses_modeless_show(qapp, monkeypatch):
     from gui_pyside6.main_window import MSDSMainWindow
 
