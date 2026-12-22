@@ -1,0 +1,526 @@
+# -*- coding: utf-8 -*-
+"""MSDS Generator 在线版 FastAPI 应用。
+
+默认对外端口 18443，避让服务器已有 SSH/HTTP/HTTPS/Odoo 等服务端口。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import secrets
+from contextlib import asynccontextmanager
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+from urllib.parse import quote, unquote
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from starlette.concurrency import run_in_threadpool
+
+from web import db, service
+
+
+APP_DIR = Path(__file__).resolve().parent
+COOKIE_NAME = "msds_session"
+ALLOWED_ROLES = ("admin", "editor", "reviewer", "viewer")
+WRITE_ROLES = ("admin", "editor", "reviewer")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    db.init_db()
+    yield
+
+
+app = FastAPI(title="MSDS Generator 在线版", version="0.1.0", lifespan=lifespan)
+templates = Jinja2Templates(directory=str(APP_DIR / "templates"))
+
+
+def _redirect(path: str, msg: str = "") -> RedirectResponse:
+    if msg:
+        sep = "&" if "?" in path else "?"
+        path = f"{path}{sep}msg={quote(msg)}"
+    return RedirectResponse(path, status_code=303)
+
+
+def _session_context(request: Request):
+    token = request.cookies.get(COOKIE_NAME, "")
+    session = db.get_session(token) if token else None
+    user = db.get_user(int(session["user_id"])) if session else None
+    return session, user, token
+
+
+def _require_user(request: Request):
+    session, user, token = _session_context(request)
+    if not user:
+        return None, None, None
+    return session, user, token
+
+
+def _login_redirect(request: Request) -> RedirectResponse:
+    return _redirect("/login", "请先登录")
+
+
+def _csrf_ok(session: Any, form: Any) -> bool:
+    if session is None:
+        return False
+    value = str(form.get("csrf_token") or "")
+    return bool(value) and bool(session["csrf_token"]) and value == str(session["csrf_token"])
+
+
+def _render(request: Request, name: str, context: Dict[str, Any], status_code: int = 200):
+    ctx = {"request": request, "msg": unquote(request.query_params.get("msg", ""))}
+    ctx.update(context)
+    return templates.TemplateResponse(request, name, ctx, status_code=status_code)
+
+
+def _load_product_or_404(product_id: int):
+    row = db.get_product(product_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="产品不存在")
+    return db.product_to_dict(row)
+
+
+def _can_edit(user: Any) -> bool:
+    return str(user["role"]) in WRITE_ROLES
+
+
+@app.get("/healthz")
+def healthz():
+    return {"status": "ok"}
+
+
+@app.get("/readyz")
+def readyz():
+    try:
+        db.get_user(1)
+        return {"status": "ready", "data_dir": str(db.data_dir())}
+    except Exception as exc:
+        return JSONResponse({"status": "not_ready", "error": str(exc)}, status_code=503)
+
+
+@app.get("/login", response_class=HTMLResponse)
+def login_page(request: Request):
+    return _render(request, "login.html", {"user": None})
+
+
+@app.post("/login")
+async def login_submit(request: Request):
+    form = await request.form()
+    username = str(form.get("username") or "").strip()
+    password = str(form.get("password") or "")
+    row = db.get_user_by_username(username)
+    if row is None or not db.verify_password(password, str(row["password_hash"])):
+        return _redirect("/login", "用户名或密码错误")
+    sess = db.create_session(int(row["id"]))
+    resp = _redirect("/", "登录成功")
+    resp.set_cookie(
+        COOKIE_NAME, sess["token"], httponly=True, samesite="lax",
+        secure=(request.url.scheme == "https" or os.environ.get("MSDS_COOKIE_SECURE") == "1"),
+        max_age=7 * 86400, path="/",
+    )
+    return resp
+
+
+@app.post("/logout")
+async def logout_submit(request: Request):
+    session, user, token = _require_user(request)
+    form = await request.form()
+    if session is not None and _csrf_ok(session, form):
+        db.delete_session(token)
+    resp = _redirect("/login", "已退出")
+    resp.delete_cookie(COOKIE_NAME, path="/")
+    return resp
+
+
+@app.get("/", response_class=HTMLResponse)
+def dashboard(request: Request):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    rows = db.list_products(user)
+    return _render(request, "dashboard.html", {
+        "user": user, "csrf_token": session["csrf_token"],
+        "products": [db.product_to_dict(r) for r in rows],
+    })
+
+
+@app.post("/products/create")
+async def product_create(request: Request):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    form = await request.form()
+    if not _csrf_ok(session, form) or not _can_edit(user):
+        return HTMLResponse("无效请求或没有编辑权限", status_code=403)
+    name = str(form.get("name") or "").strip() or "未命名产品"
+    fields = {
+        "company": str(form.get("company") or "").strip(),
+        "name": name,
+        "name_en": str(form.get("name_en") or "").strip(),
+        "version": str(form.get("version") or "1.0").strip() or "1.0",
+        "revision_date": datetime.now().strftime("%Y-%m-%d"),
+        "ingredients_json": "[]", "physical_props_json": "[]",
+        "physical_test_data_json": "{}", "sections_json": "{}", "retrieval_json": "{}",
+    }
+    pid = db.create_product(int(user["id"]), **fields)
+    return _redirect(f"/products/{pid}", "已创建产品")
+
+
+@app.get("/products/{product_id}", response_class=HTMLResponse)
+def product_page(request: Request, product_id: int):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    row = db.get_product(product_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="产品不存在")
+    product = db.product_to_dict(row)
+    if not db.can_access_product(user, row):
+        return HTMLResponse("没有权限访问该产品", status_code=403)
+    sections = product.get("sections") or {}
+    section_rows: List[Dict[str, Any]] = []
+    for i in range(1, 17):
+        key = f"section{i}"
+        rows = sections.get(key) or []
+        section_rows.append({"num": i, "key": key, "rows": rows})
+    return _render(request, "product.html", {
+        "user": user, "csrf_token": session["csrf_token"],
+        "product": product, "section_rows": section_rows,
+        "physical_json": json.dumps(product.get("physical_test_data") or {}, ensure_ascii=False, indent=2),
+        "sections_json": json.dumps(sections, ensure_ascii=False, indent=2),
+        "retrieval": product.get("retrieval") or {},
+        "reviewed": bool(product.get("reviewed_fingerprint")),
+    })
+
+
+def _parse_ingredients(form: Any) -> List[Dict[str, Any]]:
+    cns = form.getlist("ing_cn")
+    ens = form.getlist("ing_en")
+    cass = form.getlist("ing_cas")
+    concs = form.getlist("ing_conc")
+    hazards = form.getlist("ing_hazard")
+    rows: List[Dict[str, Any]] = []
+    for i in range(max(len(cns), len(ens), len(cass), len(concs))):
+        cn = str(cns[i] if i < len(cns) else "").strip()
+        en = str(ens[i] if i < len(ens) else "").strip()
+        cas = str(cass[i] if i < len(cass) else "").strip()
+        conc = str(concs[i] if i < len(concs) else "").strip()
+        haz = str(hazards[i] if i < len(hazards) else "").strip()
+        if not (cn or en or cas or conc):
+            continue
+        rows.append({
+            "chinese_name": cn, "english_name": en, "cas_number": cas,
+            "concentration": conc, "hazard_status": haz or "未知",
+        })
+    return rows
+
+
+def _parse_props(form: Any) -> List[Dict[str, str]]:
+    labels = form.getlist("prop_label")
+    values = form.getlist("prop_value")
+    out = []
+    for i in range(max(len(labels), len(values))):
+        label = str(labels[i] if i < len(labels) else "").strip()
+        value = str(values[i] if i < len(values) else "").strip()
+        if label or value:
+            out.append({"label": label, "value": value})
+    return out
+
+
+@app.post("/products/{product_id}/save")
+async def product_save(request: Request, product_id: int):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    if not _can_edit(user):
+        return HTMLResponse("没有编辑权限", status_code=403)
+    form = await request.form()
+    if not _csrf_ok(session, form):
+        return HTMLResponse("无效请求", status_code=403)
+    row = db.get_product(product_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="产品不存在")
+    if not db.can_access_product(user, row):
+        return HTMLResponse("没有权限", status_code=403)
+    old = db.product_to_dict(row)
+    ingredients = _parse_ingredients(form)
+    props = _parse_props(form)
+    try:
+        physical_test_data = json.loads(str(form.get("physical_test_data_json") or "{}"))
+        if not isinstance(physical_test_data, dict):
+            raise ValueError("必须是 JSON 对象")
+    except Exception as exc:
+        return _redirect(f"/products/{product_id}", f"混合物试验数据 JSON 无效：{exc}")
+    fields = {
+        "company": str(form.get("company") or "").strip(),
+        "name": str(form.get("name") or "").strip(),
+        "name_en": str(form.get("name_en") or "").strip(),
+        "version": str(form.get("version") or "1.0").strip() or "1.0",
+        "revision_date": str(form.get("revision_date") or "").strip(),
+        "address": str(form.get("address") or "").strip(),
+        "phone": str(form.get("phone") or "").strip(),
+        "email": str(form.get("email") or "").strip(),
+        "emergency_phone": str(form.get("emergency_phone") or "").strip(),
+        "product_code": str(form.get("product_code") or "").strip(),
+        "transport_mode": str(form.get("transport_mode") or "road"),
+        "ingredients_json": json.dumps(ingredients, ensure_ascii=False),
+        "physical_props_json": json.dumps(props, ensure_ascii=False),
+        "physical_test_data_json": json.dumps(physical_test_data, ensure_ascii=False),
+    }
+    candidate = {**old, **fields}
+    # 字段名转换为 service 使用的结构，便于指纹比较
+    candidate["ingredients"] = ingredients
+    candidate["physical_props"] = props
+    candidate["physical_test_data"] = physical_test_data
+    candidate["sections"] = old.get("sections") or {}
+    for key in ("company", "name", "name_en", "version", "revision_date"):
+        candidate[key] = fields[key]
+    fingerprint = service.product_fingerprint(candidate)
+    if product_fingerprint_changed(old, candidate):
+        fields.update(status="draft", reviewed_by="", reviewed_at="", reviewed_fingerprint="")
+    db.save_product(product_id, **fields)
+    return _redirect(f"/products/{product_id}", "已保存")
+
+
+def product_fingerprint_changed(old: Dict[str, Any], new: Dict[str, Any]) -> bool:
+    return service.product_fingerprint(old) != service.product_fingerprint(new)
+
+
+@app.post("/products/{product_id}/retrieve")
+async def product_retrieve(request: Request, product_id: int):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    if not _can_edit(user):
+        return HTMLResponse("没有编辑权限", status_code=403)
+    form = await request.form()
+    if not _csrf_ok(session, form):
+        return HTMLResponse("无效请求", status_code=403)
+    row = db.get_product(product_id)
+    if row is None or not db.can_access_product(user, row):
+        raise HTTPException(status_code=404, detail="产品不存在")
+    product = db.product_to_dict(row)
+    if not product.get("ingredients"):
+        return _redirect(f"/products/{product_id}", "请先填写并保存成分表")
+    use_cache = str(form.get("use_cache") or "") != "0"
+    try:
+        result = await run_in_threadpool(service.retrieve_and_evaluate, product, use_cache)
+    except Exception as exc:
+        return _redirect(f"/products/{product_id}", f"自动检索失败：{exc}")
+    if result.get("error"):
+        return _redirect(f"/products/{product_id}", str(result["error"]))
+    db.save_product(
+        product_id, retrieval_json=json.dumps(result, ensure_ascii=False),
+        status="draft", reviewed_by="", reviewed_at="", reviewed_fingerprint="",
+    )
+    return _redirect(f"/products/{product_id}", "自动检索与评估完成，请查看结果并执行自动填写")
+
+
+@app.post("/products/{product_id}/fill")
+async def product_fill(request: Request, product_id: int):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    if not _can_edit(user):
+        return HTMLResponse("没有编辑权限", status_code=403)
+    form = await request.form()
+    if not _csrf_ok(session, form):
+        return HTMLResponse("无效请求", status_code=403)
+    row = db.get_product(product_id)
+    if row is None or not db.can_access_product(user, row):
+        raise HTTPException(status_code=404, detail="产品不存在")
+    product = db.product_to_dict(row)
+    retrieval = product.get("retrieval") or {}
+    if not retrieval or retrieval.get("error"):
+        return _redirect(f"/products/{product_id}", "请先完成自动检索")
+    try:
+        sections = await run_in_threadpool(service.fill_all_sections, product, retrieval)
+    except Exception as exc:
+        return _redirect(f"/products/{product_id}", f"自动填写失败：{exc}")
+    db.save_product(
+        product_id,
+        sections_json=json.dumps(sections, ensure_ascii=False),
+        status="draft", reviewed_by="", reviewed_at="", reviewed_fingerprint="",
+    )
+    return _redirect(f"/products/{product_id}", "已自动填写全部 16 个部分，请核对并审核签核")
+
+
+@app.post("/products/{product_id}/sections")
+async def product_sections_save(request: Request, product_id: int):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    if not _can_edit(user):
+        return HTMLResponse("没有编辑权限", status_code=403)
+    form = await request.form()
+    if not _csrf_ok(session, form):
+        return HTMLResponse("无效请求", status_code=403)
+    row = db.get_product(product_id)
+    if row is None or not db.can_access_product(user, row):
+        return HTMLResponse("没有权限", status_code=403)
+    try:
+        sections = json.loads(str(form.get("sections_json") or "{}"))
+        if not isinstance(sections, dict):
+            raise ValueError("section JSON 必须是对象")
+    except Exception as exc:
+        return _redirect(f"/products/{product_id}", f"章节 JSON 无效：{exc}")
+    db.save_product(
+        product_id, sections_json=json.dumps(sections, ensure_ascii=False),
+        status="draft", reviewed_by="", reviewed_at="", reviewed_fingerprint="",
+    )
+    return _redirect(f"/products/{product_id}", "已保存章节修改，审核签核已失效")
+
+
+@app.post("/products/{product_id}/review")
+async def product_review(request: Request, product_id: int):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    if str(user["role"]) not in ("admin", "reviewer"):
+        return HTMLResponse("只有审核员或管理员可以审核签核", status_code=403)
+    form = await request.form()
+    if not _csrf_ok(session, form):
+        return HTMLResponse("无效请求", status_code=403)
+    row = db.get_product(product_id)
+    if row is None or not db.can_access_product(user, row):
+        return HTMLResponse("没有权限", status_code=403)
+    product = db.product_to_dict(row)
+    if not product.get("sections"):
+        return _redirect(f"/products/{product_id}", "请先执行自动填写或编辑章节后再审核")
+    db.save_product(
+        product_id, status="approved", reviewed_by=str(user["username"]),
+        reviewed_at=datetime.now().isoformat(timespec="seconds"),
+        reviewed_fingerprint=service.product_fingerprint(product),
+    )
+    return _redirect(f"/products/{product_id}", "审核签核已记录")
+
+
+@app.get("/products/{product_id}/export/{fmt}")
+async def product_export(request: Request, product_id: int, fmt: str):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    row = db.get_product(product_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="产品不存在")
+    if not db.can_access_product(user, row):
+        return HTMLResponse("没有权限", status_code=403)
+    product = db.product_to_dict(row)
+    if fmt not in ("docx", "pdf"):
+        raise HTTPException(status_code=400, detail="仅支持 docx/pdf")
+    if not product.get("sections"):
+        return HTMLResponse("请先执行自动填写；当前没有 MSDS 章节内容", status_code=400)
+    if not product.get("reviewed_fingerprint") or product.get("reviewed_fingerprint") != service.product_fingerprint(product):
+        return HTMLResponse("当前 MSDS 尚未审核签核，或签核后内容已变化；请先审核后再导出。", status_code=409)
+    try:
+        path = await run_in_threadpool(service.export_product, product, fmt, db.data_dir() / "exports")
+    except Exception as exc:
+        return HTMLResponse(f"导出失败：{exc}", status_code=500)
+    return FileResponse(str(path), filename=Path(path).name)
+
+
+@app.post("/products/{product_id}/delete")
+async def product_delete(request: Request, product_id: int):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    if not _can_edit(user):
+        return HTMLResponse("没有编辑权限", status_code=403)
+    form = await request.form()
+    if not _csrf_ok(session, form):
+        return HTMLResponse("无效请求", status_code=403)
+    row = db.get_product(product_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="产品不存在")
+    if not db.can_access_product(user, row):
+        return HTMLResponse("没有权限", status_code=403)
+    db.delete_product(product_id)
+    return _redirect("/", "已删除产品")
+
+
+@app.get("/admin/users", response_class=HTMLResponse)
+def admin_users(request: Request):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    if str(user["role"]) != "admin":
+        return HTMLResponse("仅管理员可管理用户", status_code=403)
+    return _render(request, "admin_users.html", {
+        "user": user, "csrf_token": session["csrf_token"], "users": db.list_users(),
+    })
+
+
+@app.post("/admin/users/create")
+async def admin_users_create(request: Request):
+    session, user, token = _require_user(request)
+    if not user or str(user["role"]) != "admin":
+        return HTMLResponse("仅管理员可管理用户", status_code=403)
+    form = await request.form()
+    if not _csrf_ok(session, form):
+        return HTMLResponse("无效请求", status_code=403)
+    username = str(form.get("username") or "").strip()
+    password = str(form.get("password") or "")
+    role = str(form.get("role") or "editor")
+    if len(password) < 8:
+        return _redirect("/admin/users", "密码至少 8 位")
+    uid = db.create_user(username, password, role=role)
+    if uid is None:
+        return _redirect("/admin/users", "用户名已存在或参数无效")
+    return _redirect("/admin/users", f"已创建用户 {username}")
+
+
+@app.get("/account/password", response_class=HTMLResponse)
+def account_password_page(request: Request):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    return _render(request, "account_password.html", {
+        "user": user, "csrf_token": session["csrf_token"],
+    })
+
+
+@app.post("/account/password")
+async def account_password_submit(request: Request):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    form = await request.form()
+    if not _csrf_ok(session, form):
+        return HTMLResponse("无效请求", status_code=403)
+    old_password = str(form.get("old_password") or "")
+    new_password = str(form.get("new_password") or "")
+    if not db.verify_password(old_password, str(user["password_hash"])):
+        return _redirect("/account/password", "原密码不正确")
+    if len(new_password) < 8:
+        return _redirect("/account/password", "新密码至少需要 8 位")
+    if new_password != str(form.get("confirm_password") or ""):
+        return _redirect("/account/password", "两次输入的新密码不一致")
+    if not db.update_password(int(user["id"]), new_password):
+        return _redirect("/account/password", "修改密码失败")
+    # 保留当前会话，注销该用户其他会话
+    with db.connect() as conn:
+        conn.execute("DELETE FROM sessions WHERE user_id=? AND token<>?", (int(user["id"]), token))
+        conn.commit()
+    return _redirect("/", "密码已修改")
+
+
+# 静态资源仅使用内联样式；此挂载方便后续扩展。
+_static_dir = APP_DIR / "static"
+if _static_dir.exists():
+    app.mount("/static", StaticFiles(directory=str(_static_dir)), name="static")
+
+
+if __name__ == "__main__":
+    import uvicorn
+    port = int(os.environ.get("MSDS_PORT", "18443"))
+    ssl_cert = os.environ.get("MSDS_SSL_CERTFILE", "").strip()
+    ssl_key = os.environ.get("MSDS_SSL_KEYFILE", "").strip()
+    kwargs: Dict[str, Any] = {}
+    if ssl_cert and ssl_key:
+        kwargs.update(ssl_certfile=ssl_cert, ssl_keyfile=ssl_key)
+    uvicorn.run(app, host=os.environ.get("MSDS_HOST", "0.0.0.0"), port=port, **kwargs)

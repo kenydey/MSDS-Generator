@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} - MSDS Generator 在线版{% endblock %}
+{% block content %}
+<h1>{{ product.name }} <span class="muted" style="font-weight:400">{{ product.version }}</span></h1>
+
+<div class="card">
+  <h2>产品基本信息</h2>
+  <form method="post" action="/products/{{ product.id }}/save" id="product-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="row">
+      <label>产品名称<input type="text" name="name" value="{{ product.name }}" style="width:260px"></label>
+      <label>英文名称<input type="text" name="name_en" value="{{ product.name_en }}" style="width:260px"></label>
+      <label>公司<input type="text" name="company" value="{{ product.company }}" style="width:280px"></label>
+      <label>版本<input type="text" name="version" value="{{ product.version }}" style="width:80px"></label>
+      <label>修订日期<input type="text" name="revision_date" value="{{ product.revision_date }}" style="width:115px"></label>
+      <label>产品代码<input type="text" name="product_code" value="{{ product.product_code }}" style="width:120px"></label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label>地址<input type="text" name="address" value="{{ product.address }}" style="width:450px"></label>
+      <label>电话<input type="text" name="phone" value="{{ product.phone }}" style="width:160px"></label>
+      <label>Email<input type="text" name="email" value="{{ product.email }}" style="width:200px"></label>
+      <label>应急咨询电话<input type="text" name="emergency_phone" value="{{ product.emergency_phone }}" style="width:170px"></label>
+      <label>运输方式
+        <select name="transport_mode">
+          {% for val,label in [('road','道路'),('rail','铁路'),('sea','海运'),('air','空运'),('adr','ADR')] %}
+          <option value="{{ val }}" {% if product.transport_mode == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <h2 style="margin-top:18px">成分列表</h2>
+    <table>
+      <thead><tr><th>中文名称</th><th>英文名称</th><th>CAS号</th><th>含量</th><th>危险状态</th><th style="width:70px">操作</th></tr></thead>
+      <tbody id="ing-body">
+      {% for i in product.ingredients %}
+        <tr>
+          <td><input type="text" name="ing_cn" value="{{ i.chinese_name }}" class="small-input"></td>
+          <td><input type="text" name="ing_en" value="{{ i.english_name }}" class="small-input"></td>
+          <td><input type="text" name="ing_cas" value="{{ i.cas_number }}" class="small-input"></td>
+          <td><input type="text" name="ing_conc" value="{{ i.concentration }}" class="small-input" placeholder="如 30%"></td>
+          <td><input type="text" name="ing_hazard" value="{{ i.hazard_status }}" class="small-input" list="hazard-list"></td>
+          <td><button type="button" class="btn red" onclick="removeRow(this)">删除</button></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <datalist id="hazard-list"><option value="危险化学品"><option value="非危化学品"><option value="未知"></datalist>
+    <button type="button" class="btn gray" onclick="addIngredient()" style="margin-top:6px">＋ 添加成分</button>
+
+    <h2 style="margin-top:18px">理化性质（第九部分）</h2>
+    <table>
+      <thead><tr><th style="width:30%">项目</th><th>数值</th><th style="width:70px">操作</th></tr></thead>
+      <tbody id="prop-body">
+      {% for p in product.physical_props %}
+        <tr>
+          <td><input type="text" name="prop_label" value="{{ p.label }}" class="small-input"></td>
+          <td><input type="text" name="prop_value" value="{{ p.value }}" class="small-input"></td>
+          <td><button type="button" class="btn red" onclick="removeRow(this)">删除</button></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <button type="button" class="btn gray" onclick="addProp()" style="margin-top:6px">＋ 添加理化性质</button>
+
+    <h2 style="margin-top:18px">混合物试验数据（物理/毒理/生态）</h2>
+    <p class="muted">JSON 对象，可填写 flash_point_c、initial_boiling_point_c、oxidizing_form、oxidizing_category、flammable_solid_category、self_heating_category、water_reactive_category、mixture_ld50_oral 等字段。混合物实测数据会优先生效；缺少必要试验数据时运输结果会明确提示待补充。</p>
+    <textarea name="physical_test_data_json" rows="7">{{ physical_json }}</textarea>
+    <div style="margin-top:12px"><button type="submit" class="btn green">保存产品与配方</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>自动检索、自动填写与审核</h2>
+  <div class="row">
+    <form method="post" action="/products/{{ product.id }}/retrieve" style="display:inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="use_cache" value="0">
+      <button type="submit">自动检索并评估</button>
+    </form>
+    <form method="post" action="/products/{{ product.id }}/fill" style="display:inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="green">一键填写全部 MSDS</button>
+    </form>
+    {% if user.role in ('admin','reviewer') %}
+    <form method="post" action="/products/{{ product.id }}/review" style="display:inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="green" onclick="return confirm('确认以当前表单和评估结果完成审核签核？')">审核签核</button>
+    </form>
+    {% endif %}
+    <a class="btn" href="/products/{{ product.id }}/export/docx">导出 Word</a>
+    <a class="btn" href="/products/{{ product.id }}/export/pdf">导出 PDF</a>
+    <form method="post" action="/products/{{ product.id }}/delete" style="display:inline;margin-left:auto">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="red" onclick="return confirm('确认删除当前产品？')">删除产品</button>
+    </form>
+  </div>
+  <p class="muted" style="margin-top:10px">审核状态：
+      {% if reviewed %}<span class="pill ok">已审核签核</span>{% else %}<span class="pill warn">未审核</span>{% endif %}
+      修改产品、配方、理化性质或章节后，审核状态会自动失效。
+  </p>
+</div>
+
+{% if retrieval and retrieval.assessment_snapshot %}
+<div class="card">
+  <h2>最近一次自动检索评估</h2>
+  {% if retrieval.hazard_summary %}
+  <p><strong>GHS 混合物危害：</strong>
+    {% for h in retrieval.hazard_summary %}<span class="pill">{{ h.hazard_class }}</span> {% endfor %}
+  </p>
+  {% else %}<p class="muted">当前未得到可分类的 GHS 危害结论。</p>{% endif %}
+  {% if retrieval.transport_info %}
+  {% set t = retrieval.transport_info %}
+  <p><strong>运输分类：</strong>
+    {% if t['状态'] == 'confirmed' %}<span class="pill ok">已确认</span>
+    {% elif t['状态'] == 'provisional' %}<span class="pill warn">暂定/需核对</span>
+    {% elif t['状态'] == 'not_regulated' %}<span class="pill ok">不适用（非危险货物）</span>
+    {% elif t['状态'] == 'requires_input' %}<span class="pill bad">待补充试验数据</span>
+    {% else %}<span class="pill bad">{{ t['状态'] }}</span>{% endif %}
+    {{ t.get('UN编号','') }} | {{ t.get('运输名称','') }} | Class {{ t.get('运输危险类别','') }} | PG {{ t.get('包装类别','') }}
+  </p>
+  {% if t.get('缺失试验数据') %}<p class="warn">缺失试验数据：{{ t['缺失试验数据'] | join('、') }}</p>{% endif %}
+  {% endif %}
+  {% if retrieval.retrieve_warnings %}
+  <details><summary>检索警告（{{ retrieval.retrieve_warnings|length }}）</summary><div class="details-body">
+    {% for w in retrieval.retrieve_warnings %}<div class="muted">• {{ w }}</div>{% endfor %}
+  </div></details>
+  {% endif %}
+  {% if retrieval.oel_rows %}
+  <details><summary>OEL 有效限值行（仅有限值原料）</summary><div class="details-body">
+    <table><thead><tr><th>组分</th><th>CAS</th><th>来源</th><th>类型</th><th>限值</th><th>备注</th></tr></thead><tbody>
+    {% for r in retrieval.oel_rows %}<tr><td>{{ r['组分名称'] }}</td><td>{{ r['CAS No.'] }}</td><td>{{ r['标准来源'] }}</td><td>{{ r['类型'] }}</td><td>{{ r['限值'] }}</td><td>{{ r['备注'] }}</td></tr>{% endfor %}
+    </tbody></table>
+  </div></details>
+  {% endif %}
+</div>
+{% elif retrieval and retrieval.error %}
+<div class="card warn">检索错误：{{ retrieval.error }}</div>
+{% endif %}
+
+<div class="card">
+  <h2>MSDS 16 个部分</h2>
+  {% for sec in section_rows %}
+  <details {% if sec.num in (1,2,14) %}open{% endif %}>
+    <summary>第 {{ sec.num }} 部分 {% if sec.rows %}<span class="muted">（{{ sec.rows|length }} 个字段）</span>{% endif %}</summary>
+    <div class="details-body">
+      {% if sec.rows %}
+      <table><tbody>
+        {% for row in sec.rows %}<tr><th style="width:210px">{{ row.label }}</th><td><pre>{{ row.value }}</pre></td></tr>{% endfor %}
+      </tbody></table>
+      {% else %}<p class="muted">尚未填写。</p>{% endif %}
+    </div>
+  </details>
+  {% endfor %}
+
+  <details style="margin-top:14px">
+    <summary>编辑章节 JSON（高级）</summary>
+    <div class="details-body">
+      <form method="post" action="/products/{{ product.id }}/sections">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <p class="muted">格式：{"section1":[{"label":"产品名称","value":"..."}], ...}。保存修改后审核签核失效。</p>
+        <textarea name="sections_json" rows="18">{{ sections_json }}</textarea>
+        <div style="margin-top:8px"><button type="submit">保存章节修改</button></div>
+      </form>
+    </div>
+  </details>
+</div>
+
+<template id="ing-template">
+  <tr>
+    <td><input type="text" name="ing_cn" class="small-input"></td>
+    <td><input type="text" name="ing_en" class="small-input"></td>
+    <td><input type="text" name="ing_cas" class="small-input"></td>
+    <td><input type="text" name="ing_conc" class="small-input" placeholder="如 30%"></td>
+    <td><input type="text" name="ing_hazard" class="small-input" list="hazard-list"></td>
+    <td><button type="button" class="btn red" onclick="removeRow(this)">删除</button></td>
+  </tr>
+</template>
+<template id="prop-template">
+  <tr>
+    <td><input type="text" name="prop_label" class="small-input"></td>
+    <td><input type="text" name="prop_value" class="small-input"></td>
+    <td><button type="button" class="btn red" onclick="removeRow(this)">删除</button></td>
+  </tr>
+</template>
+<script>
+function addIngredient(){
+  const tpl=document.getElementById('ing-template');
+  document.getElementById('ing-body').appendChild(tpl.content.cloneNode(true));
+}
+function addProp(){
+  const tpl=document.getElementById('prop-template');
+  document.getElementById('prop-body').appendChild(tpl.content.cloneNode(true));
+}
+function removeRow(btn){ const tr=btn.closest('tr'); if(tr) tr.remove(); }
+</script>
+{% endblock %}

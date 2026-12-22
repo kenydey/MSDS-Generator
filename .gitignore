@@ -63,6 +63,8 @@ chemical_database/templates/
 # 本地会话与用户路径
 config/last_file_path.json
 last_session.json
+web_data/
+deploy/certs/
 
 # 本地备份（含还原前安全备份）
 backups/

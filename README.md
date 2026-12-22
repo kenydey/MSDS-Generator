@@ -59,6 +59,19 @@ pip install -r requirements.txt
 python run_msds_pyside6.py
 ```
 
+### 在线版（Ubuntu VPS / Docker）
+
+项目新增了面向 VPS 的浏览器 Web 版（FastAPI），默认对外端口 **18443/tcp**，不占用 22/80/443/Odoo/sing-box 等已有端口。Windows 桌面版仍可继续使用，两者共享 `src/` 核心计算和导出规则。
+
+```bash
+cd /opt/msds
+cp deploy/.env.example deploy/.env
+# 编辑 deploy/.env 设置管理员密码
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+```
+
+浏览器访问 `http://<服务器IP>:18443/`。在线版当前已实现：登录与角色、公司/产品/配方/理化性质、自动检索评估、16 部分自动填写、运输分类、OEL、审核签核、Word/PDF 导出和用户管理。详细部署、HTTPS、数据备份和功能范围见 [deploy/README.md](deploy/README.md)。
+
 Windows 安装程序构建：
 
 ```powershell

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}MSDS Generator 在线版{% endblock %}</title>
+  <style>
+    :root { --blue:#2563eb; --green:#0d9488; --red:#dc2626; --slate:#334155; --bg:#f1f5f9; --line:#e2e8f0; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: "Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif; background:var(--bg); color:#0f172a; font-size:14px; }
+    header { background:#0f172a; color:#fff; padding:10px 22px; display:flex; align-items:center; gap:18px; }
+    header a { color:#fff; text-decoration:none; font-weight:700; font-size:17px; }
+    header nav { display:flex; gap:14px; align-items:center; margin-left:auto; }
+    header nav a, header nav button { color:#e2e8f0; background:none; border:0; cursor:pointer; font-size:13px; text-decoration:none; }
+    main { max-width:1500px; margin:18px auto; padding:0 18px 40px; }
+    h1 { font-size:23px; margin:8px 0 16px; } h2 { font-size:17px; margin:0 0 10px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:16px; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+    .row > label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:#475569; }
+    input[type=text],input[type=password],input[type=number],select,textarea { border:1px solid #cbd5e1; border-radius:4px; padding:6px 8px; font:inherit; background:#fff; }
+    input[type=text],input[type=password],select { min-height:32px; }
+    textarea { width:100%; font-family:ui-monospace,Consolas,monospace; font-size:12px; }
+    button,.btn { display:inline-block; border:0; border-radius:4px; padding:8px 14px; background:var(--blue); color:#fff; cursor:pointer; text-decoration:none; font-size:13px; }
+    .btn.green { background:var(--green); } .btn.gray { background:#64748b; } .btn.red { background:var(--red); }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    table { border-collapse:collapse; width:100%; }
+    th,td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+    th { background:#f8fafc; font-weight:600; font-size:12px; color:#475569; }
+    .msg { background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; border-radius:6px; padding:9px 12px; margin-bottom:14px; }
+    .muted { color:#64748b; font-size:12px; } .warn { color:#b45309; } .danger { color:#b91c1c; }
+    .pill { display:inline-block; padding:2px 8px; border-radius:10px; background:#e2e8f0; font-size:12px; }
+    .pill.ok { background:#d1fae5; color:#065f46; } .pill.warn { background:#fef3c7; color:#92400e; } .pill.bad { background:#fee2e2; color:#991b1b; }
+    details { border:1px solid var(--line); border-radius:6px; margin-bottom:8px; background:#fff; }
+    summary { cursor:pointer; padding:9px 12px; font-weight:600; background:#f8fafc; border-radius:6px; }
+    .details-body { padding:10px 12px; }
+    .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+    @media(max-width:900px){ .grid2{grid-template-columns:1fr;} }
+    .small-input { width:100%; } .nowrap { white-space:nowrap; }
+    pre { white-space:pre-wrap; word-break:break-word; margin:0; font:inherit; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+<header>
+  <a href="/">MSDS Generator 在线版</a>
+  <nav>
+    {% if user %}
+      <span>{{ user.username }}（{{ user.role }}）</span>
+      {% if user.role == 'admin' %}<a href="/admin/users">用户管理</a>{% endif %}
+      <a href="/account/password">修改密码</a>
+      <form method="post" action="/logout" style="display:inline">
+        {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+        <button type="submit">退出</button>
+      </form>
+    {% else %}
+      <a href="/login">登录</a>
+    {% endif %}
+  </nav>
+</header>
+<main>
+  {% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

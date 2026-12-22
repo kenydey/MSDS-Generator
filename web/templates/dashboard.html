@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}产品列表 - MSDS Generator 在线版{% endblock %}
+{% block content %}
+<h1>产品与 MSDS</h1>
+<div class="grid2">
+  <div class="card">
+    <h2>新建产品</h2>
+    <form method="post" action="/products/create">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="row">
+        <label>产品名称<input type="text" name="name" required placeholder="例如：脱脂剂 MAK 105"></label>
+        <label>英文名称<input type="text" name="name_en"></label>
+        <label>公司<input type="text" name="company" style="width:260px"></label>
+        <label>版本<input type="text" name="version" value="1.0" style="width:80px"></label>
+        <label>&nbsp;<button type="submit">创建产品</button></label>
+      </div>
+    </form>
+  </div>
+  <div class="card">
+    <h2>说明</h2>
+    <p class="muted">在线版复用现有自动检索、统一评估、运输分类、OEL 和 Word/PDF 导出规则。每个用户的数据按账号隔离，管理员可查看全部。</p>
+    <p class="muted">首次部署请立即登录管理员账号，在“用户管理”中创建编辑员和审核员，并修改默认管理员密码。</p>
+  </div>
+</div>
+<div class="card">
+  <h2>产品列表</h2>
+  {% if products %}
+  <table>
+    <thead><tr><th>产品名称</th><th>公司</th><th>版本</th><th>修订日期</th><th>状态</th><th>更新时间</th><th>操作</th></tr></thead>
+    <tbody>
+    {% for p in products %}
+    <tr>
+      <td>{{ p.name }}<br><span class="muted">{{ p.name_en }}</span></td>
+      <td>{{ p.company }}</td><td>{{ p.version }}</td><td>{{ p.revision_date }}</td>
+      <td>{% if p.reviewed_fingerprint %}<span class="pill ok">已签核</span>{% else %}<span class="pill">草稿</span>{% endif %}</td>
+      <td>{{ p.updated_at }}</td>
+      <td><a class="btn" href="/products/{{ p.id }}">打开</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">暂无产品，请先新建产品。</p>{% endif %}
+</div>
+{% endblock %}
