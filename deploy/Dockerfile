@@ -38,6 +38,6 @@ VOLUME ["/data"]
 EXPOSE 18443
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD curl -fsS "http://127.0.0.1:${MSDS_PORT:-18443}/healthz" || exit 1
+  CMD ["python", "-m", "web.healthcheck"]
 
 CMD ["python", "-m", "web.app"]

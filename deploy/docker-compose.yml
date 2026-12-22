@@ -15,10 +15,10 @@ services:
       - "${MSDS_BIND_ADDRESS:-0.0.0.0}:${MSDS_HOST_PORT:-18443}:18443"
     volumes:
       - msds_data:/data
-      # 可选：启用 HTTPS 时把证书目录挂入容器
-      # - ./certs:/certs:ro
+      # 可选：启用 HTTPS 时把 fullchain.pem / privkey.pem 放入 deploy/certs/
+      - ./certs:/certs:ro
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:18443/healthz"]
+      test: ["CMD", "python", "-m", "web.healthcheck"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -26,3 +26,4 @@ services:
 
 volumes:
   msds_data:
+    name: msds_data
