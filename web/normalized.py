@@ -75,6 +75,23 @@ def remove_file_asset(owner_id: int, name: str, category: str = "file") -> None:
         pass
 
 
+def register_session_file_asset(owner_id: int, name: str, path: str, data: bytes) -> None:
+    """登记位于桌面会话容器内的文件（网关无法直接 stat 容器路径）。"""
+    try:
+        digest = hashlib.sha256(data).hexdigest()
+        with db.connect() as conn:
+            conn.execute(
+                "INSERT INTO file_assets(owner_id,name,category,path,size,sha256,created_at) "
+                "VALUES(?,?,?,?,?,?,?) ON CONFLICT(owner_id,name,category) DO UPDATE SET "
+                "path=excluded.path, size=excluded.size, sha256=excluded.sha256",
+                (int(owner_id), name, "session", str(path), len(data), digest,
+                 datetime.now().isoformat(timespec="seconds")),
+            )
+            conn.commit()
+    except Exception:
+        pass
+
+
 def _doc(owner_id: int, name: str, default: Any) -> Any:
     row = db.get_document(owner_id, name)
     if row is None:

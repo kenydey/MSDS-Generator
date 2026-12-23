@@ -267,7 +267,14 @@ async def workspace_file_upload(
         pass
     try:
         # 若用户已打开桌面会话，同时把上传文件推入工作区 user_files
-        await run_in_threadpool(get_session_manager().upload_to_session, int(user["id"]), name, data)
+        pushed = await run_in_threadpool(
+            get_session_manager().upload_to_session, int(user["id"]), name, data,
+        )
+        if pushed:
+            from web import normalized
+            normalized.register_session_file_asset(
+                int(user["id"]), name, f"/data/workspace/user_files/{name}", data,
+            )
     except Exception:
         pass
     return _redirect("/workspace/files", f"已上传 {name}")
@@ -321,6 +328,15 @@ async def workspace_file_delete(request: Request):
             normalized.remove_file_asset(int(user["id"]), safe)
         except Exception:
             pass
+    try:
+        deleted = await run_in_threadpool(
+            get_session_manager().delete_session_file, int(user["id"]), safe,
+        )
+        if deleted:
+            from web import normalized
+            normalized.remove_file_asset(int(user["id"]), safe, "session")
+    except Exception:
+        pass
     return _redirect("/workspace/files", f"已删除 {safe}")
 
 

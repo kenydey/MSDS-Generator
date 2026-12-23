@@ -246,6 +246,24 @@ class DockerSessionManager:
             except Exception:
                 pass
 
+    def delete_session_file(self, user_id: int, name: str) -> bool:
+        """删除桌面会话工作区 user_files 中的文件（不触碰 exports）。"""
+        if not name or "/" in name or "\\" in name or name in (".", ".."):
+            return False
+        container, client = self._running_container(user_id)
+        if container is None:
+            return False
+        try:
+            out = container.exec_run(["rm", "-f", f"/data/workspace/user_files/{name}"])
+            return int(out.exit_code) == 0
+        except Exception:
+            return False
+        finally:
+            try:
+                client.close()
+            except Exception:
+                pass
+
     def list_session_files(self, user_id: int) -> list:
         """列出会话工作区 user_files 与 exports 中的文件（返回 name/size/source）。"""
         container, client = self._running_container(user_id)
