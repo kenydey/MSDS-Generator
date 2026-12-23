@@ -121,3 +121,22 @@ def test_normalized_migration_from_json_documents(web_client):
     # 再迁移一次不会重复插入
     normalized.migrate_user(1)
     assert normalized.normalized_counts(1)["formula_versions"] == 1
+
+
+def test_dual_write_and_normalized_read_api(web_client, monkeypatch):
+    monkeypatch.setenv("MSDS_STORAGE_MODE", "dual")
+    client = web_client
+    token = _token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    r = client.put("/api/v1/documents/formula_config.json", headers={**headers, "If-Match": "0"}, json={
+        "content": {"formulas": [{"公司名称": "双写公司", "产品名称": "双写产品", "版本号": "2.0"}]},
+    })
+    assert r.status_code == 200
+    status = client.get("/api/v1/normalized-status", headers=headers).json()
+    assert status["storage_mode"] == "dual" and status["dual_write_enabled"] is True
+    assert status["counts"]["formula_versions"] == 1
+    versions = client.get("/api/v1/normalized/formula", headers=headers).json()
+    assert versions["items"][0]["data"]["产品名称"] == "双写产品"
+    r = client.post("/api/v1/files", headers=headers, files={"file": ("asset.txt", b"asset")})
+    assert r.status_code == 201
+    assert client.get("/api/v1/normalized-status", headers=headers).json()["counts"]["file_assets"] == 1

@@ -13,7 +13,7 @@ from fastapi import APIRouter, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from web import db, service
+from web import db, normalized, service
 
 
 router = APIRouter(prefix="/api/v1", tags=["client-api"])
@@ -268,7 +268,38 @@ def api_document_put(
     )
     if not ok:
         raise HTTPException(status_code=409, detail={"message": "文档冲突", "current_revision": new_rev})
+    normalized.on_document_changed(int(user["id"]), name)
     return {"name": name, "revision": new_rev}
+
+
+@router.get("/normalized/{kind}")
+def api_normalized_versions(
+    kind: str, request: Request, limit: int = 500,
+    x_api_token: Optional[str] = Header(default=None, alias="X-API-Token"),
+):
+    user = api_user(request, x_api_token)
+    try:
+        rows = normalized.list_normalized_versions(int(user["id"]), kind, limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {
+        "storage_mode": normalized.storage_mode(),
+        "dual_write_enabled": normalized.dual_write_enabled(),
+        "kind": kind, "items": rows,
+    }
+
+
+@router.get("/normalized-status")
+def api_normalized_status(
+    request: Request,
+    x_api_token: Optional[str] = Header(default=None, alias="X-API-Token"),
+):
+    user = api_user(request, x_api_token)
+    return {
+        "storage_mode": normalized.storage_mode(),
+        "dual_write_enabled": normalized.dual_write_enabled(),
+        "counts": normalized.normalized_counts(int(user["id"])),
+    }
 
 
 def _files_dir(user_id: int) -> Path:
@@ -315,6 +346,7 @@ async def api_file_upload(
     if target.is_symlink():
         raise HTTPException(status_code=400, detail="不允许覆盖符号链接")
     target.write_bytes(data)
+    normalized.register_file_asset(int(user["id"]), name, target)
     return {"name": name, "size": len(data)}
 
 

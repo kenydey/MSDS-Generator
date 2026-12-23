@@ -31,6 +31,38 @@ def storage_mode() -> str:
     return os.environ.get("MSDS_STORAGE_MODE", "documents").strip().lower()
 
 
+def dual_write_enabled() -> bool:
+    return storage_mode() in ("dual", "normalized")
+
+
+def on_document_changed(owner_id: int, name: str) -> None:
+    """文档保存后的双写钩子：只在 dual/normalized 模式启用。"""
+    if not dual_write_enabled():
+        return
+    if name in VERSION_TABLES or name in ("audit_log.json", "user_templates.json"):
+        migrate_user(int(owner_id))
+
+
+def register_file_asset(owner_id: int, name: str, path: Path, category: str = "file") -> None:
+    """登记单个用户文件资产（浏览器上传/API 上传都调用）。"""
+    try:
+        path = Path(path)
+        if not path.is_file() or path.is_symlink():
+            return
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        with db.connect() as conn:
+            conn.execute(
+                "INSERT INTO file_assets(owner_id,name,category,path,size,sha256,created_at) "
+                "VALUES(?,?,?,?,?,?,?) ON CONFLICT(owner_id,name,category) DO UPDATE SET "
+                "path=excluded.path, size=excluded.size, sha256=excluded.sha256",
+                (int(owner_id), name, category, str(path), path.stat().st_size, digest,
+                 datetime.now().isoformat(timespec="seconds")),
+            )
+            conn.commit()
+    except Exception:
+        pass
+
+
 def _doc(owner_id: int, name: str, default: Any) -> Any:
     row = db.get_document(owner_id, name)
     if row is None:
@@ -159,6 +191,30 @@ def validate_migration(owner_id: int) -> Dict[str, Any]:
         "labels": {"document_rows": docs["label_list"], "normalized_rows": counts["label_versions"], "ok": docs["label_list"] == counts["label_versions"]},
     }
     return {"ok": all(x["ok"] for x in checks.values()), "checks": checks, "counts": counts}
+
+
+def list_normalized_versions(owner_id: int, kind: str, limit: int = 500) -> List[Dict[str, Any]]:
+    kinds = {
+        "formula": "formula_versions", "msds": "msds_versions",
+        "tds": "tds_versions", "label": "label_versions",
+    }
+    table = kinds.get(kind)
+    if not table:
+        raise ValueError("kind 必须为 formula/msds/tds/label")
+    with db.connect() as conn:
+        rows = conn.execute(
+            f"SELECT id,natural_key,data_json,updated_at FROM {table} "
+            "WHERE owner_id=? ORDER BY id DESC LIMIT ?",
+            (int(owner_id), int(limit)),
+        ).fetchall()
+    out = []
+    for r in rows:
+        try:
+            data = json.loads(r["data_json"])
+        except Exception:
+            data = {}
+        out.append({"id": r["id"], "natural_key": r["natural_key"], "updated_at": r["updated_at"], "data": data})
+    return out
 
 
 def main():

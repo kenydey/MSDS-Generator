@@ -261,6 +261,11 @@ async def workspace_file_upload(
         return _redirect("/workspace/files", "不允许覆盖符号链接")
     target.write_bytes(data)
     try:
+        from web import normalized
+        normalized.register_file_asset(int(user["id"]), name, target)
+    except Exception:
+        pass
+    try:
         # 若用户已打开桌面会话，同时把上传文件推入工作区 user_files
         await run_in_threadpool(get_session_manager().upload_to_session, int(user["id"]), name, data)
     except Exception:
