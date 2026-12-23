@@ -230,7 +230,10 @@ def workspace_files_page(request: Request):
         rt = get_session_manager().get_for_user(int(user["id"]))
         if rt is not None:
             known = {f["name"] for f in files}
-            for f in get_session_manager().list_session_files(int(user["id"])):
+            session_files = get_session_manager().list_session_files(int(user["id"]))
+            from web import normalized
+            normalized.sync_session_file_assets(int(user["id"]), session_files)
+            for f in session_files:
                 if f["name"] not in known:
                     files.append(f)
     except Exception:

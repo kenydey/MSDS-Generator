@@ -92,6 +92,39 @@ def register_session_file_asset(owner_id: int, name: str, path: str, data: bytes
         pass
 
 
+def sync_session_file_assets(owner_id: int, files: List[Dict[str, Any]]) -> None:
+    """按会话实际文件列表实时校准 session 类资产（发现 exports、清理已删除文件）。"""
+    try:
+        now = datetime.now().isoformat(timespec="seconds")
+        names = {str(f["name"]) for f in files if f.get("name")}
+        with db.connect() as conn:
+            existing = {
+                r["name"]: r for r in conn.execute(
+                    "SELECT name,sha256 FROM file_assets WHERE owner_id=? AND category='session'",
+                    (int(owner_id),),
+                ).fetchall()
+            }
+            for name in set(existing) - names:
+                conn.execute(
+                    "DELETE FROM file_assets WHERE owner_id=? AND name=? AND category='session'",
+                    (int(owner_id), name),
+                )
+            for f in files:
+                name = str(f.get("name") or "")
+                if not name:
+                    continue
+                conn.execute(
+                    "INSERT INTO file_assets(owner_id,name,category,path,size,sha256,created_at) "
+                    "VALUES(?,?,?,?,?,?,?) ON CONFLICT(owner_id,name,category) DO UPDATE SET "
+                    "path=excluded.path, size=excluded.size",
+                    (int(owner_id), name, "session", str(f.get("source") or ""),
+                     int(f.get("size") or 0), str(existing[name]["sha256"]) if name in existing else "", now),
+                )
+            conn.commit()
+    except Exception:
+        pass
+
+
 def _doc(owner_id: int, name: str, default: Any) -> Any:
     row = db.get_document(owner_id, name)
     if row is None:
