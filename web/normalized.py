@@ -63,6 +63,18 @@ def register_file_asset(owner_id: int, name: str, path: Path, category: str = "f
         pass
 
 
+def remove_file_asset(owner_id: int, name: str, category: str = "file") -> None:
+    try:
+        with db.connect() as conn:
+            conn.execute(
+                "DELETE FROM file_assets WHERE owner_id=? AND name=? AND category=?",
+                (int(owner_id), name, category),
+            )
+            conn.commit()
+    except Exception:
+        pass
+
+
 def _doc(owner_id: int, name: str, default: Any) -> Any:
     row = db.get_document(owner_id, name)
     if row is None:

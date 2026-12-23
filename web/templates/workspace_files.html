@@ -17,7 +17,12 @@
   {% if files %}
   <table><thead><tr><th>文件名</th><th>大小</th><th>操作</th></tr></thead><tbody>
   {% for f in files %}
-  <tr><td>{{ f.name }}</td><td>{{ f.size }} 字节</td><td><a class="btn" href="/workspace/files/{{ f.name|urlencode }}">下载</a></td></tr>
+  <tr><td>{{ f.name }}</td><td>{{ f.size }} 字节</td><td><a class="btn" href="/workspace/files/{{ f.name|urlencode }}">下载</a>
+    <form method="post" action="/workspace/files/delete" style="display:inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="name" value="{{ f.name }}">
+      <button type="submit" class="red" onclick="return confirm('删除该文件？')">删除</button>
+    </form></td></tr>
   {% endfor %}
   </tbody></table>
   {% else %}<p class="muted">还没有文件。</p>{% endif %}

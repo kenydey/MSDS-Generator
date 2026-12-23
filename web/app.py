@@ -301,6 +301,29 @@ def workspace_file_download(request: Request, name: str):
     raise HTTPException(status_code=404, detail="文件不存在")
 
 
+@app.post("/workspace/files/delete")
+async def workspace_file_delete(request: Request):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    form = await request.form()
+    if not _csrf_ok(session, form):
+        return HTMLResponse("无效请求", status_code=403)
+    if str(user["role"]) == "viewer":
+        return HTMLResponse("只读用户不能删除文件", status_code=403)
+    safe = _safe_browser_file_name(str(form.get("name") or ""))
+    folder = _workspace_files_dir(int(user["id"]))
+    target = (folder / safe).resolve()
+    if folder.resolve() in target.parents and target.is_file() and not target.is_symlink():
+        target.unlink()
+        try:
+            from web import normalized
+            normalized.remove_file_asset(int(user["id"]), safe)
+        except Exception:
+            pass
+    return _redirect("/workspace/files", f"已删除 {safe}")
+
+
 @app.get("/session/{runtime_token}/{path:path}")
 async def session_http_proxy(request: Request, runtime_token: str, path: str):
     session, user, token = _require_user(request)

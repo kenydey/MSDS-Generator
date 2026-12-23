@@ -362,3 +362,20 @@ def api_file_download(
     if folder.resolve() not in target.parents or not target.is_file():
         raise HTTPException(status_code=404, detail="文件不存在")
     return FileResponse(str(target), filename=safe)
+
+
+@router.delete("/files/{name}", status_code=204)
+def api_file_delete(
+    name: str, request: Request,
+    x_api_token: Optional[str] = Header(default=None, alias="X-API-Token"),
+):
+    user = api_user(request, x_api_token)
+    if str(user["role"]) == "viewer":
+        raise HTTPException(status_code=403, detail="只读用户不能删除文件")
+    safe = _safe_file_name(name)
+    folder = _files_dir(int(user["id"]))
+    target = (folder / safe).resolve()
+    if folder.resolve() not in target.parents or not target.is_file() or target.is_symlink():
+        raise HTTPException(status_code=404, detail="文件不存在")
+    target.unlink()
+    normalized.remove_file_asset(int(user["id"]), safe)
