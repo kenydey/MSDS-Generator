@@ -182,6 +182,17 @@ class LabelDatabase:
 
     def load(self) -> None:
         try:
+            from src import remote_backend
+            if remote_backend.is_remote_enabled():
+                data = remote_backend.load_document("label_config.json", {"label_list": []})
+                self.rows = data.get("label_list", []) if isinstance(data, dict) else []
+                if not isinstance(self.rows, list):
+                    self.rows = []
+                self.rows = [_normalize_record(r) for r in self.rows]
+                return
+        except Exception:
+            pass
+        try:
             from src.json_store import load_json_with_recovery
 
             data = load_json_with_recovery(self.db_file, default={"label_list": []})
@@ -206,6 +217,16 @@ class LabelDatabase:
     def save_all(self, rows: Optional[List[Dict[str, Any]]] = None) -> None:
         if rows is not None:
             self.rows = [_normalize_record(r) for r in rows]
+        try:
+            from src import remote_backend
+            if remote_backend.is_remote_enabled():
+                remote_backend.save_document("label_config.json", {
+                    "version": "1.0", "last_updated": datetime.now().isoformat(),
+                    "label_list": [{k: v for k, v in r.items() if not str(k).startswith("_")} for r in self.rows],
+                })
+                return
+        except Exception:
+            pass
         data = {
             "version": "1.0",
             "last_updated": datetime.now().isoformat(),

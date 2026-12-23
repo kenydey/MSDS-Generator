@@ -71,6 +71,17 @@ def append_audit(
         "changes": changes or [],
         "extra": extra or {},
     }
+    try:
+        from src import remote_backend
+        if remote_backend.is_remote_enabled():
+            rows = remote_backend.load_document("audit_log.json", [])
+            if not isinstance(rows, list):
+                rows = []
+            rows.append(record)
+            remote_backend.save_document("audit_log.json", rows)
+            return
+    except Exception:
+        pass
     path = _audit_path(base)
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8") as f:
@@ -84,6 +95,25 @@ def read_audit_log(
     limit: int = 200,
 ) -> List[Dict[str, Any]]:
     """读取审计日志（最新在前）。"""
+    try:
+        from src import remote_backend
+        if remote_backend.is_remote_enabled():
+            rows = remote_backend.load_document("audit_log.json", [])
+            if not isinstance(rows, list):
+                rows = []
+            filtered = []
+            for rec in rows:
+                if not isinstance(rec, dict):
+                    continue
+                if doc_type and rec.get("doc_type") != doc_type:
+                    continue
+                if doc_id and rec.get("doc_id") != doc_id:
+                    continue
+                filtered.append(rec)
+            filtered.reverse()
+            return filtered[:limit]
+    except Exception:
+        pass
     path = _audit_path(base)
     if not path.exists():
         return []

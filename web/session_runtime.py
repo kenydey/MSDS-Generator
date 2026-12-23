@@ -11,6 +11,8 @@ import os
 import secrets
 import threading
 import time
+import io
+import tarfile
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
@@ -206,6 +208,96 @@ class DockerSessionManager:
                 self._drop_memory_session(sess)
         # 不在锁内执行 Docker stop；下次启动会自动检查并复用/重启容器。
         # 真正停止由显式 logout 或管理员操作完成，避免后台线程误杀导出中的会话。
+
+    def _running_container(self, user_id: int):
+        client = self._client()
+        try:
+            container = client.containers.get(self.container_name(user_id))
+            container.reload()
+            if container.status != "running":
+                return None, client
+            return container, client
+        except Exception:
+            try:
+                client.close()
+            except Exception:
+                pass
+            return None, None
+
+    def upload_to_session(self, user_id: int, name: str, data: bytes) -> bool:
+        """把浏览器上传文件推到该用户会话工作区 /data/workspace/user_files。"""
+        container, client = self._running_container(user_id)
+        if container is None:
+            return False
+        try:
+            container.exec_run(["mkdir", "-p", "/data/workspace/user_files", "/data/workspace/exports"])
+            buf = io.BytesIO()
+            with tarfile.open(fileobj=buf, mode="w") as tar:
+                info = tarfile.TarInfo(name=name)
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+            container.put_archive("/data/workspace/user_files", buf.getvalue())
+            return True
+        except Exception:
+            return False
+        finally:
+            try:
+                client.close()
+            except Exception:
+                pass
+
+    def list_session_files(self, user_id: int) -> list:
+        """列出会话工作区 user_files 与 exports 中的文件（返回 name/size/source）。"""
+        container, client = self._running_container(user_id)
+        if container is None:
+            return []
+        try:
+            out = container.exec_run([
+                "find", "/data/workspace/user_files", "/data/workspace/exports",
+                "-maxdepth", "1", "-type", "f", "-printf", "%p\\t%s\\n",
+            ])
+            text = (out.output or b"").decode("utf-8", "replace")
+            files = []
+            for line in text.splitlines():
+                if "\t" not in line:
+                    continue
+                path, size = line.rsplit("\t", 1)
+                files.append({"name": os.path.basename(path), "size": int(size), "source": path})
+            return files
+        except Exception:
+            return []
+        finally:
+            try:
+                client.close()
+            except Exception:
+                pass
+
+    def get_session_file(self, user_id: int, source: str):
+        """读取会话 user_files/exports 中的文件字节；source 必须是允许目录内的纯文件名。"""
+        allowed = ("/data/workspace/user_files/", "/data/workspace/exports/")
+        if not source.startswith(allowed) or "/" in source.rsplit("/", 1)[-1] or ".." in source:
+            return None
+        if os.path.basename(source) in ("", ".", ".."):
+            return None
+        container, client = self._running_container(user_id)
+        if container is None:
+            return None
+        try:
+            stream, stat = container.get_archive(source)
+            raw = b"".join(stream)
+            with tarfile.open(fileobj=io.BytesIO(raw), mode="r:*") as tar:
+                members = [m for m in tar.getmembers() if m.isfile()]
+                if not members:
+                    return None
+                fh = tar.extractfile(members[0])
+                return fh.read() if fh is not None else None
+        except Exception:
+            return None
+        finally:
+            try:
+                client.close()
+            except Exception:
+                pass
 
 
 def token_alive(sess: RuntimeSession, idle_timeout: int) -> bool:

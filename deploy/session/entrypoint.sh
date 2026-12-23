@@ -35,6 +35,13 @@ else
 fi
 
 cd "$WORKSPACE"
+mkdir -p "$WORKSPACE/user_files" "$WORKSPACE/exports"
+printf '%s\n' \
+  '文件传输目录说明：' \
+  '  浏览器上传的文件位于当前工作目录的 user_files/ 子目录；' \
+  '  请将需要下载到浏览器的导出文件保存到 exports/ 子目录。' \
+  '  桌面程序文件对话框请使用以上路径，浏览器工作区“文件上传/下载”页面可查看。' \
+  > "$WORKSPACE/文件传输目录说明.txt"
 
 Xvfb :99 -screen 0 1440x900x24 -nolisten tcp +extension GLX +render -noreset \
   > /tmp/msds-session/xvfb.log 2>&1 &

@@ -226,6 +226,15 @@ def workspace_files_page(request: Request):
         for p in sorted(folder.iterdir(), key=lambda x: x.name)
         if p.is_file() and not p.is_symlink()
     ]
+    try:
+        rt = get_session_manager().get_for_user(int(user["id"]))
+        if rt is not None:
+            known = {f["name"] for f in files}
+            for f in get_session_manager().list_session_files(int(user["id"])):
+                if f["name"] not in known:
+                    files.append(f)
+    except Exception:
+        pass
     return _render(request, "workspace_files.html", {
         "user": user, "csrf_token": session["csrf_token"], "files": files,
     })
@@ -251,6 +260,11 @@ async def workspace_file_upload(
     if target.is_symlink():
         return _redirect("/workspace/files", "不允许覆盖符号链接")
     target.write_bytes(data)
+    try:
+        # 若用户已打开桌面会话，同时把上传文件推入工作区 user_files
+        await run_in_threadpool(get_session_manager().upload_to_session, int(user["id"]), name, data)
+    except Exception:
+        pass
     return _redirect("/workspace/files", f"已上传 {name}")
 
 
@@ -262,9 +276,24 @@ def workspace_file_download(request: Request, name: str):
     safe = _safe_browser_file_name(name)
     folder = _workspace_files_dir(int(user["id"]))
     target = (folder / safe).resolve()
-    if folder.resolve() not in target.parents or not target.is_file():
-        raise HTTPException(status_code=404, detail="文件不存在")
-    return FileResponse(str(target), filename=safe)
+    if folder.resolve() in target.parents and target.is_file():
+        return FileResponse(str(target), filename=safe)
+    # 回退到桌面会话工作区 user_files/exports（同用户内）
+    try:
+        manager = get_session_manager()
+        runtime = manager.get_for_user(int(user["id"]))
+        if runtime is not None:
+            for f in manager.list_session_files(int(user["id"])):
+                if f["name"] == safe:
+                    content = manager.get_session_file(int(user["id"]), f["source"])
+                    if content is not None:
+                        return Response(content, headers={
+                            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(safe)}",
+                            "X-Content-Type-Options": "nosniff",
+                        })
+    except Exception:
+        pass
+    raise HTTPException(status_code=404, detail="文件不存在")
 
 
 @app.get("/session/{runtime_token}/{path:path}")

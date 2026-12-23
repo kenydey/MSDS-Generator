@@ -187,6 +187,17 @@ class MSDSDatabase:
     def load(self) -> None:
         """从 JSON 加载"""
         try:
+            from src import remote_backend
+            if remote_backend.is_remote_enabled():
+                data = remote_backend.load_document("msds_config.json", {"msds_list": []})
+                self.rows = data.get("msds_list", []) if isinstance(data, dict) else []
+                if not isinstance(self.rows, list):
+                    self.rows = []
+                self.rows = [_normalize_record(r) for r in self.rows]
+                return
+        except Exception:
+            pass
+        try:
             from src.json_store import load_json_with_recovery
             data = load_json_with_recovery(self.db_file, default={"msds_list": []})
             self.rows = data.get("msds_list", [])
@@ -210,6 +221,16 @@ class MSDSDatabase:
         """将行数据保存到文件"""
         if rows is not None:
             self.rows = [_normalize_record(r) for r in rows]
+        try:
+            from src import remote_backend
+            if remote_backend.is_remote_enabled():
+                remote_backend.save_document("msds_config.json", {
+                    "version": "1.0", "last_updated": datetime.now().isoformat(),
+                    "msds_list": self.rows,
+                })
+                return
+        except Exception:
+            pass
         try:
             data = {
                 "version": "1.0",
