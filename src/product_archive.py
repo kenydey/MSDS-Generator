@@ -39,6 +39,22 @@ class ProductArchive:
 
     def load(self) -> None:
         try:
+            from src import remote_backend
+            if remote_backend.is_remote_enabled():
+                raw = remote_backend.load_document("product_archive.json", _default_archive())
+                if isinstance(raw, dict):
+                    self.data = _default_archive()
+                    self.data.update(raw)
+                    if not isinstance(self.data.get("products"), list):
+                        self.data["products"] = []
+                    if not isinstance(self.data.get("suffix_registry"), dict):
+                        self.data["suffix_registry"] = {}
+                else:
+                    self.data = _default_archive()
+                return
+        except Exception:
+            pass
+        try:
             from src.json_store import load_json_with_recovery
 
             raw = load_json_with_recovery(self.db_file, default=_default_archive())
@@ -61,6 +77,13 @@ class ProductArchive:
             self.data = _default_archive()
 
     def save(self) -> None:
+        try:
+            from src import remote_backend
+            if remote_backend.is_remote_enabled():
+                remote_backend.save_document("product_archive.json", self.data)
+                return
+        except Exception:
+            pass
         try:
             try:
                 from src.json_store import atomic_save_json

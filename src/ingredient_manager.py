@@ -19,6 +19,14 @@ class IngredientManager:
 
     def load(self) -> None:
         """从文件加载成分表"""
+        try:
+            from src import remote_backend
+            if remote_backend.is_remote_enabled():
+                data = remote_backend.load_document("ingredients.json", [])
+                self.ingredients = data if isinstance(data, list) else []
+                return
+        except Exception:
+            pass
         if self.storage_path.exists():
             try:
                 with open(self.storage_path, "r", encoding="utf-8") as f:
@@ -30,6 +38,13 @@ class IngredientManager:
 
     def save(self) -> None:
         """保存成分表到文件"""
+        try:
+            from src import remote_backend
+            if remote_backend.is_remote_enabled():
+                remote_backend.save_document("ingredients.json", self.ingredients)
+                return
+        except Exception:
+            pass
         try:
             with open(self.storage_path, "w", encoding="utf-8") as f:
                 json.dump(self.ingredients, f, ensure_ascii=False, indent=2)

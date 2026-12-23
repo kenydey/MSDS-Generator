@@ -117,6 +117,7 @@ class MSDSMainWindow(QMainWindow):
 
         self._build_menu()
         self._build_ui()
+        self._update_remote_status()
         self._startup_health_hint()
 
     def _build_menu(self):
@@ -162,6 +163,7 @@ class MSDSMainWindow(QMainWindow):
         tools_menu.addAction("数据质量检查", self._show_data_quality)
         tools_menu.addAction("OEL与数据版本", self._show_oel_data_info)
         tools_menu.addAction("运输规则与数据", self._show_transport_info)
+        tools_menu.addAction("服务器连接…", self._show_server_connection)
 
     def _new_file(self):
         self.load_form_data({
@@ -1394,6 +1396,33 @@ class MSDSMainWindow(QMainWindow):
                 self._oel_data_dialog = None
         except RuntimeError:
             pass
+
+    def _update_remote_status(self) -> None:
+        """状态栏显示本地/远程模式及未同步冲突数量。"""
+        try:
+            from src import remote_backend
+            st = remote_backend.get_status()
+            if not st.get("enabled"):
+                text = "数据模式：本地"
+            elif not st.get("online", True):
+                text = f"数据模式：远程（离线缓存） {st.get('username','')}@{st.get('server','')}"
+            else:
+                text = f"数据模式：远程 {st.get('username','')}@{st.get('server','')}"
+            pending = st.get("pending_conflicts") or []
+            if pending:
+                text += f"  ⚠ 待同步/冲突 {len(pending)} 项"
+            self.statusBar().showMessage(text)
+        except Exception:
+            pass
+
+    def _show_server_connection(self):
+        try:
+            from .dialogs.server_connection_dialog import ServerConnectionDialog
+            dlg = ServerConnectionDialog(self, self)
+            dlg.exec()
+            self._update_remote_status()
+        except Exception as exc:
+            QMessageBox.critical(self, "错误", f"打开服务器连接窗口失败：{exc}")
 
     def _show_oel_conflicts(self):
         try:

@@ -80,5 +80,15 @@ python -m src.remote_api_client --server https://msds.example.com:18443 download
 当前阶段：
 
 - API 认证、用户隔离、产品 CRUD、文档乐观锁、文件上传下载已实现并测试；
-- Windows PySide6 现有对话框仍主要走本地数据接口；
-- 下一阶段将 `IngredientManager / FormulaDatabase / CompanyConfigDatabase / ProductArchive` 等数据访问统一改为 `RemoteBackendClient`，使本机 GUI 在远程模式下操作服务器数据。
+- `IngredientManager`、`FormulaDatabase`、`CompanyConfigDatabase`、`ProductArchive` 已支持远程模式：检测到服务器连接配置后，`load()/save()` 自动通过文档 API 同步，保留本地离线缓存；发生 revision 冲突时写入 `pending/` 队列，不覆盖服务器；
+- Windows 桌面版「工具 → 服务器连接…」可登录服务器、查看在线/离线状态和待同步冲突，并处理冲突（采用服务器版本或明确确认后用本地版本覆盖）；
+- 本地无连接配置时仍按原有本地 JSON 文件模式工作；
+- 剩余数据管理模块和 39 个对话框的逐项远程化/一致性验收继续在后续阶段完成。
+
+本地迁移：
+
+```powershell
+python scripts/migrate_local_to_server.py --server https://msds.example.com:18443 --user admin --password *** --root .
+```
+
+迁移脚本只处理已知业务 JSON 文件，不覆盖服务器已有文档；建议先 `--dry-run`。
