@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT=/opt/msds
+ENV="$ROOT/deploy/.env"
+case "${1:-start}" in
+  start)
+    exec bash "$ROOT/deploy/ubuntu-deploy.sh" ;;
+  stop)
+    exec docker compose -f "$ROOT/deploy/docker-compose.yml" --env-file "$ENV" down ;;
+  status)
+    exec docker compose -f "$ROOT/deploy/docker-compose.yml" --env-file "$ENV" ps ;;
+  logs)
+    exec docker compose -f "$ROOT/deploy/docker-compose.yml" --env-file "$ENV" logs --tail=200 msds-web ;;
+  *)
+    echo "用法: msds-server {start|stop|status|logs}" >&2; exit 2 ;;
+esac

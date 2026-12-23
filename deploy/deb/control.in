@@ -1,0 +1,12 @@
+Package: msds-server
+Version: @VERSION@
+Section: science
+Priority: optional
+Architecture: all
+Maintainer: MSDS Generator <noreply@example.com>
+Depends: docker.io, docker-compose-v2 | docker-compose-plugin, curl, python3, openssl
+Recommends: fonts-noto-cjk
+Description: MSDS Generator online server (browser PySide6 workspace + HTTPS API)
+ Installs the MSDS Generator server runtime under /opt/msds and registers the
+ msds-server systemd service. First start builds the Docker images and starts
+ the gateway on the safe default port 18443.

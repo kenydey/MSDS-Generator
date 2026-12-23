@@ -432,6 +432,39 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env logs msds-web
 
 尚未迁移到 Web 的桌面高级功能：标签设计器、TDS 生成器、批量导出/客户交付包、文件导入预览、备份还原图形界面、审计日志查看器、数据库管理界面、图形化 API/配置管理等。桌面版继续可用，两版共享 `src/` 核心规则。
 
+## 14.1 `.deb` 安装包与 systemd
+
+在 Ubuntu 上可把服务器版构建为 `.deb`：
+
+```bash
+cd /opt/msds
+sudo apt-get install -y dpkg-deb docker.io
+VERSION=1.0.0 bash deploy/build-deb.sh
+sudo apt install ./packaging/output/msds-server_1.0.0_all.deb
+sudo systemctl start msds-server
+sudo systemctl status msds-server
+```
+
+安装位置：
+
+```text
+/opt/msds                          项目源码与部署脚本
+/usr/local/bin/msds-server         服务命令：start/stop/status/logs
+/lib/systemd/system/msds-server.service
+```
+
+systemd 服务首次启动会执行一键部署并构建 Docker 镜像，输出可通过
+`journalctl -u msds-server -n 100 --no-pager` 查看；服务启动后仍由 Docker 管理
+网关和每用户 PySide6 会话容器。卸载软件包不会删除 Docker 数据卷 `msds_data`
+和用户卷 `msds_user_<id>`，需先备份。
+
+## 14.2 浏览器文件上传/下载面板
+
+登录后的「原版桌面工作区」页面新增「文件上传/下载」入口：`/workspace/files`。
+用户可上传文件到自己的服务器目录并从浏览器下载，上传带 CSRF、大小限制和用户隔离。
+当前该面板使用网关 `/data/users/<id>/files` 目录，桌面会话的文件共享桥和自动导出同步
+仍将随后续版本完善。
+
 ## 15. 本地开发运行
 
 ```bash

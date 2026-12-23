@@ -1,0 +1,16 @@
+[Unit]
+Description=MSDS Generator online server (FastAPI gateway + PySide6 session runtime)
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/msds-server start
+ExecStop=/usr/local/bin/msds-server stop
+TimeoutStartSec=3600
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target

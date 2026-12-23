@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}工作区文件 - MSDS Generator 在线版{% endblock %}
+{% block content %}
+<h1>工作区文件上传/下载</h1>
+<div class="card">
+  <p class="muted">文件保存在当前用户的服务器目录中，可上传到此处并从浏览器下载。</p>
+  <form method="post" action="/workspace/files" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="row">
+      <label>选择文件（默认最大 50 MB）<input type="file" name="file" required></label>
+      <button type="submit">上传到我的工作区</button>
+    </div>
+  </form>
+</div>
+<div class="card">
+  <h2>我的文件</h2>
+  {% if files %}
+  <table><thead><tr><th>文件名</th><th>大小</th><th>操作</th></tr></thead><tbody>
+  {% for f in files %}
+  <tr><td>{{ f.name }}</td><td>{{ f.size }} 字节</td><td><a class="btn" href="/workspace/files/{{ f.name|urlencode }}">下载</a></td></tr>
+  {% endfor %}
+  </tbody></table>
+  {% else %}<p class="muted">还没有文件。</p>{% endif %}
+  <p style="margin-top:12px"><a class="btn gray" href="/workspace">返回原版桌面工作区</a></p>
+</div>
+{% endblock %}

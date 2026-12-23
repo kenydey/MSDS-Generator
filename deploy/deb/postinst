@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -e
+systemctl daemon-reload
+systemctl enable msds-server.service >/dev/null 2>&1 || true
+echo "已安装 MSDS Generator 服务器：/usr/local/bin/msds-server"
+echo "首次启动：sudo systemctl start msds-server"
+echo "查看初始化日志：journalctl -u msds-server -n 100 --no-pager"
+exit 0

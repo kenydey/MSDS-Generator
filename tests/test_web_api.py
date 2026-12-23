@@ -68,3 +68,27 @@ def test_api_documents_document_sync_and_files(web_client, tmp_path):
     r = client.post("/api/v1/files", headers=headers, files={"file": ("../evil.txt", b"safe")})
     assert r.status_code == 201
     assert r.json()["name"] == "evil.txt"
+
+
+def test_workspace_browser_file_upload_download_panel(web_client):
+    client = web_client
+    r = client.post("/login", data={"username": "admin", "password": "AdminPass123!"}, follow_redirects=False)
+    assert r.status_code == 303
+    page = client.get("/workspace/files")
+    assert page.status_code == 200
+    import re
+    csrf = re.search(r'name="csrf_token" value="([^"]+)"', page.text).group(1)
+    r = client.post(
+        "/workspace/files",
+        data={"csrf_token": csrf},
+        files={"file": ("来自浏览器.txt", b"browser-upload")},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    page = client.get("/workspace/files")
+    assert "来自浏览器.txt" in page.text
+    r = client.get("/workspace/files/来自浏览器.txt")
+    assert r.status_code == 200 and r.content == b"browser-upload"
+    # 缺少 CSRF 的上传被拒绝
+    r = client.post("/workspace/files", files={"file": ("bad.txt", b"x")})
+    assert r.status_code == 403

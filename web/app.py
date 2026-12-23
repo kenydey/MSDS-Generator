@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote, unquote
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -200,6 +200,71 @@ async def workspace_stop(request: Request):
         return HTMLResponse("无效请求", status_code=403)
     await run_in_threadpool(get_session_manager().stop_user, int(user["id"]))
     return _redirect("/workspace", "桌面会话已关闭，业务数据保留")
+
+
+def _workspace_files_dir(user_id: int) -> Path:
+    folder = db.data_dir() / "users" / str(int(user_id)) / "files"
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def _safe_browser_file_name(name: str) -> str:
+    base = Path(name or "").name.strip()
+    if not base or base in (".", ".."):
+        raise HTTPException(status_code=400, detail="无效文件名")
+    return base
+
+
+@app.get("/workspace/files", response_class=HTMLResponse)
+def workspace_files_page(request: Request):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    folder = _workspace_files_dir(int(user["id"]))
+    files = [
+        {"name": p.name, "size": p.stat().st_size}
+        for p in sorted(folder.iterdir(), key=lambda x: x.name)
+        if p.is_file() and not p.is_symlink()
+    ]
+    return _render(request, "workspace_files.html", {
+        "user": user, "csrf_token": session["csrf_token"], "files": files,
+    })
+
+
+@app.post("/workspace/files")
+async def workspace_file_upload(
+    request: Request, file: UploadFile = File(...), csrf_token: str = Form(""),
+):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    if not session or not csrf_token or csrf_token != str(session["csrf_token"]):
+        return HTMLResponse("无效请求", status_code=403)
+    if str(user["role"]) == "viewer":
+        return HTMLResponse("只读用户不能上传文件", status_code=403)
+    name = _safe_browser_file_name(file.filename or "")
+    limit_mb = int(os.environ.get("MSDS_MAX_UPLOAD_MB", "50"))
+    data = await file.read()
+    if len(data) > limit_mb * 1024 * 1024:
+        return _redirect("/workspace/files", f"文件超过 {limit_mb} MB 限制")
+    target = _workspace_files_dir(int(user["id"])) / name
+    if target.is_symlink():
+        return _redirect("/workspace/files", "不允许覆盖符号链接")
+    target.write_bytes(data)
+    return _redirect("/workspace/files", f"已上传 {name}")
+
+
+@app.get("/workspace/files/{name}")
+def workspace_file_download(request: Request, name: str):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    safe = _safe_browser_file_name(name)
+    folder = _workspace_files_dir(int(user["id"]))
+    target = (folder / safe).resolve()
+    if folder.resolve() not in target.parents or not target.is_file():
+        raise HTTPException(status_code=404, detail="文件不存在")
+    return FileResponse(str(target), filename=safe)
 
 
 @app.get("/session/{runtime_token}/{path:path}")
