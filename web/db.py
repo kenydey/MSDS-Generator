@@ -105,6 +105,51 @@ CREATE TABLE IF NOT EXISTS user_documents (
     PRIMARY KEY (owner_id, name),
     FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
 );
+CREATE TABLE IF NOT EXISTS formula_versions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL, natural_key TEXT NOT NULL,
+    data_json TEXT NOT NULL, source_revision INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL,
+    UNIQUE(owner_id, natural_key), FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS msds_versions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL, natural_key TEXT NOT NULL,
+    data_json TEXT NOT NULL, source_revision INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL,
+    UNIQUE(owner_id, natural_key), FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS tds_versions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL, natural_key TEXT NOT NULL,
+    data_json TEXT NOT NULL, source_revision INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL,
+    UNIQUE(owner_id, natural_key), FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS label_versions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL, natural_key TEXT NOT NULL,
+    data_json TEXT NOT NULL, source_revision INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL,
+    UNIQUE(owner_id, natural_key), FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS review_records (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL, target_type TEXT NOT NULL,
+    target_key TEXT NOT NULL, actor TEXT NOT NULL DEFAULT '', action TEXT NOT NULL DEFAULT '',
+    data_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL,
+    FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS audit_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL, event_key TEXT NOT NULL,
+    event_type TEXT NOT NULL DEFAULT '', doc_type TEXT NOT NULL DEFAULT '', doc_id TEXT NOT NULL DEFAULT '',
+    actor TEXT NOT NULL DEFAULT '', changes_json TEXT NOT NULL DEFAULT '[]', extra_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL, UNIQUE(owner_id, event_key),
+    FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS file_assets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL, name TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'file', path TEXT NOT NULL DEFAULT '', size INTEGER NOT NULL DEFAULT 0,
+    sha256 TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL,
+    UNIQUE(owner_id, name, category), FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS user_templates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL, name TEXT NOT NULL,
+    template_type TEXT NOT NULL DEFAULT 'custom', content_json TEXT NOT NULL DEFAULT '{}',
+    updated_at TEXT NOT NULL, UNIQUE(owner_id, name),
+    FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+);
 """
 
 

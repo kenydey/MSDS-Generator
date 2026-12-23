@@ -92,3 +92,23 @@ python scripts/migrate_local_to_server.py --server https://msds.example.com:1844
 ```
 
 迁移脚本只处理已知业务 JSON 文件，不覆盖服务器已有文档；建议先 `--dry-run`。
+
+## 规范化服务器模型与迁移
+
+服务器新增规范化表：
+
+- `formula_versions`、`msds_versions`、`tds_versions`、`label_versions`：按用户及公司/产品/产品ID/版本自然键保存版本 JSON；
+- `review_records`：从 MSDS 审核人/时间/指纹抽取的审核记录；
+- `audit_events`：从 `audit_log.json` 导入去重后的审计事件；
+- `file_assets`：用户文件资产登记（大小、SHA-256、路径）；
+- `user_templates`：用户模板。
+
+执行迁移并校验数量：
+
+```bash
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env exec msds-web \
+  python -m web.normalized --all
+```
+
+迁移重复执行按自然键 upsert；校验会逐项比较文档行数与规范化表行数，不一致返回非零。
+`MSDS_STORAGE_MODE=dual` 用于后续双写/灰度切换（当前默认 `documents`，仍以 JSON 文档桥为主）。

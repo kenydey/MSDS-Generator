@@ -92,3 +92,32 @@ def test_workspace_browser_file_upload_download_panel(web_client):
     # 缺少 CSRF 的上传被拒绝
     r = client.post("/workspace/files", files={"file": ("bad.txt", b"x")})
     assert r.status_code == 403
+
+
+def test_normalized_migration_from_json_documents(web_client):
+    from web import normalized
+    client = web_client
+    token = _token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    docs = {
+        "formula_config.json": {"formulas": [{"公司名称": "A", "产品名称": "P", "版本号": "1.0"}]},
+        "msds_config.json": {"msds_list": [{"公司名称": "A", "产品名称": "P", "版本号": "1.0", "审核人": "reviewer"}]},
+        "tds_config.json": {"tds_list": [{"公司名称": "A", "产品名称": "P", "版本号": "1.0"}]},
+        "label_config.json": {"label_list": [{"公司名称": "A", "产品名称": "P", "版本号": "1.0"}]},
+        "audit_log.json": [{"time": "2026-01-01T00:00:00", "event_type": "save", "doc_type": "msds", "doc_id": "1", "user": "alice"}],
+    }
+    for name, content in docs.items():
+        r = client.put(f"/api/v1/documents/{name}", headers={**headers, "If-Match": "0"}, json={"content": content})
+        assert r.status_code == 200, r.text
+    migrated, counts = normalized.migrate_user(1)
+    assert counts["formula_versions"] == 1
+    assert counts["msds_versions"] == 1
+    assert counts["tds_versions"] == 1
+    assert counts["label_versions"] == 1
+    assert counts["audit_events"] == 1
+    assert counts["review_records"] == 1
+    v = normalized.validate_migration(1)
+    assert v["ok"] is True
+    # 再迁移一次不会重复插入
+    normalized.migrate_user(1)
+    assert normalized.normalized_counts(1)["formula_versions"] == 1
