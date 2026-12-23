@@ -231,6 +231,14 @@ def api_document_get(
     if not _DOC_NAME_RE.match(name):
         raise HTTPException(status_code=400, detail="文档名只允许字母数字 . _ -")
     user = api_user(request, x_api_token)
+    if normalized.normalized_storage_enabled() and name in normalized.VERSION_TABLES:
+        content = normalized.read_version_document(int(user["id"]), name)
+        row = db.get_document(int(user["id"]), name)
+        return {
+            "name": name, "revision": int(row["revision"]) if row else 0,
+            "updated_at": row["updated_at"] if row else "",
+            "content": content, "storage": "normalized",
+        }
     row = db.get_document(int(user["id"]), name)
     if row is None:
         raise HTTPException(status_code=404, detail="文档不存在")
@@ -263,12 +271,25 @@ def api_document_put(
     current = int(row["revision"]) if row else 0
     if expected is None:
         raise HTTPException(status_code=428, detail="缺少 revision / If-Match；首次创建请传 0")
-    ok, new_rev = db.save_document_if_revision(
-        int(user["id"]), name, json.dumps(body.content, ensure_ascii=False, default=str), expected,
-    )
-    if not ok:
-        raise HTTPException(status_code=409, detail={"message": "文档冲突", "current_revision": new_rev})
-    normalized.on_document_changed(int(user["id"]), name)
+    if normalized.normalized_storage_enabled() and name in normalized.VERSION_TABLES:
+        if expected != current:
+            raise HTTPException(status_code=409, detail={"message": "文档冲突", "current_revision": current})
+        try:
+            normalized.write_version_document(int(user["id"]), name, body.content)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        ok, new_rev = db.save_document_if_revision(
+            int(user["id"]), name, json.dumps(body.content, ensure_ascii=False, default=str), expected,
+        )
+        if not ok:
+            raise HTTPException(status_code=409, detail={"message": "文档冲突", "current_revision": new_rev})
+    else:
+        ok, new_rev = db.save_document_if_revision(
+            int(user["id"]), name, json.dumps(body.content, ensure_ascii=False, default=str), expected,
+        )
+        if not ok:
+            raise HTTPException(status_code=409, detail={"message": "文档冲突", "current_revision": new_rev})
+        normalized.on_document_changed(int(user["id"]), name)
     return {"name": name, "revision": new_rev}
 
 

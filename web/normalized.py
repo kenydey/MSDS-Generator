@@ -229,6 +229,59 @@ def list_normalized_versions(owner_id: int, kind: str, limit: int = 500) -> List
     return out
 
 
+def normalized_storage_enabled() -> bool:
+    return storage_mode() == "normalized"
+
+
+def read_version_document(owner_id: int, name: str):
+    """主路径切换到规范化版本表后，按文档名重建兼容 JSON 响应。"""
+    if name not in VERSION_TABLES:
+        return None
+    table, list_key, _label = VERSION_TABLES[name]
+    with db.connect() as conn:
+        rows = conn.execute(
+            f"SELECT data_json FROM {table} WHERE owner_id=? ORDER BY id", (int(owner_id),),
+        ).fetchall()
+    content = []
+    for r in rows:
+        try:
+            content.append(json.loads(r["data_json"]))
+        except Exception:
+            pass
+    return {"version": "1.0", list_key: content}
+
+
+def write_version_document(owner_id: int, name: str, content: Any) -> None:
+    """规范化模式写入：替换该用户的对应版本集合（保留自然键 upsert）。"""
+    if name not in VERSION_TABLES:
+        raise ValueError("该文档不属于规范化版本表")
+    table, list_key, _label = VERSION_TABLES[name]
+    rows = content.get(list_key, []) if isinstance(content, dict) else []
+    if not isinstance(rows, list):
+        raise ValueError(f"{list_key} 必须是列表")
+    now = datetime.now().isoformat(timespec="seconds")
+    keys = []
+    with db.connect() as conn:
+        for idx, rec in enumerate(rows):
+            if not isinstance(rec, dict):
+                continue
+            key = _natural_key(rec, f"{name}:{idx}")
+            keys.append(key)
+            conn.execute(
+                f"INSERT INTO {table}(owner_id,natural_key,data_json,source_revision,updated_at) "
+                "VALUES(?,?,?,?,?) ON CONFLICT(owner_id,natural_key) DO UPDATE SET "
+                "data_json=excluded.data_json, updated_at=excluded.updated_at",
+                (int(owner_id), key, json.dumps(rec, ensure_ascii=False, default=str), 1, now),
+            )
+        existing = conn.execute(
+            f"SELECT id,natural_key FROM {table} WHERE owner_id=?", (int(owner_id),),
+        ).fetchall()
+        for row in existing:
+            if row["natural_key"] not in keys:
+                conn.execute(f"DELETE FROM {table} WHERE id=?", (row["id"],))
+        conn.commit()
+
+
 def main():
     p = argparse.ArgumentParser(description="迁移 JSON 文档为规范化服务器模型")
     p.add_argument("--all", action="store_true")
