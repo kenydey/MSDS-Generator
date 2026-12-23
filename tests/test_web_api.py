@@ -1,0 +1,70 @@
+# -*- coding: utf-8 -*-
+"""服务器 API、版本冲突、文档同步和文件桥测试。"""
+
+import io
+
+from tests.test_web_app import web_client  # pytest fixture
+
+
+def _token(client):
+    r = client.post("/api/v1/auth/login", json={"username": "admin", "password": "AdminPass123!"})
+    assert r.status_code == 200, r.text
+    return r.json()["token"]
+
+
+def test_api_token_products_optimistic_lock(web_client):
+    client = web_client
+    token = _token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.get("/api/v1/me", headers=headers).json()["username"] == "admin"
+    assert client.get("/api/v1/products").status_code == 401
+    r = client.post("/api/v1/products", headers=headers, json={
+        "name": "API 测试产品", "company": "测试公司", "version": "1.0",
+        "ingredients": [{"chinese_name": "丙酮", "cas_number": "67-64-1", "concentration": "100%"}],
+        "sections": {"section1": [{"label": "产品名称", "value": "API 测试产品"}]},
+    })
+    assert r.status_code == 201, r.text
+    product = r.json()
+    assert product["revision"] == 1
+    pid = product["id"]
+    r = client.put(f"/api/v1/products/{pid}", headers={**headers, "If-Match": "1"}, json={
+        "name": "API 修改产品", "company": "测试公司", "version": "1.0",
+        "ingredients": product["ingredients"], "sections": product["sections"],
+    })
+    assert r.status_code == 200, r.text
+    assert r.json()["revision"] == 2
+    # 旧 revision 的修改被拒绝，不能覆盖服务器更新
+    r = client.put(f"/api/v1/products/{pid}", headers={**headers, "If-Match": "1"}, json={
+        "name": "陈旧客户端覆盖", "company": "测试公司", "version": "1.0",
+    })
+    assert r.status_code == 409
+    assert r.json()["detail"]["current_revision"] == 2
+    # 缺少版本也拒绝
+    r = client.put(f"/api/v1/products/{pid}", headers=headers, json={"name": "缺少版本"})
+    assert r.status_code == 428
+
+
+def test_api_documents_document_sync_and_files(web_client, tmp_path):
+    client = web_client
+    token = _token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    r = client.put("/api/v1/documents/company_config.json", headers={**headers, "If-Match": "0"}, json={
+        "content": {"companies": [{"公司名称": "测试公司"}]},
+    })
+    assert r.status_code == 200, r.text
+    assert r.json()["revision"] == 1
+    doc = client.get("/api/v1/documents/company_config.json", headers=headers).json()
+    assert doc["content"]["companies"][0]["公司名称"] == "测试公司"
+    r = client.put("/api/v1/documents/company_config.json", headers={**headers, "If-Match": "0"}, json={"content": {}})
+    assert r.status_code == 409
+    # 文件上传下载桥，带大小限制外的正常路径
+    r = client.post("/api/v1/files", headers=headers, files={"file": ("配方.txt", b"hello-file")})
+    assert r.status_code == 201, r.text
+    files = client.get("/api/v1/files", headers=headers).json()
+    assert any(f["name"] == "配方.txt" for f in files)
+    r = client.get("/api/v1/files/%E9%85%8D%E6%96%B9.txt", headers=headers)
+    assert r.status_code == 200 and r.content == b"hello-file"
+    # 路径穿越文件名被规范为纯文件名，不会逃出用户目录
+    r = client.post("/api/v1/files", headers=headers, files={"file": ("../evil.txt", b"safe")})
+    assert r.status_code == 201
+    assert r.json()["name"] == "evil.txt"

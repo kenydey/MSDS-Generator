@@ -84,8 +84,25 @@ CREATE TABLE IF NOT EXISTS products (
     reviewed_by TEXT NOT NULL DEFAULT '',
     reviewed_at TEXT NOT NULL DEFAULT '',
     reviewed_fingerprint TEXT NOT NULL DEFAULT '',
+    revision INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
+    FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS api_tokens (
+    token TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    expires REAL NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS user_documents (
+    owner_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    content_json TEXT NOT NULL DEFAULT 'null',
+    revision INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (owner_id, name),
     FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
 );
 """
@@ -94,6 +111,9 @@ CREATE TABLE IF NOT EXISTS products (
 def init_db() -> None:
     with connect() as conn:
         conn.executescript(SCHEMA)
+        prod_cols = {row[1] for row in conn.execute("PRAGMA table_info(products)").fetchall()}
+        if "revision" not in prod_cols:
+            conn.execute("ALTER TABLE products ADD COLUMN revision INTEGER NOT NULL DEFAULT 1")
         row = conn.execute("SELECT COUNT(*) AS n FROM users").fetchone()
         if not row or int(row["n"]) == 0:
             username = (os.environ.get("MSDS_ADMIN_USER") or "admin").strip()
@@ -284,6 +304,7 @@ def save_product(product_id: int, **fields: Any) -> None:
         if key in fields:
             cols.append(f"{key}=?")
             vals.append(fields[key])
+    cols.append("revision=revision+1")
     cols.append("updated_at=?")
     vals.append(_now())
     vals.append(int(product_id))
@@ -296,3 +317,81 @@ def delete_product(product_id: int) -> None:
     with connect() as conn:
         conn.execute("DELETE FROM products WHERE id=?", (int(product_id),))
         conn.commit()
+
+
+def create_api_token(user_id: int, days: int = 30) -> str:
+    token = secrets.token_urlsafe(36)
+    expires = time.time() + days * 86400
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO api_tokens(token,user_id,expires,created_at) VALUES(?,?,?,?)",
+            (token, int(user_id), expires, _now()),
+        )
+        conn.commit()
+    return token
+
+
+def get_user_by_api_token(token: str) -> Optional[sqlite3.Row]:
+    if not token:
+        return None
+    with connect() as conn:
+        row = conn.execute("SELECT * FROM api_tokens WHERE token=?", (token,)).fetchone()
+        if row is None:
+            return None
+        if float(row["expires"]) < time.time():
+            conn.execute("DELETE FROM api_tokens WHERE token=?", (token,))
+            conn.commit()
+            return None
+        return get_user(int(row["user_id"]))
+
+
+def revoke_api_token(token: str) -> None:
+    with connect() as conn:
+        conn.execute("DELETE FROM api_tokens WHERE token=?", (token,))
+        conn.commit()
+
+
+def list_documents(owner_id: int) -> List[sqlite3.Row]:
+    with connect() as conn:
+        return list(conn.execute(
+            "SELECT name, revision, updated_at FROM user_documents WHERE owner_id=? ORDER BY name",
+            (int(owner_id),),
+        ).fetchall())
+
+
+def get_document(owner_id: int, name: str) -> Optional[sqlite3.Row]:
+    with connect() as conn:
+        return conn.execute(
+            "SELECT * FROM user_documents WHERE owner_id=? AND name=?",
+            (int(owner_id), name),
+        ).fetchone()
+
+
+def save_document_if_revision(
+    owner_id: int, name: str, content_json: str, expected_revision: Optional[int],
+) -> tuple[bool, int]:
+    """乐观锁保存文档；expected_revision 为 0 表示新建。返回 (ok, current_revision)。"""
+    now = _now()
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT revision FROM user_documents WHERE owner_id=? AND name=?",
+            (int(owner_id), name),
+        ).fetchone()
+        current = int(row["revision"]) if row else 0
+        if expected_revision is not None and int(expected_revision) != current:
+            return False, current
+        if row is None:
+            conn.execute(
+                "INSERT INTO user_documents(owner_id,name,content_json,revision,updated_at) VALUES(?,?,?,?,?)",
+                (int(owner_id), name, content_json, 1, now),
+            )
+            new_rev = 1
+        else:
+            conn.execute(
+                "UPDATE user_documents SET content_json=?, revision=revision+1, updated_at=? "
+                "WHERE owner_id=? AND name=?",
+                (content_json, now, int(owner_id), name),
+            )
+            new_rev = current + 1
+        conn.commit()
+        return True, new_rev

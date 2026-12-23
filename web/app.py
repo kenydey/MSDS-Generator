@@ -24,6 +24,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 
 from web import db, service
+from web.api import router as client_api_router
 from web.session_runtime import SessionRuntimeError, get_session_manager
 
 
@@ -40,6 +41,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="MSDS Generator 在线版", version="0.1.0", lifespan=lifespan)
+app.include_router(client_api_router)
 templates = Jinja2Templates(directory=str(APP_DIR / "templates"))
 
 
