@@ -252,6 +252,13 @@ fi
 info "校验 Docker Compose 配置"
 docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" config -q
 
+if [[ "$(env_get MSDS_SESSION_ENABLED || true)" != "0" ]]; then
+  info "构建原版 PySide6 桌面会话镜像（首次构建体积较大，可能需要 10–20 分钟）"
+  SESSION_IMAGE="$(env_get MSDS_SESSION_IMAGE || true)"
+  SESSION_IMAGE="${SESSION_IMAGE:-msds-session:latest}"
+  docker build -f "$ROOT_DIR/deploy/session/Dockerfile" -t "$SESSION_IMAGE" "$ROOT_DIR"
+fi
+
 info "构建在线版镜像并启动服务（首次构建可能需要几分钟）"
 docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" up -d --build --remove-orphans
 

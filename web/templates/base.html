@@ -46,6 +46,8 @@
   <nav>
     {% if user %}
       <span>{{ user.username }}（{{ user.role }}）</span>
+      <a href="/workspace">原版桌面工作区</a>
+      <a href="/">简化管理页</a>
       {% if user.role == 'admin' %}<a href="/admin/users">用户管理</a>{% endif %}
       <a href="/account/password">修改密码</a>
       <form method="post" action="/logout" style="display:inline">

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import secrets
+import asyncio
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
@@ -16,12 +17,14 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import quote, unquote
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi import WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 
 from web import db, service
+from web.session_runtime import SessionRuntimeError, get_session_manager
 
 
 APP_DIR = Path(__file__).resolve().parent
@@ -89,6 +92,10 @@ def _can_edit(user: Any) -> bool:
     return str(user["role"]) in WRITE_ROLES
 
 
+def _sessions_enabled() -> bool:
+    return os.environ.get("MSDS_SESSION_ENABLED", "0") == "1"
+
+
 @app.get("/healthz")
 def healthz():
     return {"status": "ok"}
@@ -117,7 +124,8 @@ async def login_submit(request: Request):
     if row is None or not db.verify_password(password, str(row["password_hash"])):
         return _redirect("/login", "用户名或密码错误")
     sess = db.create_session(int(row["id"]))
-    resp = _redirect("/", "登录成功")
+    target = "/workspace" if _sessions_enabled() else "/"
+    resp = _redirect(target, "登录成功")
     resp.set_cookie(
         COOKIE_NAME, sess["token"], httponly=True, samesite="lax",
         secure=(request.url.scheme == "https" or os.environ.get("MSDS_COOKIE_SECURE") == "1"),
@@ -142,11 +150,145 @@ def dashboard(request: Request):
     session, user, token = _require_user(request)
     if not user:
         return _login_redirect(request)
+    if _sessions_enabled():
+        return _redirect("/workspace")
     rows = db.list_products(user)
     return _render(request, "dashboard.html", {
         "user": user, "csrf_token": session["csrf_token"],
         "products": [db.product_to_dict(r) for r in rows],
     })
+
+
+@app.get("/workspace", response_class=HTMLResponse)
+async def workspace(request: Request):
+    """原版 PySide6 桌面工作区：按用户启动独立 Linux 图形会话。"""
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    if not _sessions_enabled():
+        return _render(request, "workspace.html", {
+            "user": user, "csrf_token": session["csrf_token"],
+            "runtime_token": "", "runtime_url": "",
+            "error": "桌面工作区尚未启用。请在一键部署环境中设置 MSDS_SESSION_ENABLED=1 并构建 msds-session 镜像。",
+        })
+    try:
+        runtime = await run_in_threadpool(
+            get_session_manager().ensure_session, int(user["id"]), str(user["username"]),
+        )
+    except SessionRuntimeError as exc:
+        return _render(request, "workspace.html", {
+            "user": user, "csrf_token": session["csrf_token"],
+            "runtime_token": "", "runtime_url": "", "error": str(exc),
+        }, status_code=503)
+    return _render(request, "workspace.html", {
+        "user": user, "csrf_token": session["csrf_token"],
+        "runtime_token": runtime.token,
+        "runtime_url": f"/session/{runtime.token}/vnc.html?autoconnect=true&resize=scale&reconnect=true&path=/session/{runtime.token}/websockify",
+        "error": "",
+    })
+
+
+@app.post("/workspace/stop")
+async def workspace_stop(request: Request):
+    session, user, token = _require_user(request)
+    if not user:
+        return _login_redirect(request)
+    form = await request.form()
+    if not _csrf_ok(session, form):
+        return HTMLResponse("无效请求", status_code=403)
+    await run_in_threadpool(get_session_manager().stop_user, int(user["id"]))
+    return _redirect("/workspace", "桌面会话已关闭，业务数据保留")
+
+
+@app.get("/session/{runtime_token}/{path:path}")
+async def session_http_proxy(request: Request, runtime_token: str, path: str):
+    session, user, token = _require_user(request)
+    if not user:
+        return HTMLResponse("请先登录", status_code=401)
+    runtime = get_session_manager().get_by_token(runtime_token)
+    if runtime is None or runtime.user_id != int(user["id"]):
+        return HTMLResponse("会话不存在或已过期，请返回工作区重新打开", status_code=403)
+    target = f"http://{runtime.container_name}:6080/{path}"
+    if request.url.query:
+        target += "?" + request.url.query
+    try:
+        import httpx
+        headers = {
+            k: v for k, v in request.headers.items()
+            if k.lower() not in ("host", "cookie", "authorization", "origin", "referer", "content-length")
+        }
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.request(request.method, target, headers=headers)
+        out_headers = {
+            k: v for k, v in resp.headers.items()
+            if k.lower() not in ("content-encoding", "transfer-encoding", "connection", "content-length", "set-cookie")
+        }
+        return Response(resp.content, status_code=resp.status_code, headers=out_headers)
+    except Exception as exc:
+        return HTMLResponse(f"桌面会话代理失败：{exc}", status_code=502)
+
+
+@app.websocket("/session/{runtime_token}/websockify")
+async def session_websocket_proxy(websocket: WebSocket, runtime_token: str):
+    """把登录会话的 WebSocket 转发到该用户 noVNC/websockify。"""
+    cookie = websocket.cookies.get(COOKIE_NAME, "")
+    auth = db.get_session(cookie) if cookie else None
+    user = db.get_user(int(auth["user_id"])) if auth else None
+    if not user:
+        await websocket.close(code=4401)
+        return
+    runtime = get_session_manager().get_by_token(runtime_token)
+    if runtime is None or runtime.user_id != int(user["id"]):
+        await websocket.close(code=4403)
+        return
+    subprotocols = list(websocket.scope.get("subprotocols") or [])
+    if not subprotocols:
+        subprotocols = ["binary"]
+    try:
+        import websockets
+        target = f"ws://{runtime.container_name}:6080/websockify"
+        async with websockets.connect(target, subprotocols=subprotocols, max_size=None, open_timeout=10) as upstream:
+            await websocket.accept(subprotocol=upstream.subprotocol)
+
+            async def client_to_upstream():
+                while True:
+                    message = await websocket.receive()
+                    if message["type"] == "websocket.disconnect":
+                        break
+                    if message.get("text") is not None:
+                        await upstream.send(message["text"])
+                    elif message.get("bytes") is not None:
+                        await upstream.send(message["bytes"])
+
+            async def upstream_to_client():
+                async for message in upstream:
+                    if isinstance(message, bytes):
+                        await websocket.send_bytes(message)
+                    else:
+                        await websocket.send_text(message)
+
+            t1 = asyncio.create_task(client_to_upstream())
+            t2 = asyncio.create_task(upstream_to_client())
+            done, pending = await asyncio.wait({t1, t2}, return_when=asyncio.FIRST_COMPLETED)
+            for task in pending:
+                task.cancel()
+            for task in done:
+                try:
+                    task.result()
+                except (WebSocketDisconnect, asyncio.CancelledError, Exception):
+                    pass
+            try:
+                await websocket.close()
+            except Exception:
+                pass
+    except WebSocketDisconnect:
+        return
+    except Exception as exc:
+        try:
+            await websocket.accept()
+            await websocket.close(code=1011, reason=str(exc)[:120])
+        except Exception:
+            pass
 
 
 @app.post("/products/create")

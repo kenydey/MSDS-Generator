@@ -20,6 +20,33 @@
 
 在线版不会启动 PostgreSQL、Redis 或后台 Worker，也不会占用 5432、6379 等端口。第一阶段使用容器内 `/data/msds_web.sqlite3`，适合单机、中小规模团队。
 
+## 1.1 原版 PySide6 桌面工作区（浏览器远程显示）
+
+当前分支新增了“原版界面”模式：登录后进入 `/workspace`，网关为该用户启动独立的 Linux 桌面会话容器，容器内运行与 Windows 安装版相同的 `run_msds_pyside6.py`、`gui_pyside6/` 和 `src/`，浏览器通过 noVNC 显示。每个用户拥有独立 Docker 卷 `msds_user_<用户ID>` 和独立 `chemical_database` 工作目录，互不覆盖。
+
+首次部署需额外构建体积较大的会话镜像：
+
+```bash
+docker build -f deploy/session/Dockerfile -t msds-session:latest .
+```
+
+一键脚本 `ubuntu-deploy.sh` 会在 `MSDS_SESSION_ENABLED=1` 时自动构建该镜像。会话容器包含 Xvfb、Openbox、x11vnc、noVNC、PySide6、LibreOffice、Ghostscript 和中文字体；镜像首次构建和首次拉取依赖可能需要较长时间。
+
+安全说明：
+
+- 会话容器不会挂载 Docker Socket，只通过内部网络 `msds_net:6080` 提供 noVNC，浏览器只能通过 18443 登录网关访问；
+- 网关容器需要挂载 `/var/run/docker.sock` 来启动会话，生产环境建议换成只允许容器生命周期操作的受限 Docker Socket Proxy；
+- 当前每用户一个会话容器，建议根据 VPS 内存设置 `MSDS_SESSION_MEMORY` 和并发使用人数；默认单会话内存上限 1 GB；
+- 浏览器远程显示对中文输入法、剪贴板、文件上传下载和打印需要通过实际浏览器测试，这些项目在 Linux 兼容性验收中逐项确认。
+
+关闭会话：在工作区页面点击“关闭桌面会话”，或在服务器执行：
+
+```bash
+docker stop msds-ui-<用户ID> && docker rm msds-ui-<用户ID>
+```
+
+只删除容器不会删除用户卷 `msds_user_<用户ID>`；删除卷会丢失该用户业务数据，请先备份。
+
 ## 2. 端口约定
 
 在线版默认对外监听：

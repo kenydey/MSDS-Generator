@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}原版桌面工作区 - MSDS Generator 在线版{% endblock %}
+{% block head %}
+<style>
+  main { max-width: none; margin: 0; padding: 0 0 0; }
+  .workspace-head { padding: 8px 18px; border-bottom: 1px solid var(--line); background:#fff; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .workspace-head h1 { font-size:17px; margin:0; }
+  iframe.remote-ui { width:100%; height:calc(100vh - 150px); min-height:520px; border:0; display:block; background:#fff; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="workspace-head">
+  <h1>MSDS Generator 原版桌面工作区</h1>
+  <span class="muted">登录后运行与 Windows 安装版相同的 PySide6 界面；会话数据按账号隔离保存。</span>
+  <a class="btn gray" href="/">返回简化管理页</a>
+  {% if runtime_token %}
+  <form method="post" action="/workspace/stop" style="display:inline;margin-left:auto">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="red" onclick="return confirm('关闭当前桌面会话？数据会保留。')">关闭桌面会话</button>
+  </form>
+  {% endif %}
+</div>
+{% if error %}
+<div class="card" style="margin:18px">
+  <div class="warn"><strong>桌面工作区不可用：</strong>{{ error }}</div>
+  <p class="muted">管理员请确认已经构建 <code>msds-session</code> 镜像、网关挂载 Docker Socket，并且设置了 <code>MSDS_SESSION_ENABLED=1</code>。</p>
+</div>
+{% else %}
+<iframe class="remote-ui" src="{{ runtime_url }}" allow="clipboard-read; clipboard-write" allowfullscreen></iframe>
+{% endif %}
+{% endblock %}
