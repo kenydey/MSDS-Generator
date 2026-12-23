@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 {% block title %}工作区文件 - MSDS Generator 在线版{% endblock %}
+{% block head %}
+<meta http-equiv="refresh" content="15">
+{% endblock %}
 {% block content %}
 <h1>工作区文件上传/下载</h1>
 <div class="card">
-  <p class="muted">文件保存在当前用户的服务器目录中，可上传到此处并从浏览器下载。</p>
+  <p class="muted">文件保存在当前用户的服务器目录中，可上传到此处并从浏览器下载。本页每 15 秒自动刷新一次，自动发现桌面工作区 <code>exports/</code> 和 <code>user_files/</code> 中的新增/删除文件并同步文件资产。</p>
   <form method="post" action="/workspace/files" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <div class="row">
