@@ -37,7 +37,29 @@ WRITE_ROLES = ("admin", "editor", "reviewer")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.init_db()
-    yield
+    async def watch_session_files():
+        # 轻量后台监听：每 5 秒扫描活跃桌面会话的 user_files/exports 并校准文件资产。
+        # 不依赖用户保持文件页打开，桌面程序直接保存/删除导出文件也能被发现。
+        while True:
+            try:
+                await asyncio.sleep(5)
+                if _sessions_enabled():
+                    manager = get_session_manager()
+                    for uid in manager.active_user_ids():
+                        await run_in_threadpool(manager.sync_file_assets, uid)
+            except asyncio.CancelledError:
+                break
+            except Exception:
+                pass
+    watcher = asyncio.create_task(watch_session_files())
+    try:
+        yield
+    finally:
+        watcher.cancel()
+        try:
+            await watcher
+        except asyncio.CancelledError:
+            pass
 
 
 app = FastAPI(title="MSDS Generator 在线版", version="0.1.0", lifespan=lifespan)

@@ -209,6 +209,20 @@ class DockerSessionManager:
         # 不在锁内执行 Docker stop；下次启动会自动检查并复用/重启容器。
         # 真正停止由显式 logout 或管理员操作完成，避免后台线程误杀导出中的会话。
 
+    def active_user_ids(self) -> list:
+        with self._lock:
+            return [uid for uid, sess in self._by_user.items() if token_alive(sess, self.idle_timeout)]
+
+    def sync_file_assets(self, user_id: int) -> int:
+        """扫描用户的会话工作区并同步 file_assets（供网关后台监听调用）。"""
+        files = self.list_session_files(int(user_id))
+        try:
+            from web import normalized
+            normalized.sync_session_file_assets(int(user_id), files)
+        except Exception:
+            pass
+        return len(files)
+
     def _running_container(self, user_id: int):
         client = self._client()
         try:
